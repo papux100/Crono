@@ -1,0 +1,98 @@
+{
+  "configuracion": {
+    "dias": ["lun", "mar", "mie", "jue", "vie"],
+    "horaInicio": 7,
+    "horaFin": 21,
+    "periodo": "2026-2",
+    "carrera": "ISyTE",
+    "pesos": {
+      "bloqueLargo": 50,
+      "hueco": 10,
+      "prefiereNo": 5,
+      "restriccionPreferente": 5,
+      "laboratorioAntesDeClase": 3,
+      "cambioEdificio": 0
+    },
+    "formatoExportacion": "xlsx",
+    "algoritmo": {
+      "tipo": "memetico",
+      "poblacion": 80,
+      "generaciones": 300,
+      "cruza": 0.8,
+      "mutacion": 0.15,
+      "busquedaLocal": 0.25,
+      "paroSinMejora": 50,
+      "semilla": null,
+      "respetarFijas": true
+    }
+  },
+  "materias": [
+    { "id": "programacion-estructurada", "nombre": "Programación Estructurada", "semestre": 3, "hc": 0, "hl": 2, "ht": 2, "requiereComputo": true, "requiereProyector": true },
+    { "id": "matematicas-discretas", "nombre": "Matemáticas Discretas", "semestre": 3, "hc": 2, "hl": 0, "ht": 2, "requiereComputo": false, "requiereProyector": true },
+    { "id": "metodologia-investigacion", "nombre": "Metodología de la Investigación", "semestre": 3, "hc": 1, "hl": 0, "ht": 2, "requiereComputo": false, "requiereProyector": true },
+    { "id": "organizacion-computadoras", "nombre": "Organización de Computadoras", "semestre": 3, "hc": 2, "hl": 2, "ht": 0, "requiereComputo": true, "requiereProyector": true },
+    { "id": "estadistica-avanzada", "nombre": "Estadística Avanzada", "semestre": 3, "hc": 2, "hl": 0, "ht": 2, "requiereComputo": false, "requiereProyector": true },
+    { "id": "tecnologia-sociedad", "nombre": "Tecnología y Sociedad", "semestre": 3, "hc": 1, "hl": 0, "ht": 2, "requiereComputo": false, "requiereProyector": true },
+
+    { "id": "lenguajes-poo", "nombre": "Lenguajes de Programación Orientada a Objetos", "semestre": 4, "hc": 2, "hl": 2, "ht": 1, "requiereComputo": true, "requiereProyector": true },
+    { "id": "estructuras-datos", "nombre": "Estructuras de Datos", "semestre": 4, "hc": 2, "hl": 2, "ht": 0, "requiereComputo": true, "requiereProyector": true },
+    { "id": "ingenieria-requerimientos", "nombre": "Ingeniería de Requerimientos", "semestre": 4, "hc": 2, "hl": 0, "ht": 3, "requiereComputo": false, "requiereProyector": true },
+    { "id": "redes-computadoras", "nombre": "Redes de Computadoras", "semestre": 4, "hc": 2, "hl": 0, "ht": 3, "requiereComputo": false, "requiereProyector": true },
+    { "id": "analisis-tecnologias-emergentes", "nombre": "Análisis de Tecnologías Emergentes", "semestre": 4, "hc": 1, "hl": 2, "ht": 2, "requiereComputo": true, "requiereProyector": true },
+
+    { "id": "patrones-software", "nombre": "Patrones de Software", "semestre": 5, "hc": 2, "hl": 2, "ht": 1, "requiereComputo": true, "requiereProyector": true },
+    { "id": "analisis-algoritmos", "nombre": "Análisis de Algoritmos", "semestre": 5, "hc": 2, "hl": 2, "ht": 1, "requiereComputo": true, "requiereProyector": true },
+    { "id": "ingenieria-procesos", "nombre": "Ingeniería de Procesos", "semestre": 5, "hc": 2, "hl": 2, "ht": 0, "requiereComputo": true, "requiereProyector": true },
+    { "id": "administracion-sistemas-operativos", "nombre": "Administración de Sistemas Operativos", "semestre": 5, "hc": 2, "hl": 2, "ht": 0, "requiereComputo": true, "requiereProyector": true },
+    { "id": "bases-datos", "nombre": "Bases de Datos", "semestre": 5, "hc": 2, "hl": 2, "ht": 0, "requiereComputo": true, "requiereProyector": true },
+    { "id": "fundamentos-diseno-tecnologias-emergentes", "nombre": "Fundamentos de Diseño de Tecnologías Emergentes", "semestre": 5, "hc": 1, "hl": 2, "ht": 2, "requiereComputo": true, "requiereProyector": true },
+
+    { "id": "analisis-diseno-software", "nombre": "Análisis y Diseño de Software", "semestre": 6, "hc": 2, "hl": 0, "ht": 3, "requiereComputo": false, "requiereProyector": true },
+    { "id": "validacion-verificacion-software", "nombre": "Validación y Verificación del Software", "semestre": 6, "hc": 2, "hl": 0, "ht": 2, "requiereComputo": false, "requiereProyector": true },
+    { "id": "interaccion-humano-computadora", "nombre": "Interacción Humano-Computadora", "semestre": 6, "hc": 2, "hl": 2, "ht": 0, "requiereComputo": true, "requiereProyector": true },
+    { "id": "seguridad-entornos-informaticos", "nombre": "Seguridad en Entornos Informáticos", "semestre": 6, "hc": 2, "hl": 2, "ht": 0, "requiereComputo": true, "requiereProyector": true },
+    { "id": "herramientas-desarrollo-software", "nombre": "Herramientas de Desarrollo de Software", "semestre": 6, "hc": 1, "hl": 2, "ht": 2, "requiereComputo": true, "requiereProyector": true },
+    { "id": "desarrollo-organizacional", "nombre": "Desarrollo Organizacional", "semestre": 6, "hc": 2, "hl": 0, "ht": 2, "requiereComputo": false, "requiereProyector": true },
+
+    { "id": "aseguramiento-calidad-software", "nombre": "Aseguramiento de la Calidad del Software", "semestre": 7, "hc": 1, "hl": 2, "ht": 2, "requiereComputo": true, "requiereProyector": true },
+    { "id": "administracion-proyectos-software", "nombre": "Administración de Proyectos de Software", "semestre": 7, "hc": 2, "hl": 0, "ht": 2, "requiereComputo": false, "requiereProyector": true },
+    { "id": "emprendimiento-negocios-software", "nombre": "Emprendimiento de Negocios de Software", "semestre": 7, "hc": 2, "hl": 0, "ht": 2, "requiereComputo": false, "requiereProyector": true },
+    { "id": "seguridad-software", "nombre": "Seguridad del Software", "semestre": 7, "hc": 2, "hl": 0, "ht": 2, "requiereComputo": false, "requiereProyector": true },
+    { "id": "computo-nube", "nombre": "Cómputo en la Nube", "semestre": 7, "hc": 1, "hl": 2, "ht": 2, "requiereComputo": true, "requiereProyector": true },
+    { "id": "aplicaciones-moviles", "nombre": "Aplicaciones Móviles", "semestre": 7, "hc": 2, "hl": 2, "ht": 2, "requiereComputo": true, "requiereProyector": true },
+
+    { "id": "seminario-ingenieria-software", "nombre": "Seminario de Ingeniería de Software", "semestre": 8, "hc": 1, "hl": 2, "ht": 2, "requiereComputo": true, "requiereProyector": true },
+    { "id": "laboratorio-usabilidad", "nombre": "Laboratorio de Usabilidad", "semestre": 8, "hc": 1, "hl": 2, "ht": 2, "requiereComputo": true, "requiereProyector": true },
+    { "id": "innovacion-organizacional", "nombre": "Innovación Organizacional", "semestre": 8, "hc": 2, "hl": 0, "ht": 2, "requiereComputo": false, "requiereProyector": true },
+    { "id": "desarrollo-aplicaciones-innovadoras", "nombre": "Desarrollo de Aplicaciones Innovadoras", "semestre": 8, "hc": 1, "hl": 3, "ht": 1, "requiereComputo": true, "requiereProyector": true },
+    { "id": "aplicaciones-web", "nombre": "Aplicaciones Web", "semestre": 8, "hc": 2, "hl": 2, "ht": 2, "requiereComputo": true, "requiereProyector": true }
+  ],
+  "grupos": [
+    { "id": "931", "semestre": 3, "alumnos": 25, "turno": "libre" },
+    { "id": "932", "semestre": 3, "alumnos": 25, "turno": "libre" },
+    { "id": "941", "semestre": 4, "alumnos": 36, "turno": "libre" },
+    { "id": "952", "semestre": 5, "alumnos": 38, "turno": "libre" },
+    { "id": "961", "semestre": 6, "alumnos": 26, "turno": "libre" },
+    { "id": "972", "semestre": 7, "alumnos": 38, "turno": "libre" },
+    { "id": "982", "semestre": 8, "alumnos": 26, "turno": "libre" }
+  ],
+  "asignaciones": [],
+  "profesores": [],
+  "salones": [
+    { "id": "E45-201", "edificio": "E45", "tipo": "aula", "capacidad": 40, "computadoras": false, "proyector": true, "ocupado": [] },
+    { "id": "E45-301", "edificio": "E45", "tipo": "aula", "capacidad": 40, "computadoras": false, "proyector": true, "ocupado": [] },
+    { "id": "E40-Sala C", "edificio": "E40", "tipo": "aula", "capacidad": 40, "computadoras": false, "proyector": true, "ocupado": [] },
+    { "id": "E45-Telemática", "edificio": "E45", "tipo": "proyectos", "capacidad": 40, "computadoras": false, "proyector": true, "ocupado": [] },
+    { "id": "E45-ISyTE", "edificio": "E45", "tipo": "proyectos", "capacidad": 40, "computadoras": false, "proyector": true, "ocupado": [] },
+    { "id": "Sala A", "edificio": "Salas de cómputo", "tipo": "computo", "capacidad": 23, "computadoras": true, "proyector": true, "ocupado": [] },
+    { "id": "Sala B", "edificio": "Salas de cómputo", "tipo": "computo", "capacidad": 23, "computadoras": true, "proyector": true, "ocupado": [] },
+    { "id": "Sala C", "edificio": "Salas de cómputo", "tipo": "computo", "capacidad": 21, "computadoras": true, "proyector": true, "ocupado": [] },
+    { "id": "Sala D", "edificio": "Salas de cómputo", "tipo": "computo", "capacidad": 22, "computadoras": true, "proyector": true, "ocupado": [] }
+  ],
+  "restricciones": [
+    { "id": "hora-universitaria-1", "nombre": "Hora universitaria", "dias": ["jue"], "desde": 11, "hasta": 12, "tipo": "obligatoria", "aplicaA": { "tipo": "todos" } },
+    { "id": "hora-universitaria-2", "nombre": "Hora universitaria", "dias": ["jue"], "desde": 16, "hasta": 17, "tipo": "obligatoria", "aplicaA": { "tipo": "todos" } },
+    { "id": "hora-isyte", "nombre": "Hora ISyTE", "dias": ["jue"], "desde": 12, "hasta": 13, "tipo": "preferente", "aplicaA": { "tipo": "todos" } }
+  ],
+  "horario": []
+}

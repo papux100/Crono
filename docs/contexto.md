@@ -131,9 +131,22 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
 - Sensibilidad a población y mutación.
 - Opcional: salones fijos contra salones libres; reprogramación ante la baja de un profesor.
 
-## 8. Datos por confirmar con la coordinación
+## 8. Archivos de datos
 
-- Capacidad real de cada salón.
+- `datos/isyte-2026-2.json`: instancia base con forma de `Proyecto`. Tiene los 7 grupos, las 34 materias de `docs/mapa-curricular.md` (ids en slug, p. ej. `bases-datos`), 9 salones y 3 restricciones. Profesores, asignaciones y horario quedan vacíos.
+  - Salones: `E45-201`, `E45-301` y `E40-Sala C` son tipo `aula`; `E45-Telemática` y `E45-ISyTE` son tipo `proyectos`. Todos tienen proyector y ninguno computadoras.
+  - **Capacidad 40 en las 5 aulas y salas de proyectos: valor provisional, por confirmar con la coordinación.**
+  - Salas de cómputo `Sala A` (23), `Sala B` (23), `Sala C` (21) y `Sala D` (22), tipo `computo`, con computadoras y proyector. Su capacidad es el número de equipos. La Sala E (18 equipos) no se incluyó.
+  - Restricciones: hora universitaria los jueves de 11 a 12 y de 16 a 17 (obligatorias) y hora ISyTE los jueves de 12 a 13 (preferente). Todas aplican a todos.
+  - Todos los grupos tienen turno `libre`.
+- `datos/sintetico.json`: lo genera `npm run generar:sintetico` (`scripts/generar-sintetico.ts`) a partir del archivo base, con semilla fija 20262; cada corrida produce el mismo archivo.
+  - 15 profesores (P01 a P15): 4 matutinos (ocupados de 14 a 21), 4 vespertinos (ocupados de 7 a 14) y 7 mixtos (bloques sueltos de 2 a 4 h y a veces un día completo). Tienen de 0 a 5 casillas "prefiere no", sobre todo a primera y última hora, y cerca de 40% tienen `maxHorasDia` entre 4 y 6.
+  - Una asignación por cada componente HC, HL y HT con horas de cada grupo (93 en total). Cada profesor tiene como máximo 8 materias, contadas como pares grupo + materia, y como máximo la mitad de sus horas disponibles. La clase y el taller casi siempre van con el mismo profesor; el laboratorio, a veces con otro.
+- Problema conocido: la sala de cómputo más grande tiene 23 equipos, y los grupos 941 (36), 952 (38) y 972 (38) no caben en ninguna. Con los datos actuales, sus laboratorios violan la regla dura de capacidad. Hay que decidir si se dividen en subgrupos, si se relaja la capacidad para laboratorios o si se espera el dato real.
+
+## 9. Datos por confirmar con la coordinación
+
+- Capacidad real de cada salón (las aulas usan 40 como valor provisional).
 - Sala C con 21 equipos frente a grupos de 36 y 38 alumnos.
 - Horario exacto de la hora universitaria del jueves y de la hora ISyTE.
 - Última hora de clase (20:00 o 21:00).
