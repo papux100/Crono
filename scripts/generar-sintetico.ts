@@ -16,6 +16,7 @@ import {
   type Hora,
   type Profesor,
   type Proyecto,
+  type Subgrupos,
 } from '../src/modelo/index.ts'
 
 const SEMILLA = 20262
@@ -181,11 +182,22 @@ const COMPONENTES: { componente: Componente; campo: 'hc' | 'hl' | 'ht' }[] = [
   { componente: 'HL', campo: 'hl' },
 ]
 
+// Un laboratorio se divide en 2 subgrupos si el grupo no cabe en la sala de cómputo más grande.
+const capacidadComputo = Math.max(
+  0,
+  ...proyecto.salones.filter((s) => s.computadoras).map((s) => s.capacidad),
+)
+const materiasPorId = new Map(proyecto.materias.map((m) => [m.id, m]))
+
 for (const grupo of proyecto.grupos) {
-  for (const materia of proyecto.materias.filter((m) => m.semestre === grupo.semestre)) {
+  for (const idMateria of grupo.materias) {
+    const materia = materiasPorId.get(idMateria)
+    if (!materia) throw new Error(`El grupo ${grupo.id} tiene la materia ${idMateria}, que no existe`)
     const curso = `${grupo.id}/${materia.id}`
     for (const { componente, campo } of COMPONENTES) {
-      const horas = materia[campo]
+      const subgrupos: Subgrupos = componente === 'HL' && grupo.alumnos > capacidadComputo ? 2 : 1
+      // Con subgrupos a horas distintas el profesor da el laboratorio dos veces: se cuenta doble.
+      const horas = materia[campo] * subgrupos
       if (horas === 0) continue
 
       let mejor: { id: string; puntaje: number } | null = null
@@ -208,7 +220,13 @@ for (const grupo of proyecto.grupos) {
       carga.horas += horas
       carga.cursos.add(curso)
       carga.materias.add(materia.id)
-      asignaciones.push({ grupo: grupo.id, materia: materia.id, componente, profesor: mejor.id })
+      asignaciones.push({
+        grupo: grupo.id,
+        materia: materia.id,
+        componente,
+        profesor: mejor.id,
+        ...(subgrupos === 2 ? { subgrupos } : {}),
+      })
     }
   }
 }

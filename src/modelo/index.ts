@@ -101,6 +101,8 @@ export interface Materia {
   ht: number
   requiereComputo: boolean
   requiereProyector: boolean
+  /** Optativa: no se precarga en los grupos; se agrega a mano. `semestre` es el sugerido. */
+  optativa?: boolean
 }
 
 export type Turno = 'libre' | 'matutino' | 'vespertino'
@@ -110,9 +112,18 @@ export interface Grupo {
   semestre: number
   /** Alumnos proyectados. */
   alumnos: number
+  /** Normalmente sale de la clave del grupo (ver `turnoPorClave`). */
   turno: Turno
   salonPreferido?: IdSalon
+  /**
+   * Materias que cursa el grupo. Se precargan del mapa curricular por semestre
+   * (ver `materiasDelSemestre`) y se pueden editar: agregar optativas o materias de otros semestres.
+   */
+  materias: IdMateria[]
 }
+
+/** Número de subgrupos en que se divide un laboratorio. */
+export type Subgrupos = 1 | 2
 
 /** Qué profesor imparte un componente de una materia a un grupo. */
 export interface Asignacion {
@@ -121,6 +132,13 @@ export interface Asignacion {
   componente: Componente
   /** null mientras la coordinación no asigne profesor. */
   profesor: IdProfesor | null
+  /**
+   * Solo para HL. Con 2, el laboratorio se imparte en dos subgrupos, cada uno con la mitad
+   * de los alumnos (redondeada hacia arriba) y con sus propios bloques. Los dos subgrupos pueden ir a la
+   * misma hora en salas distintas o a horas distintas; el profesor puede estar en ambos a la vez
+   * sin que cuente como choque. Si se omite, vale 1.
+   */
+  subgrupos?: Subgrupos
 }
 
 export interface Profesor {
@@ -173,6 +191,8 @@ export interface Clase {
   grupo: IdGrupo
   materia: IdMateria
   componente: Componente
+  /** Subgrupo (1 o 2) cuando la asignación tiene `subgrupos: 2`; se omite si no hay subgrupos. */
+  subgrupo?: 1 | 2
   profesor: IdProfesor | null
   salon: IdSalon
   dia: Dia
@@ -219,6 +239,24 @@ export const ALGORITMO_POR_DEFECTO: ParametrosAlgoritmo = {
   paroSinMejora: 50,
   semilla: null,
   respetarFijas: true,
+}
+
+/** Turno según la clave del grupo: tercer dígito 1 = matutino, 2 = vespertino; otro = libre. */
+export function turnoPorClave(id: IdGrupo): Turno {
+  const digito = id.charAt(2)
+  if (digito === '1') return 'matutino'
+  if (digito === '2') return 'vespertino'
+  return 'libre'
+}
+
+/** Materias del mapa curricular que se precargan a un grupo de ese semestre (sin optativas). */
+export function materiasDelSemestre(materias: Materia[], semestre: number): IdMateria[] {
+  return materias.filter((m) => m.semestre === semestre && !m.optativa).map((m) => m.id)
+}
+
+/** Alumnos que asisten a un bloque: la mitad (hacia arriba) si es un subgrupo. */
+export function alumnosPorBloque(alumnos: number, subgrupos: Subgrupos = 1): number {
+  return Math.ceil(alumnos / subgrupos)
 }
 
 /** Proyecto vacío con la configuración por defecto. */

@@ -68,31 +68,37 @@
     { "id": "aplicaciones-web", "nombre": "Aplicaciones Web", "semestre": 8, "hc": 2, "hl": 2, "ht": 2, "requiereComputo": true, "requiereProyector": true }
   ],
   "grupos": [
-    { "id": "931", "semestre": 3, "alumnos": 25, "turno": "libre" },
-    { "id": "932", "semestre": 3, "alumnos": 25, "turno": "libre" },
-    { "id": "941", "semestre": 4, "alumnos": 36, "turno": "libre" },
-    { "id": "952", "semestre": 5, "alumnos": 38, "turno": "libre" },
-    { "id": "961", "semestre": 6, "alumnos": 26, "turno": "libre" },
-    { "id": "972", "semestre": 7, "alumnos": 38, "turno": "libre" },
-    { "id": "982", "semestre": 8, "alumnos": 26, "turno": "libre" }
+    { "id": "931", "semestre": 3, "alumnos": 25, "turno": "matutino",
+      "materias": ["programacion-estructurada", "matematicas-discretas", "metodologia-investigacion", "organizacion-computadoras", "estadistica-avanzada", "tecnologia-sociedad"] },
+    { "id": "932", "semestre": 3, "alumnos": 25, "turno": "vespertino",
+      "materias": ["programacion-estructurada", "matematicas-discretas", "metodologia-investigacion", "organizacion-computadoras", "estadistica-avanzada", "tecnologia-sociedad"] },
+    { "id": "941", "semestre": 4, "alumnos": 36, "turno": "matutino",
+      "materias": ["lenguajes-poo", "estructuras-datos", "ingenieria-requerimientos", "redes-computadoras", "analisis-tecnologias-emergentes"] },
+    { "id": "952", "semestre": 5, "alumnos": 38, "turno": "vespertino",
+      "materias": ["patrones-software", "analisis-algoritmos", "ingenieria-procesos", "administracion-sistemas-operativos", "bases-datos", "fundamentos-diseno-tecnologias-emergentes"] },
+    { "id": "961", "semestre": 6, "alumnos": 26, "turno": "matutino",
+      "materias": ["analisis-diseno-software", "validacion-verificacion-software", "interaccion-humano-computadora", "seguridad-entornos-informaticos", "herramientas-desarrollo-software", "desarrollo-organizacional"] },
+    { "id": "972", "semestre": 7, "alumnos": 38, "turno": "vespertino",
+      "materias": ["aseguramiento-calidad-software", "administracion-proyectos-software", "emprendimiento-negocios-software", "seguridad-software", "computo-nube", "aplicaciones-moviles"] },
+    { "id": "982", "semestre": 8, "alumnos": 26, "turno": "vespertino",
+      "materias": ["seminario-ingenieria-software", "laboratorio-usabilidad", "innovacion-organizacional", "desarrollo-aplicaciones-innovadoras", "aplicaciones-web"] }
   ],
   "asignaciones": [],
   "profesores": [],
   "salones": [
     { "id": "E45-201", "edificio": "E45", "tipo": "aula", "capacidad": 40, "computadoras": false, "proyector": true, "ocupado": [] },
     { "id": "E45-301", "edificio": "E45", "tipo": "aula", "capacidad": 40, "computadoras": false, "proyector": true, "ocupado": [] },
-    { "id": "E40-Sala C", "edificio": "E40", "tipo": "aula", "capacidad": 40, "computadoras": false, "proyector": true, "ocupado": [] },
     { "id": "E45-Telemática", "edificio": "E45", "tipo": "proyectos", "capacidad": 40, "computadoras": false, "proyector": true, "ocupado": [] },
     { "id": "E45-ISyTE", "edificio": "E45", "tipo": "proyectos", "capacidad": 40, "computadoras": false, "proyector": true, "ocupado": [] },
-    { "id": "Sala A", "edificio": "Salas de cómputo", "tipo": "computo", "capacidad": 23, "computadoras": true, "proyector": true, "ocupado": [] },
-    { "id": "Sala B", "edificio": "Salas de cómputo", "tipo": "computo", "capacidad": 23, "computadoras": true, "proyector": true, "ocupado": [] },
-    { "id": "Sala C", "edificio": "Salas de cómputo", "tipo": "computo", "capacidad": 21, "computadoras": true, "proyector": true, "ocupado": [] },
+    { "id": "E40-DIBA", "edificio": "E40", "tipo": "computo", "capacidad": 23, "computadoras": true, "proyector": true, "ocupado": [] },
+    { "id": "E40-DIBB", "edificio": "E40", "tipo": "computo", "capacidad": 23, "computadoras": true, "proyector": true, "ocupado": [] },
+    { "id": "E40-DIBC", "edificio": "E40", "tipo": "computo", "capacidad": 21, "computadoras": true, "proyector": true, "ocupado": [] },
     { "id": "Sala D", "edificio": "Salas de cómputo", "tipo": "computo", "capacidad": 22, "computadoras": true, "proyector": true, "ocupado": [] }
   ],
   "restricciones": [
     { "id": "hora-universitaria-1", "nombre": "Hora universitaria", "dias": ["jue"], "desde": 11, "hasta": 12, "tipo": "obligatoria", "aplicaA": { "tipo": "todos" } },
     { "id": "hora-universitaria-2", "nombre": "Hora universitaria", "dias": ["jue"], "desde": 16, "hasta": 17, "tipo": "obligatoria", "aplicaA": { "tipo": "todos" } },
-    { "id": "hora-isyte", "nombre": "Hora ISyTE", "dias": ["jue"], "desde": 12, "hasta": 13, "tipo": "preferente", "aplicaA": { "tipo": "todos" } }
+    { "id": "actividades-isyte", "nombre": "Actividades ISyTE", "dias": ["jue"], "desde": 10, "hasta": 11, "tipo": "obligatoria", "aplicaA": { "tipo": "grupos", "ids": ["931", "941", "961"] } }
   ],
   "horario": []
 }
