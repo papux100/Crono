@@ -86,13 +86,17 @@
   "asignaciones": [],
   "profesores": [],
   "salones": [
-    { "id": "E45-201", "edificio": "E45", "tipo": "aula", "capacidad": 40, "computadoras": false, "proyector": true, "ocupado": [] },
-    { "id": "E45-301", "edificio": "E45", "tipo": "aula", "capacidad": 40, "computadoras": false, "proyector": true, "ocupado": [] },
-    { "id": "E45-Telemática", "edificio": "E45", "tipo": "proyectos", "capacidad": 40, "computadoras": false, "proyector": true, "ocupado": [] },
-    { "id": "E45-ISyTE", "edificio": "E45", "tipo": "proyectos", "capacidad": 40, "computadoras": false, "proyector": true, "ocupado": [] },
+    { "id": "E45-201", "edificio": "E45", "tipo": "aula", "capacidad": 40, "capacidadPorConfirmar": true, "computadoras": false, "proyector": true, "ocupado": [] },
+    { "id": "E45-301", "edificio": "E45", "tipo": "aula", "capacidad": 40, "capacidadPorConfirmar": true, "computadoras": false, "proyector": true, "ocupado": [] },
+    { "id": "E1-101", "edificio": "E1", "tipo": "aula", "capacidad": 40, "capacidadPorConfirmar": true, "computadoras": false, "proyector": true, "ocupado": [] },
+    { "id": "E45-Telemática", "edificio": "E45", "tipo": "proyectos", "capacidad": 40, "capacidadPorConfirmar": true, "computadoras": false, "proyector": true, "ocupado": [] },
+    { "id": "E45-LAB ISYTE", "edificio": "E45", "tipo": "computo", "capacidad": 40, "capacidadPorConfirmar": true, "computadoras": true, "proyector": true, "ocupado": [] },
+    { "id": "E45-LR", "edificio": "E45", "tipo": "computo", "capacidad": 40, "capacidadPorConfirmar": true, "computadoras": true, "proyector": true, "ocupado": [] },
     { "id": "E40-DIBA", "edificio": "E40", "tipo": "computo", "capacidad": 23, "computadoras": true, "proyector": true, "ocupado": [] },
     { "id": "E40-DIBB", "edificio": "E40", "tipo": "computo", "capacidad": 23, "computadoras": true, "proyector": true, "ocupado": [] },
     { "id": "E40-DIBC", "edificio": "E40", "tipo": "computo", "capacidad": 21, "computadoras": true, "proyector": true, "ocupado": [] },
+    { "id": "E34-SALA A", "edificio": "E34", "tipo": "computo", "capacidad": 40, "capacidadPorConfirmar": true, "computadoras": true, "proyector": true, "ocupado": [] },
+    { "id": "E34-SALAE", "edificio": "E34", "tipo": "computo", "capacidad": 18, "computadoras": true, "proyector": true, "ocupado": [] },
     { "id": "Sala D", "edificio": "Salas de cómputo", "tipo": "computo", "capacidad": 22, "computadoras": true, "proyector": true, "ocupado": [] }
   ],
   "restricciones": [

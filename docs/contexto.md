@@ -143,24 +143,53 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
 ## 8. Archivos de datos
 
 - `datos/isyte-2026-2.json`: instancia base con forma de `Proyecto`. Tiene los 7 grupos (con turno por clave y `materias` precargadas del mapa), las 34 materias de `docs/mapa-curricular.md` (ids en slug, p. ej. `bases-datos`), los salones y 3 restricciones. Profesores, asignaciones y horario quedan vacíos.
-  - Salones: `E45-201` y `E45-301` son tipo `aula`; `E45-Telemática` y `E45-ISyTE` son tipo `proyectos`. Todos tienen proyector y ninguno computadoras.
-  - **Capacidad 40 en las aulas y salas de proyectos: valor provisional, por confirmar con la coordinación.**
-  - Salas de cómputo: `E40-DIBA` (23), `E40-DIBB` (23) y `E40-DIBC` (21), que son las salas A, B y C, más `Sala D` (22). Todas son tipo `computo`, con computadoras y proyector, y su capacidad es el número de equipos. Se eliminó `E40-Sala C`, que era la misma sala que E40-DIBC.
+  - Todos los salones tienen proyector. Los salones sin número de equipos conocido tienen capacidad 40 provisional y `capacidadPorConfirmar: true`.
+    - Aulas, sin computadoras: `E45-201`, `E45-301` y `E1-101`, las tres con 40 por confirmar.
+    - Proyectos, sin computadoras: `E45-Telemática`, con 40 por confirmar.
+    - Cómputo con capacidad confirmada (igual al número de equipos): `E40-DIBA` (23), `E40-DIBB` (23) y `E40-DIBC` (21), que son las salas A, B y C; `E34-SALAE` (18), que es la sala E; y `Sala D` (22).
+    - Cómputo con 40 por confirmar: `E45-LAB ISYTE`, `E45-LR` (probablemente el Laboratorio de Redes) y `E34-SALA A`.
+  - Salones fusionados o eliminados:
+    - `E45-ISyTE`, de la tabla de la coordinación, se unió con `E45-LAB ISYTE` porque muy probablemente son el mismo salón.
+    - Se eliminó `E40-Sala C`, que era la misma sala que E40-DIBC.
   - Restricciones:
     - Hora universitaria: jueves de 11 a 12 y de 16 a 17, obligatoria, para todos.
     - Actividades ISyTE: jueves de 10 a 11, obligatoria, para los grupos matutinos 931, 941 y 961 (`aplicaA` por grupos).
 - `datos/sintetico.json`: lo genera `npm run generar:sintetico` (`scripts/generar-sintetico.ts`) a partir del archivo base, con semilla fija 20262; cada corrida produce el mismo archivo.
-  - 15 profesores (P01 a P15): 4 matutinos (ocupados de 14 a 21), 4 vespertinos (ocupados de 7 a 14) y 7 mixtos (bloques sueltos de 2 a 4 h y a veces un día completo). Tienen de 0 a 5 casillas "prefiere no", sobre todo a primera y última hora, y cerca de 40% tienen `maxHorasDia` entre 4 y 6. Estos perfiles son provisionales y se reemplazarán por los que defina el equipo.
-  - Una asignación por cada componente HC, HL y HT con horas de cada materia en `grupo.materias` (93 en total). Cada profesor tiene como máximo 8 materias, contadas como pares grupo + materia, y como máximo la mitad de sus horas disponibles. La clase y el taller casi siempre van con el mismo profesor; el laboratorio, a veces con otro.
-  - Un HL lleva `subgrupos: 2` si el grupo tiene más alumnos que la sala de cómputo más grande (23). Con los datos actuales eso aplica a todos los grupos, incluso a los de 25 y 26. Para la carga del profesor, el laboratorio en subgrupos cuenta doble.
+  - 18 profesores (P01 a P18), con los perfiles que definió el equipo:
+    - 4 de tiempo completo: lunes a viernes de 7 a 21, con 2 o 3 bloques ocupados de 2 a 4 h.
+    - 7 de asignatura vespertinos, con trabajo externo en la mañana: de 14 a 21.
+    - 4 de asignatura matutinos: de 7 a 14.
+    - 3 con poca disponibilidad: 2 o 3 días, de 6 a 8 h en total, con un bloque continuo por día.
+    - Cerca de 60% tiene de 1 a 4 horas "prefiere no", y cerca de 35% (salvo los de poca disponibilidad) tiene `maxHorasDia` entre 4 y 6.
+  - Una asignación por cada componente HC, HL y HT con horas de cada materia en `grupo.materias`. Topes de cada profesor:
+    - Como máximo 8 materias, contadas como pares grupo + materia.
+    - Como máximo 60% de sus horas disponibles en total.
+    - Como máximo 60% de sus horas disponibles en la franja del turno del grupo (matutino de 7 a 14, vespertino de 14 a 21).
+  - La carga se reparte en proporción a la disponibilidad. La clase y el taller casi siempre van con el mismo profesor; el laboratorio, a veces con otro.
+  - Al terminar, el script imprime las horas requeridas contra las disponibles, en total y por turno, y la carga de cada profesor.
+  - Un HL lleva `subgrupos: 2` si el grupo tiene más alumnos que la sala de cómputo más grande con capacidad confirmada (hoy 23). Las capacidades provisionales no cuentan. Para la carga del profesor, el laboratorio en subgrupos cuenta doble.
+- `datos/horarios-reales.csv`: transcripción a mano de los horarios reales de 2026-2. Las imágenes de origen están en `docs/horarios-reales/`, que está en `.gitignore` y no se sube.
+  - Columnas: `grupo, materia, componente, dia, inicio, fin, salon, subgrupo`.
+  - `componente` es la letra C, T o L del nombre; `dia` usa las claves del modelo; `inicio` y `fin` son horas de 24 h, con `fin` exclusiva.
+  - `subgrupo` vale 1 o 2 cuando el bloque dice "Grupo 1" o "Grupo 2", y queda vacío si no.
+  - No incluye profesores ni "Actividades ISyTE".
+  - Nombres normalizados con mayúsculas y acentos; se corrigió "Onnovadoras" → "Innovadoras".
+  - 127 bloques: 931: 19, 932: 17, 941: 18, 952: 21, 961: 21, 972: 19, 982: 12.
+  - Observaciones del horario real:
+    - Las materias reales no coinciden con el mapa curricular de `docs/mapa-curricular.md`, por ejemplo "Lenguaje C", "Paradigmas de la Programación", "Java Programming Language Workshop" o "Cómputo Bioinspirado". Parece un plan distinto u optativas.
+    - Las horas por componente también difieren del mapa.
+    - 931 tiene Metodología de la Investigación T el lunes de 21 a 23 en "Virtual", fuera del horario de 7 a 21.
+    - Varios laboratorios de 952 se dan en un aula (E45-201).
+    - Hay bloques de 3 h seguidas: 941 Redes C, 961 Análisis y Diseño L y Cómputo Bioinspirado L, y 982 Laboratorio de Usabilidad C, que suma 3 h en dos bloques seguidos.
+    - Muchos laboratorios tienen un solo subgrupo transcrito. El otro subgrupo no aparece en la imagen del grupo.
+- `datos/ejemplo-mini.json`: proyecto mínimo y válido para explicar el formato en una diapositiva, no para pruebas.
+  - Contiene: 1 grupo (931), 2 materias (una solo HC y otra HC + HL), 2 profesores, un aula y una sala de cómputo, la hora universitaria y 3 clases resueltas, una de ellas fija.
+  - `scripts/ejemplo-mini.test.ts` (`npm test`, con `node --test`) lo compara contra un literal con `satisfies Proyecto`. Un JSON importado pierde los tipos literales, así que no se puede comprobar directamente con `satisfies`.
+  - La prueba también verifica que el horario cubra las horas de cada asignación.
 
 ## 9. Pendientes
 
-- Datos que faltan del equipo:
-  - `datos/horarios-reales.csv` (horario real sin profesores): con él se regenera `datos/isyte-2026-2.json` con las materias, componentes y horas reales de cada grupo, y se crea `datos/horario-real.json`.
-  - Perfiles de profesores para el generador.
-  - Contenido de `datos/ejemplo-mini.json`.
-  - Tipo de los salones nuevos `E45-LAB ISYTE`, `E45-LR`, `E34-SALAE`, `E34-SALA A` y `E1-101` (capacidad por confirmar). Aún no están en los datos.
+- Regenerar `datos/isyte-2026-2.json` con las materias, componentes y horas reales de `datos/horarios-reales.csv` y crear `datos/horario-real.json`. Primero hay que decidir cómo se relacionan las materias reales con el mapa curricular (ver observaciones arriba).
 - Por confirmar con la coordinación:
   - Capacidad real de cada salón (las aulas usan 40 como valor provisional).
   - Si la `Sala D` (22 equipos) sigue disponible para ISyTE.

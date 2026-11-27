@@ -159,6 +159,8 @@ export interface Salon {
   edificio: string
   tipo: TipoSalon
   capacidad: number
+  /** La capacidad es un valor provisional que falta confirmar con la coordinación. */
+  capacidadPorConfirmar?: boolean
   computadoras: boolean
   proyector: boolean
   /** Casillas ocupadas por otros programas (salones compartidos). */

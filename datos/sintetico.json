@@ -477,587 +477,659 @@
       "grupo": "931",
       "materia": "programacion-estructurada",
       "componente": "HT",
-      "profesor": "P04"
+      "profesor": "P06"
     },
     {
       "grupo": "931",
       "materia": "programacion-estructurada",
       "componente": "HL",
-      "profesor": "P04",
+      "profesor": "P06",
       "subgrupos": 2
     },
     {
       "grupo": "931",
       "materia": "matematicas-discretas",
       "componente": "HC",
-      "profesor": "P07"
+      "profesor": "P12"
     },
     {
       "grupo": "931",
       "materia": "matematicas-discretas",
-      "componente": "HT",
-      "profesor": "P07"
-    },
-    {
-      "grupo": "931",
-      "materia": "metodologia-investigacion",
-      "componente": "HC",
-      "profesor": "P06"
-    },
-    {
-      "grupo": "931",
-      "materia": "metodologia-investigacion",
-      "componente": "HT",
-      "profesor": "P06"
-    },
-    {
-      "grupo": "931",
-      "materia": "organizacion-computadoras",
-      "componente": "HC",
-      "profesor": "P15"
-    },
-    {
-      "grupo": "931",
-      "materia": "organizacion-computadoras",
-      "componente": "HL",
-      "profesor": "P09",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "931",
-      "materia": "estadistica-avanzada",
-      "componente": "HC",
-      "profesor": "P13"
-    },
-    {
-      "grupo": "931",
-      "materia": "estadistica-avanzada",
-      "componente": "HT",
-      "profesor": "P13"
-    },
-    {
-      "grupo": "931",
-      "materia": "tecnologia-sociedad",
-      "componente": "HC",
-      "profesor": "P08"
-    },
-    {
-      "grupo": "931",
-      "materia": "tecnologia-sociedad",
-      "componente": "HT",
-      "profesor": "P08"
-    },
-    {
-      "grupo": "932",
-      "materia": "programacion-estructurada",
       "componente": "HT",
       "profesor": "P12"
     },
     {
-      "grupo": "932",
-      "materia": "programacion-estructurada",
-      "componente": "HL",
-      "profesor": "P12",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "932",
-      "materia": "matematicas-discretas",
-      "componente": "HC",
-      "profesor": "P10"
-    },
-    {
-      "grupo": "932",
-      "materia": "matematicas-discretas",
-      "componente": "HT",
-      "profesor": "P10"
-    },
-    {
-      "grupo": "932",
+      "grupo": "931",
       "materia": "metodologia-investigacion",
       "componente": "HC",
-      "profesor": "P01"
+      "profesor": "P03"
     },
     {
-      "grupo": "932",
+      "grupo": "931",
       "materia": "metodologia-investigacion",
       "componente": "HT",
-      "profesor": "P01"
+      "profesor": "P03"
     },
     {
-      "grupo": "932",
+      "grupo": "931",
       "materia": "organizacion-computadoras",
-      "componente": "HC",
-      "profesor": "P15"
-    },
-    {
-      "grupo": "932",
-      "materia": "organizacion-computadoras",
-      "componente": "HL",
-      "profesor": "P11",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "932",
-      "materia": "estadistica-avanzada",
-      "componente": "HC",
-      "profesor": "P14"
-    },
-    {
-      "grupo": "932",
-      "materia": "estadistica-avanzada",
-      "componente": "HT",
-      "profesor": "P14"
-    },
-    {
-      "grupo": "932",
-      "materia": "tecnologia-sociedad",
-      "componente": "HC",
-      "profesor": "P03"
-    },
-    {
-      "grupo": "932",
-      "materia": "tecnologia-sociedad",
-      "componente": "HT",
-      "profesor": "P03"
-    },
-    {
-      "grupo": "941",
-      "materia": "lenguajes-poo",
-      "componente": "HC",
-      "profesor": "P05"
-    },
-    {
-      "grupo": "941",
-      "materia": "lenguajes-poo",
-      "componente": "HT",
-      "profesor": "P05"
-    },
-    {
-      "grupo": "941",
-      "materia": "lenguajes-poo",
-      "componente": "HL",
-      "profesor": "P05",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "941",
-      "materia": "estructuras-datos",
-      "componente": "HC",
-      "profesor": "P02"
-    },
-    {
-      "grupo": "941",
-      "materia": "estructuras-datos",
-      "componente": "HL",
-      "profesor": "P02",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "941",
-      "materia": "ingenieria-requerimientos",
-      "componente": "HC",
-      "profesor": "P06"
-    },
-    {
-      "grupo": "941",
-      "materia": "ingenieria-requerimientos",
-      "componente": "HT",
-      "profesor": "P06"
-    },
-    {
-      "grupo": "941",
-      "materia": "redes-computadoras",
-      "componente": "HC",
-      "profesor": "P08"
-    },
-    {
-      "grupo": "941",
-      "materia": "redes-computadoras",
-      "componente": "HT",
-      "profesor": "P08"
-    },
-    {
-      "grupo": "941",
-      "materia": "analisis-tecnologias-emergentes",
-      "componente": "HC",
-      "profesor": "P03"
-    },
-    {
-      "grupo": "941",
-      "materia": "analisis-tecnologias-emergentes",
-      "componente": "HT",
-      "profesor": "P03"
-    },
-    {
-      "grupo": "941",
-      "materia": "analisis-tecnologias-emergentes",
-      "componente": "HL",
-      "profesor": "P03",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "952",
-      "materia": "patrones-software",
-      "componente": "HC",
-      "profesor": "P09"
-    },
-    {
-      "grupo": "952",
-      "materia": "patrones-software",
-      "componente": "HT",
-      "profesor": "P09"
-    },
-    {
-      "grupo": "952",
-      "materia": "patrones-software",
-      "componente": "HL",
-      "profesor": "P09",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "952",
-      "materia": "analisis-algoritmos",
-      "componente": "HC",
-      "profesor": "P14"
-    },
-    {
-      "grupo": "952",
-      "materia": "analisis-algoritmos",
-      "componente": "HT",
-      "profesor": "P14"
-    },
-    {
-      "grupo": "952",
-      "materia": "analisis-algoritmos",
-      "componente": "HL",
-      "profesor": "P14",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "952",
-      "materia": "ingenieria-procesos",
-      "componente": "HC",
-      "profesor": "P13"
-    },
-    {
-      "grupo": "952",
-      "materia": "ingenieria-procesos",
-      "componente": "HL",
-      "profesor": "P01",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "952",
-      "materia": "administracion-sistemas-operativos",
-      "componente": "HC",
-      "profesor": "P11"
-    },
-    {
-      "grupo": "952",
-      "materia": "administracion-sistemas-operativos",
-      "componente": "HL",
-      "profesor": "P11",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "952",
-      "materia": "bases-datos",
-      "componente": "HC",
-      "profesor": "P07"
-    },
-    {
-      "grupo": "952",
-      "materia": "bases-datos",
-      "componente": "HL",
-      "profesor": "P07",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "952",
-      "materia": "fundamentos-diseno-tecnologias-emergentes",
       "componente": "HC",
       "profesor": "P10"
     },
     {
-      "grupo": "952",
-      "materia": "fundamentos-diseno-tecnologias-emergentes",
-      "componente": "HT",
-      "profesor": "P10"
-    },
-    {
-      "grupo": "952",
-      "materia": "fundamentos-diseno-tecnologias-emergentes",
+      "grupo": "931",
+      "materia": "organizacion-computadoras",
       "componente": "HL",
       "profesor": "P10",
       "subgrupos": 2
     },
     {
+      "grupo": "931",
+      "materia": "estadistica-avanzada",
+      "componente": "HC",
+      "profesor": "P03"
+    },
+    {
+      "grupo": "931",
+      "materia": "estadistica-avanzada",
+      "componente": "HT",
+      "profesor": "P03"
+    },
+    {
+      "grupo": "931",
+      "materia": "tecnologia-sociedad",
+      "componente": "HC",
+      "profesor": "P11"
+    },
+    {
+      "grupo": "931",
+      "materia": "tecnologia-sociedad",
+      "componente": "HT",
+      "profesor": "P11"
+    },
+    {
+      "grupo": "932",
+      "materia": "programacion-estructurada",
+      "componente": "HT",
+      "profesor": "P06"
+    },
+    {
+      "grupo": "932",
+      "materia": "programacion-estructurada",
+      "componente": "HL",
+      "profesor": "P06",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "932",
+      "materia": "matematicas-discretas",
+      "componente": "HC",
+      "profesor": "P16"
+    },
+    {
+      "grupo": "932",
+      "materia": "matematicas-discretas",
+      "componente": "HT",
+      "profesor": "P16"
+    },
+    {
+      "grupo": "932",
+      "materia": "metodologia-investigacion",
+      "componente": "HC",
+      "profesor": "P04"
+    },
+    {
+      "grupo": "932",
+      "materia": "metodologia-investigacion",
+      "componente": "HT",
+      "profesor": "P04"
+    },
+    {
+      "grupo": "932",
+      "materia": "organizacion-computadoras",
+      "componente": "HC",
+      "profesor": "P10"
+    },
+    {
+      "grupo": "932",
+      "materia": "organizacion-computadoras",
+      "componente": "HL",
+      "profesor": "P10",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "932",
+      "materia": "estadistica-avanzada",
+      "componente": "HC",
+      "profesor": "P18"
+    },
+    {
+      "grupo": "932",
+      "materia": "estadistica-avanzada",
+      "componente": "HT",
+      "profesor": "P18"
+    },
+    {
+      "grupo": "932",
+      "materia": "tecnologia-sociedad",
+      "componente": "HC",
+      "profesor": "P13"
+    },
+    {
+      "grupo": "932",
+      "materia": "tecnologia-sociedad",
+      "componente": "HT",
+      "profesor": "P13"
+    },
+    {
+      "grupo": "941",
+      "materia": "lenguajes-poo",
+      "componente": "HC",
+      "profesor": "P12"
+    },
+    {
+      "grupo": "941",
+      "materia": "lenguajes-poo",
+      "componente": "HT",
+      "profesor": "P12"
+    },
+    {
+      "grupo": "941",
+      "materia": "lenguajes-poo",
+      "componente": "HL",
+      "profesor": "P12",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "941",
+      "materia": "estructuras-datos",
+      "componente": "HC",
+      "profesor": "P05"
+    },
+    {
+      "grupo": "941",
+      "materia": "estructuras-datos",
+      "componente": "HL",
+      "profesor": "P05",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "941",
+      "materia": "ingenieria-requerimientos",
+      "componente": "HC",
+      "profesor": "P11"
+    },
+    {
+      "grupo": "941",
+      "materia": "ingenieria-requerimientos",
+      "componente": "HT",
+      "profesor": "P11"
+    },
+    {
+      "grupo": "941",
+      "materia": "redes-computadoras",
+      "componente": "HC",
+      "profesor": "P03"
+    },
+    {
+      "grupo": "941",
+      "materia": "redes-computadoras",
+      "componente": "HT",
+      "profesor": "P03"
+    },
+    {
+      "grupo": "941",
+      "materia": "analisis-tecnologias-emergentes",
+      "componente": "HC",
+      "profesor": "P01"
+    },
+    {
+      "grupo": "941",
+      "materia": "analisis-tecnologias-emergentes",
+      "componente": "HT",
+      "profesor": "P10"
+    },
+    {
+      "grupo": "941",
+      "materia": "analisis-tecnologias-emergentes",
+      "componente": "HL",
+      "profesor": "P10",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "952",
+      "materia": "patrones-software",
+      "componente": "HC",
+      "profesor": "P02"
+    },
+    {
+      "grupo": "952",
+      "materia": "patrones-software",
+      "componente": "HT",
+      "profesor": "P02"
+    },
+    {
+      "grupo": "952",
+      "materia": "patrones-software",
+      "componente": "HL",
+      "profesor": "P02",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "952",
+      "materia": "analisis-algoritmos",
+      "componente": "HC",
+      "profesor": "P15"
+    },
+    {
+      "grupo": "952",
+      "materia": "analisis-algoritmos",
+      "componente": "HT",
+      "profesor": "P15"
+    },
+    {
+      "grupo": "952",
+      "materia": "analisis-algoritmos",
+      "componente": "HL",
+      "profesor": "P17",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "952",
+      "materia": "ingenieria-procesos",
+      "componente": "HC",
+      "profesor": "P09"
+    },
+    {
+      "grupo": "952",
+      "materia": "ingenieria-procesos",
+      "componente": "HL",
+      "profesor": "P09",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "952",
+      "materia": "administracion-sistemas-operativos",
+      "componente": "HC",
+      "profesor": "P14"
+    },
+    {
+      "grupo": "952",
+      "materia": "administracion-sistemas-operativos",
+      "componente": "HL",
+      "profesor": "P14",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "952",
+      "materia": "bases-datos",
+      "componente": "HC",
+      "profesor": "P15"
+    },
+    {
+      "grupo": "952",
+      "materia": "bases-datos",
+      "componente": "HL",
+      "profesor": "P15",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "952",
+      "materia": "fundamentos-diseno-tecnologias-emergentes",
+      "componente": "HC",
+      "profesor": "P13"
+    },
+    {
+      "grupo": "952",
+      "materia": "fundamentos-diseno-tecnologias-emergentes",
+      "componente": "HT",
+      "profesor": "P13"
+    },
+    {
+      "grupo": "952",
+      "materia": "fundamentos-diseno-tecnologias-emergentes",
+      "componente": "HL",
+      "profesor": "P04",
+      "subgrupos": 2
+    },
+    {
       "grupo": "961",
       "materia": "analisis-diseno-software",
       "componente": "HC",
-      "profesor": "P15"
+      "profesor": "P05"
     },
     {
       "grupo": "961",
       "materia": "analisis-diseno-software",
       "componente": "HT",
-      "profesor": "P15"
+      "profesor": "P05"
     },
     {
       "grupo": "961",
       "materia": "validacion-verificacion-software",
       "componente": "HC",
-      "profesor": "P13"
+      "profesor": "P16"
     },
     {
       "grupo": "961",
       "materia": "validacion-verificacion-software",
       "componente": "HT",
-      "profesor": "P13"
+      "profesor": "P16"
     },
     {
       "grupo": "961",
       "materia": "interaccion-humano-computadora",
       "componente": "HC",
-      "profesor": "P02"
+      "profesor": "P06"
     },
     {
       "grupo": "961",
       "materia": "interaccion-humano-computadora",
       "componente": "HL",
-      "profesor": "P02",
+      "profesor": "P06",
       "subgrupos": 2
     },
     {
       "grupo": "961",
       "materia": "seguridad-entornos-informaticos",
       "componente": "HC",
-      "profesor": "P12"
+      "profesor": "P06"
     },
     {
       "grupo": "961",
       "materia": "seguridad-entornos-informaticos",
+      "componente": "HL",
+      "profesor": "P11",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "961",
+      "materia": "herramientas-desarrollo-software",
+      "componente": "HC",
+      "profesor": "P08"
+    },
+    {
+      "grupo": "961",
+      "materia": "herramientas-desarrollo-software",
+      "componente": "HT",
+      "profesor": "P10"
+    },
+    {
+      "grupo": "961",
+      "materia": "herramientas-desarrollo-software",
       "componente": "HL",
       "profesor": "P12",
       "subgrupos": 2
     },
     {
       "grupo": "961",
-      "materia": "herramientas-desarrollo-software",
+      "materia": "desarrollo-organizacional",
       "componente": "HC",
-      "profesor": "P05"
-    },
-    {
-      "grupo": "961",
-      "materia": "herramientas-desarrollo-software",
-      "componente": "HT",
-      "profesor": "P05"
-    },
-    {
-      "grupo": "961",
-      "materia": "herramientas-desarrollo-software",
-      "componente": "HL",
-      "profesor": "P05",
-      "subgrupos": 2
+      "profesor": "P10"
     },
     {
       "grupo": "961",
       "materia": "desarrollo-organizacional",
-      "componente": "HC",
-      "profesor": "P04"
-    },
-    {
-      "grupo": "961",
-      "materia": "desarrollo-organizacional",
-      "componente": "HT",
-      "profesor": "P04"
-    },
-    {
-      "grupo": "972",
-      "materia": "aseguramiento-calidad-software",
-      "componente": "HC",
-      "profesor": "P06"
-    },
-    {
-      "grupo": "972",
-      "materia": "aseguramiento-calidad-software",
       "componente": "HT",
       "profesor": "P06"
     },
     {
       "grupo": "972",
       "materia": "aseguramiento-calidad-software",
+      "componente": "HC",
+      "profesor": "P17"
+    },
+    {
+      "grupo": "972",
+      "materia": "aseguramiento-calidad-software",
+      "componente": "HT",
+      "profesor": "P17"
+    },
+    {
+      "grupo": "972",
+      "materia": "aseguramiento-calidad-software",
       "componente": "HL",
-      "profesor": "P01",
+      "profesor": "P17",
       "subgrupos": 2
     },
     {
       "grupo": "972",
       "materia": "administracion-proyectos-software",
       "componente": "HC",
-      "profesor": "P15"
+      "profesor": "P18"
     },
     {
       "grupo": "972",
       "materia": "administracion-proyectos-software",
+      "componente": "HT",
+      "profesor": "P18"
+    },
+    {
+      "grupo": "972",
+      "materia": "emprendimiento-negocios-software",
+      "componente": "HC",
+      "profesor": "P02"
+    },
+    {
+      "grupo": "972",
+      "materia": "emprendimiento-negocios-software",
+      "componente": "HT",
+      "profesor": "P02"
+    },
+    {
+      "grupo": "972",
+      "materia": "seguridad-software",
+      "componente": "HC",
+      "profesor": "P04"
+    },
+    {
+      "grupo": "972",
+      "materia": "seguridad-software",
+      "componente": "HT",
+      "profesor": "P04"
+    },
+    {
+      "grupo": "972",
+      "materia": "computo-nube",
+      "componente": "HC",
+      "profesor": "P09"
+    },
+    {
+      "grupo": "972",
+      "materia": "computo-nube",
+      "componente": "HT",
+      "profesor": "P09"
+    },
+    {
+      "grupo": "972",
+      "materia": "computo-nube",
+      "componente": "HL",
+      "profesor": "P09",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "972",
+      "materia": "aplicaciones-moviles",
+      "componente": "HC",
+      "profesor": "P04"
+    },
+    {
+      "grupo": "972",
+      "materia": "aplicaciones-moviles",
+      "componente": "HT",
+      "profesor": "P04"
+    },
+    {
+      "grupo": "972",
+      "materia": "aplicaciones-moviles",
+      "componente": "HL",
+      "profesor": "P04",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "982",
+      "materia": "seminario-ingenieria-software",
+      "componente": "HC",
+      "profesor": "P07"
+    },
+    {
+      "grupo": "982",
+      "materia": "seminario-ingenieria-software",
       "componente": "HT",
       "profesor": "P07"
     },
     {
-      "grupo": "972",
-      "materia": "emprendimiento-negocios-software",
-      "componente": "HC",
-      "profesor": "P04"
-    },
-    {
-      "grupo": "972",
-      "materia": "emprendimiento-negocios-software",
-      "componente": "HT",
-      "profesor": "P04"
-    },
-    {
-      "grupo": "972",
-      "materia": "seguridad-software",
-      "componente": "HC",
-      "profesor": "P11"
-    },
-    {
-      "grupo": "972",
-      "materia": "seguridad-software",
-      "componente": "HT",
-      "profesor": "P11"
-    },
-    {
-      "grupo": "972",
-      "materia": "computo-nube",
-      "componente": "HC",
-      "profesor": "P08"
-    },
-    {
-      "grupo": "972",
-      "materia": "computo-nube",
-      "componente": "HT",
-      "profesor": "P08"
-    },
-    {
-      "grupo": "972",
-      "materia": "computo-nube",
+      "grupo": "982",
+      "materia": "seminario-ingenieria-software",
       "componente": "HL",
-      "profesor": "P08",
+      "profesor": "P10",
       "subgrupos": 2
     },
     {
-      "grupo": "972",
-      "materia": "aplicaciones-moviles",
+      "grupo": "982",
+      "materia": "laboratorio-usabilidad",
       "componente": "HC",
-      "profesor": "P03"
+      "profesor": "P13"
     },
     {
-      "grupo": "972",
-      "materia": "aplicaciones-moviles",
+      "grupo": "982",
+      "materia": "laboratorio-usabilidad",
       "componente": "HT",
-      "profesor": "P03"
+      "profesor": "P13"
     },
     {
-      "grupo": "972",
-      "materia": "aplicaciones-moviles",
+      "grupo": "982",
+      "materia": "laboratorio-usabilidad",
+      "componente": "HL",
+      "profesor": "P10",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "982",
+      "materia": "innovacion-organizacional",
+      "componente": "HC",
+      "profesor": "P14"
+    },
+    {
+      "grupo": "982",
+      "materia": "innovacion-organizacional",
+      "componente": "HT",
+      "profesor": "P14"
+    },
+    {
+      "grupo": "982",
+      "materia": "desarrollo-aplicaciones-innovadoras",
+      "componente": "HC",
+      "profesor": "P01"
+    },
+    {
+      "grupo": "982",
+      "materia": "desarrollo-aplicaciones-innovadoras",
+      "componente": "HT",
+      "profesor": "P01"
+    },
+    {
+      "grupo": "982",
+      "materia": "desarrollo-aplicaciones-innovadoras",
       "componente": "HL",
       "profesor": "P02",
       "subgrupos": 2
     },
     {
       "grupo": "982",
-      "materia": "seminario-ingenieria-software",
-      "componente": "HC",
-      "profesor": "P13"
-    },
-    {
-      "grupo": "982",
-      "materia": "seminario-ingenieria-software",
-      "componente": "HT",
-      "profesor": "P12"
-    },
-    {
-      "grupo": "982",
-      "materia": "seminario-ingenieria-software",
-      "componente": "HL",
-      "profesor": "P09",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "982",
-      "materia": "laboratorio-usabilidad",
-      "componente": "HC",
-      "profesor": "P14"
-    },
-    {
-      "grupo": "982",
-      "materia": "laboratorio-usabilidad",
-      "componente": "HT",
-      "profesor": "P14"
-    },
-    {
-      "grupo": "982",
-      "materia": "laboratorio-usabilidad",
-      "componente": "HL",
-      "profesor": "P01",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "982",
-      "materia": "innovacion-organizacional",
-      "componente": "HC",
-      "profesor": "P04"
-    },
-    {
-      "grupo": "982",
-      "materia": "innovacion-organizacional",
-      "componente": "HT",
-      "profesor": "P05"
-    },
-    {
-      "grupo": "982",
-      "materia": "desarrollo-aplicaciones-innovadoras",
-      "componente": "HC",
-      "profesor": "P10"
-    },
-    {
-      "grupo": "982",
-      "materia": "desarrollo-aplicaciones-innovadoras",
-      "componente": "HT",
-      "profesor": "P06"
-    },
-    {
-      "grupo": "982",
-      "materia": "desarrollo-aplicaciones-innovadoras",
-      "componente": "HL",
-      "profesor": "P14",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "982",
       "materia": "aplicaciones-web",
       "componente": "HC",
-      "profesor": "P12"
+      "profesor": "P17"
     },
     {
       "grupo": "982",
       "materia": "aplicaciones-web",
       "componente": "HT",
-      "profesor": "P08"
+      "profesor": "P17"
     },
     {
       "grupo": "982",
       "materia": "aplicaciones-web",
       "componente": "HL",
-      "profesor": "P08",
+      "profesor": "P17",
       "subgrupos": 2
     }
   ],
   "profesores": [
     {
       "id": "P01",
+      "ocupado": [
+        ["lun", 7],
+        ["lun", 8],
+        ["lun", 9],
+        ["lun", 10],
+        ["lun", 11],
+        ["lun", 12],
+        ["lun", 13],
+        ["lun", 14],
+        ["lun", 15],
+        ["lun", 16],
+        ["lun", 17],
+        ["lun", 18],
+        ["lun", 19],
+        ["lun", 20],
+        ["mar", 7],
+        ["mar", 8],
+        ["mar", 9],
+        ["mar", 10],
+        ["mar", 11],
+        ["mar", 12],
+        ["mar", 13],
+        ["mar", 14],
+        ["mar", 15],
+        ["mar", 16],
+        ["mar", 17],
+        ["mar", 18],
+        ["mar", 19],
+        ["mar", 20],
+        ["mie", 7],
+        ["mie", 8],
+        ["mie", 9],
+        ["mie", 10],
+        ["mie", 11],
+        ["mie", 12],
+        ["mie", 13],
+        ["mie", 14],
+        ["mie", 19],
+        ["mie", 20],
+        ["jue", 7],
+        ["jue", 8],
+        ["jue", 9],
+        ["jue", 10],
+        ["jue", 11],
+        ["jue", 12],
+        ["jue", 13],
+        ["jue", 14],
+        ["jue", 15],
+        ["jue", 16],
+        ["jue", 17],
+        ["jue", 18],
+        ["jue", 19],
+        ["jue", 20],
+        ["vie", 7],
+        ["vie", 8],
+        ["vie", 9],
+        ["vie", 10],
+        ["vie", 15],
+        ["vie", 16],
+        ["vie", 17],
+        ["vie", 18],
+        ["vie", 19],
+        ["vie", 20]
+      ],
+      "prefiereNo": [
+        ["mie", 15],
+        ["vie", 11],
+        ["vie", 12]
+      ]
+    },
+    {
+      "id": "P02",
       "ocupado": [
         ["lun", 7],
         ["lun", 8],
@@ -1095,26 +1167,8 @@
         ["vie", 12],
         ["vie", 13]
       ],
-      "prefiereNo": [
-        ["lun", 19],
-        ["jue", 20]
-      ],
+      "prefiereNo": [],
       "maxHorasDia": 6
-    },
-    {
-      "id": "P02",
-      "ocupado": [
-        ["lun", 15],
-        ["lun", 16],
-        ["lun", 17],
-        ["mie", 13],
-        ["mie", 14],
-        ["mie", 15],
-        ["mie", 16],
-        ["jue", 7],
-        ["jue", 8]
-      ],
-      "prefiereNo": []
     },
     {
       "id": "P03",
@@ -1156,283 +1210,12 @@
         ["vie", 20]
       ],
       "prefiereNo": [
-        ["mar", 7]
+        ["jue", 10],
+        ["vie", 11]
       ]
     },
     {
       "id": "P04",
-      "ocupado": [
-        ["lun", 7],
-        ["lun", 8],
-        ["lun", 9],
-        ["lun", 10],
-        ["lun", 11],
-        ["lun", 12],
-        ["lun", 13],
-        ["mar", 7],
-        ["mar", 8],
-        ["mar", 9],
-        ["mar", 10],
-        ["mar", 11],
-        ["mar", 12],
-        ["mar", 13],
-        ["mie", 7],
-        ["mie", 8],
-        ["mie", 9],
-        ["mie", 10],
-        ["mie", 11],
-        ["mie", 12],
-        ["mie", 13],
-        ["jue", 7],
-        ["jue", 8],
-        ["jue", 9],
-        ["jue", 10],
-        ["jue", 11],
-        ["jue", 12],
-        ["jue", 13],
-        ["vie", 7],
-        ["vie", 8],
-        ["vie", 9],
-        ["vie", 10],
-        ["vie", 11],
-        ["vie", 12],
-        ["vie", 13],
-        ["vie", 20]
-      ],
-      "prefiereNo": [
-        ["lun", 18],
-        ["mie", 19],
-        ["jue", 14]
-      ]
-    },
-    {
-      "id": "P05",
-      "ocupado": [
-        ["lun", 9],
-        ["lun", 10],
-        ["lun", 11],
-        ["mar", 11],
-        ["mar", 12],
-        ["mar", 13],
-        ["mar", 14]
-      ],
-      "prefiereNo": [
-        ["vie", 7],
-        ["vie", 20]
-      ]
-    },
-    {
-      "id": "P06",
-      "ocupado": [
-        ["lun", 7],
-        ["lun", 8],
-        ["lun", 9],
-        ["mar", 7],
-        ["mar", 8],
-        ["mar", 9],
-        ["mar", 10],
-        ["mie", 8],
-        ["mie", 9],
-        ["mie", 10],
-        ["mie", 11],
-        ["jue", 15],
-        ["jue", 16],
-        ["jue", 17],
-        ["jue", 18],
-        ["vie", 14],
-        ["vie", 15]
-      ],
-      "prefiereNo": [
-        ["lun", 19],
-        ["mie", 20],
-        ["jue", 19]
-      ],
-      "maxHorasDia": 5
-    },
-    {
-      "id": "P07",
-      "ocupado": [
-        ["mar", 7],
-        ["mar", 8],
-        ["mar", 9],
-        ["mar", 10],
-        ["mar", 11],
-        ["mar", 12],
-        ["mar", 13],
-        ["mar", 14],
-        ["mar", 15],
-        ["mar", 16],
-        ["mar", 17],
-        ["mar", 18],
-        ["mar", 19],
-        ["mar", 20],
-        ["vie", 8],
-        ["vie", 9],
-        ["vie", 10],
-        ["vie", 11]
-      ],
-      "prefiereNo": [
-        ["lun", 7],
-        ["mie", 19],
-        ["jue", 7]
-      ],
-      "maxHorasDia": 6
-    },
-    {
-      "id": "P08",
-      "ocupado": [
-        ["mar", 11],
-        ["mar", 12],
-        ["mar", 13],
-        ["mie", 8],
-        ["mie", 9],
-        ["jue", 7],
-        ["jue", 8],
-        ["jue", 9],
-        ["jue", 10],
-        ["jue", 11],
-        ["jue", 12],
-        ["jue", 13],
-        ["jue", 14],
-        ["jue", 15],
-        ["jue", 16],
-        ["jue", 17],
-        ["jue", 18],
-        ["jue", 19],
-        ["jue", 20],
-        ["vie", 14],
-        ["vie", 15],
-        ["vie", 16]
-      ],
-      "prefiereNo": [
-        ["mie", 13],
-        ["vie", 9]
-      ]
-    },
-    {
-      "id": "P09",
-      "ocupado": [
-        ["lun", 14],
-        ["lun", 15],
-        ["lun", 16],
-        ["mar", 15],
-        ["mar", 16],
-        ["mar", 17],
-        ["mar", 18],
-        ["mie", 7],
-        ["mie", 8],
-        ["mie", 9],
-        ["mie", 10],
-        ["mie", 11],
-        ["mie", 12],
-        ["mie", 13],
-        ["mie", 14],
-        ["mie", 15],
-        ["mie", 16],
-        ["mie", 17],
-        ["mie", 18],
-        ["mie", 19],
-        ["mie", 20],
-        ["jue", 8],
-        ["jue", 9]
-      ],
-      "prefiereNo": [
-        ["mar", 13]
-      ]
-    },
-    {
-      "id": "P10",
-      "ocupado": [
-        ["lun", 14],
-        ["lun", 15],
-        ["lun", 16],
-        ["lun", 17],
-        ["lun", 18],
-        ["lun", 19],
-        ["lun", 20],
-        ["mar", 14],
-        ["mar", 15],
-        ["mar", 16],
-        ["mar", 17],
-        ["mar", 18],
-        ["mar", 19],
-        ["mar", 20],
-        ["mie", 14],
-        ["mie", 15],
-        ["mie", 16],
-        ["mie", 17],
-        ["mie", 18],
-        ["mie", 19],
-        ["mie", 20],
-        ["jue", 7],
-        ["jue", 14],
-        ["jue", 15],
-        ["jue", 16],
-        ["jue", 17],
-        ["jue", 18],
-        ["jue", 19],
-        ["jue", 20],
-        ["vie", 14],
-        ["vie", 15],
-        ["vie", 16],
-        ["vie", 17],
-        ["vie", 18],
-        ["vie", 19],
-        ["vie", 20]
-      ],
-      "prefiereNo": [
-        ["lun", 10],
-        ["lun", 13],
-        ["jue", 12],
-        ["vie", 11]
-      ],
-      "maxHorasDia": 5
-    },
-    {
-      "id": "P11",
-      "ocupado": [
-        ["lun", 7],
-        ["lun", 8],
-        ["lun", 9],
-        ["lun", 10],
-        ["lun", 11],
-        ["lun", 12],
-        ["lun", 13],
-        ["mar", 7],
-        ["mar", 8],
-        ["mar", 9],
-        ["mar", 10],
-        ["mar", 11],
-        ["mar", 12],
-        ["mar", 13],
-        ["mie", 7],
-        ["mie", 8],
-        ["mie", 9],
-        ["mie", 10],
-        ["mie", 11],
-        ["mie", 12],
-        ["mie", 13],
-        ["jue", 7],
-        ["jue", 8],
-        ["jue", 9],
-        ["jue", 10],
-        ["jue", 11],
-        ["jue", 12],
-        ["jue", 13],
-        ["vie", 7],
-        ["vie", 8],
-        ["vie", 9],
-        ["vie", 10],
-        ["vie", 11],
-        ["vie", 12],
-        ["vie", 13]
-      ],
-      "prefiereNo": [
-        ["mar", 20]
-      ]
-    },
-    {
-      "id": "P12",
       "ocupado": [
         ["lun", 7],
         ["lun", 8],
@@ -1473,7 +1256,7 @@
       "prefiereNo": []
     },
     {
-      "id": "P13",
+      "id": "P05",
       "ocupado": [
         ["lun", 14],
         ["lun", 15],
@@ -1512,73 +1295,528 @@
         ["vie", 20]
       ],
       "prefiereNo": [
-        ["jue", 12],
-        ["vie", 7],
-        ["vie", 11]
-      ],
-      "maxHorasDia": 5
+        ["lun", 7]
+      ]
     },
     {
-      "id": "P14",
+      "id": "P06",
       "ocupado": [
+        ["mar", 10],
+        ["mar", 11],
+        ["mar", 12],
+        ["mar", 13],
+        ["vie", 7],
+        ["vie", 8],
+        ["vie", 9],
+        ["vie", 10]
+      ],
+      "prefiereNo": [
+        ["mar", 15],
+        ["vie", 14]
+      ]
+    },
+    {
+      "id": "P07",
+      "ocupado": [
+        ["lun", 7],
+        ["lun", 8],
+        ["lun", 9],
+        ["lun", 10],
+        ["lun", 11],
+        ["lun", 12],
+        ["lun", 13],
+        ["lun", 14],
+        ["lun", 15],
+        ["lun", 19],
+        ["lun", 20],
+        ["mar", 7],
+        ["mar", 8],
+        ["mar", 9],
+        ["mar", 10],
+        ["mar", 11],
+        ["mar", 12],
+        ["mar", 13],
+        ["mar", 14],
         ["mar", 15],
         ["mar", 16],
         ["mar", 17],
         ["mar", 18],
+        ["mar", 19],
+        ["mar", 20],
+        ["mie", 7],
+        ["mie", 8],
+        ["mie", 9],
+        ["mie", 10],
+        ["mie", 11],
+        ["mie", 12],
+        ["mie", 13],
+        ["mie", 14],
+        ["mie", 15],
+        ["mie", 16],
+        ["mie", 17],
+        ["mie", 18],
+        ["mie", 19],
+        ["mie", 20],
+        ["jue", 7],
+        ["jue", 8],
+        ["jue", 9],
+        ["jue", 10],
+        ["jue", 11],
+        ["jue", 12],
+        ["jue", 13],
+        ["jue", 14],
         ["jue", 18],
         ["jue", 19],
         ["jue", 20],
+        ["vie", 7],
+        ["vie", 8],
+        ["vie", 9],
+        ["vie", 10],
+        ["vie", 11],
+        ["vie", 12],
+        ["vie", 13],
+        ["vie", 14],
+        ["vie", 15],
+        ["vie", 16],
+        ["vie", 17],
+        ["vie", 18],
+        ["vie", 19],
+        ["vie", 20]
+      ],
+      "prefiereNo": []
+    },
+    {
+      "id": "P08",
+      "ocupado": [
+        ["lun", 7],
+        ["lun", 8],
+        ["lun", 9],
+        ["lun", 10],
+        ["lun", 11],
+        ["lun", 12],
+        ["lun", 13],
+        ["lun", 14],
+        ["lun", 15],
+        ["lun", 19],
+        ["lun", 20],
+        ["mar", 7],
+        ["mar", 8],
+        ["mar", 9],
+        ["mar", 10],
+        ["mar", 14],
+        ["mar", 15],
+        ["mar", 16],
+        ["mar", 17],
+        ["mar", 18],
+        ["mar", 19],
+        ["mar", 20],
+        ["mie", 7],
+        ["mie", 8],
+        ["mie", 9],
+        ["mie", 10],
+        ["mie", 11],
+        ["mie", 12],
+        ["mie", 13],
+        ["mie", 14],
+        ["mie", 15],
+        ["mie", 16],
+        ["mie", 17],
+        ["mie", 18],
+        ["mie", 19],
+        ["mie", 20],
+        ["jue", 7],
+        ["jue", 8],
+        ["jue", 9],
+        ["jue", 10],
+        ["jue", 11],
+        ["jue", 12],
+        ["jue", 13],
+        ["jue", 14],
+        ["jue", 15],
+        ["jue", 16],
+        ["jue", 17],
+        ["jue", 18],
+        ["jue", 19],
+        ["jue", 20],
+        ["vie", 7],
+        ["vie", 8],
+        ["vie", 9],
+        ["vie", 10],
+        ["vie", 11],
+        ["vie", 12],
+        ["vie", 13],
+        ["vie", 14],
+        ["vie", 15],
+        ["vie", 16],
+        ["vie", 17],
+        ["vie", 18],
+        ["vie", 19],
+        ["vie", 20]
+      ],
+      "prefiereNo": [
+        ["lun", 16],
+        ["lun", 17],
+        ["lun", 18],
+        ["mar", 13]
+      ]
+    },
+    {
+      "id": "P09",
+      "ocupado": [
+        ["lun", 7],
+        ["lun", 8],
+        ["lun", 9],
+        ["lun", 10],
+        ["lun", 11],
+        ["lun", 12],
+        ["lun", 13],
+        ["mar", 7],
+        ["mar", 8],
+        ["mar", 9],
+        ["mar", 10],
+        ["mar", 11],
+        ["mar", 12],
+        ["mar", 13],
+        ["mie", 7],
+        ["mie", 8],
+        ["mie", 9],
+        ["mie", 10],
+        ["mie", 11],
+        ["mie", 12],
+        ["mie", 13],
+        ["jue", 7],
+        ["jue", 8],
+        ["jue", 9],
+        ["jue", 10],
+        ["jue", 11],
+        ["jue", 12],
+        ["jue", 13],
+        ["vie", 7],
+        ["vie", 8],
+        ["vie", 9],
+        ["vie", 10],
+        ["vie", 11],
+        ["vie", 12],
+        ["vie", 13]
+      ],
+      "prefiereNo": []
+    },
+    {
+      "id": "P10",
+      "ocupado": [
+        ["mar", 11],
+        ["mar", 12],
+        ["mie", 12],
+        ["mie", 13],
+        ["mie", 14],
+        ["vie", 7],
+        ["vie", 8],
+        ["vie", 9],
+        ["vie", 10]
+      ],
+      "prefiereNo": [
+        ["lun", 16],
+        ["lun", 19],
+        ["vie", 20]
+      ]
+    },
+    {
+      "id": "P11",
+      "ocupado": [
+        ["lun", 14],
+        ["lun", 15],
+        ["lun", 16],
+        ["lun", 17],
+        ["lun", 18],
+        ["lun", 19],
+        ["lun", 20],
+        ["mar", 14],
+        ["mar", 15],
+        ["mar", 16],
+        ["mar", 17],
+        ["mar", 18],
+        ["mar", 19],
+        ["mar", 20],
+        ["mie", 14],
+        ["mie", 15],
+        ["mie", 16],
+        ["mie", 17],
+        ["mie", 18],
+        ["mie", 19],
+        ["mie", 20],
+        ["jue", 14],
+        ["jue", 15],
+        ["jue", 16],
+        ["jue", 17],
+        ["jue", 18],
+        ["jue", 19],
+        ["jue", 20],
+        ["vie", 14],
+        ["vie", 15],
+        ["vie", 16],
+        ["vie", 17],
+        ["vie", 18],
+        ["vie", 19],
+        ["vie", 20]
+      ],
+      "prefiereNo": [
+        ["mie", 12],
+        ["vie", 7]
+      ]
+    },
+    {
+      "id": "P12",
+      "ocupado": [
+        ["lun", 14],
+        ["lun", 15],
+        ["lun", 16],
+        ["lun", 17],
+        ["lun", 18],
+        ["lun", 19],
+        ["lun", 20],
+        ["mar", 14],
+        ["mar", 15],
+        ["mar", 16],
+        ["mar", 17],
+        ["mar", 18],
+        ["mar", 19],
+        ["mar", 20],
+        ["mie", 14],
+        ["mie", 15],
+        ["mie", 16],
+        ["mie", 17],
+        ["mie", 18],
+        ["mie", 19],
+        ["mie", 20],
+        ["jue", 14],
+        ["jue", 15],
+        ["jue", 16],
+        ["jue", 17],
+        ["jue", 18],
+        ["jue", 19],
+        ["jue", 20],
+        ["vie", 14],
+        ["vie", 15],
+        ["vie", 16],
+        ["vie", 17],
+        ["vie", 18],
+        ["vie", 19],
+        ["vie", 20]
+      ],
+      "prefiereNo": [
+        ["lun", 10],
+        ["jue", 11]
+      ]
+    },
+    {
+      "id": "P13",
+      "ocupado": [
+        ["mar", 14],
+        ["mar", 15],
+        ["jue", 15],
+        ["jue", 16],
+        ["jue", 17]
+      ],
+      "prefiereNo": [
+        ["mar", 20],
+        ["vie", 14],
+        ["vie", 19]
+      ],
+      "maxHorasDia": 4
+    },
+    {
+      "id": "P14",
+      "ocupado": [
+        ["lun", 7],
+        ["lun", 8],
+        ["lun", 9],
+        ["lun", 10],
+        ["lun", 11],
+        ["lun", 12],
+        ["lun", 13],
+        ["mar", 7],
+        ["mar", 8],
+        ["mar", 9],
+        ["mar", 10],
+        ["mar", 11],
+        ["mar", 12],
+        ["mar", 13],
+        ["mie", 7],
+        ["mie", 8],
+        ["mie", 9],
+        ["mie", 10],
+        ["mie", 11],
+        ["mie", 12],
+        ["mie", 13],
+        ["jue", 7],
+        ["jue", 8],
+        ["jue", 9],
+        ["jue", 10],
+        ["jue", 11],
+        ["jue", 12],
+        ["jue", 13],
+        ["vie", 7],
+        ["vie", 8],
+        ["vie", 9],
         ["vie", 10],
         ["vie", 11],
         ["vie", 12],
         ["vie", 13]
       ],
       "prefiereNo": [
-        ["mar", 13],
+        ["lun", 17],
+        ["mar", 16],
         ["mar", 20]
-      ]
+      ],
+      "maxHorasDia": 4
     },
     {
       "id": "P15",
       "ocupado": [
+        ["lun", 7],
+        ["lun", 8],
+        ["lun", 9],
+        ["lun", 10],
+        ["lun", 11],
+        ["lun", 12],
+        ["lun", 13],
+        ["mar", 7],
+        ["mar", 8],
+        ["mar", 9],
+        ["mar", 10],
+        ["mar", 11],
+        ["mar", 12],
+        ["mar", 13],
+        ["mie", 7],
+        ["mie", 8],
+        ["mie", 9],
+        ["mie", 10],
+        ["mie", 11],
+        ["mie", 12],
+        ["mie", 13],
+        ["jue", 7],
+        ["jue", 8],
+        ["jue", 9],
+        ["jue", 10],
+        ["jue", 11],
+        ["jue", 12],
+        ["jue", 13],
+        ["vie", 7],
+        ["vie", 8],
+        ["vie", 9],
+        ["vie", 10],
+        ["vie", 11],
+        ["vie", 12],
+        ["vie", 13]
+      ],
+      "prefiereNo": [
+        ["lun", 17],
+        ["vie", 14]
+      ],
+      "maxHorasDia": 5
+    },
+    {
+      "id": "P16",
+      "ocupado": [
         ["lun", 14],
         ["lun", 15],
-        ["lun", 16],
-        ["lun", 17],
-        ["lun", 18],
-        ["lun", 19],
-        ["lun", 20],
-        ["mar", 14],
-        ["mar", 15],
-        ["mar", 16],
-        ["mar", 17],
-        ["mar", 18],
-        ["mar", 19],
-        ["mar", 20],
-        ["mie", 14],
-        ["mie", 15],
-        ["mie", 16],
-        ["mie", 17],
-        ["mie", 18],
-        ["mie", 19],
-        ["mie", 20],
-        ["jue", 14],
-        ["jue", 15],
-        ["jue", 16],
-        ["jue", 17],
-        ["jue", 18],
-        ["jue", 19],
-        ["jue", 20],
-        ["vie", 7],
-        ["vie", 14],
-        ["vie", 15],
-        ["vie", 16],
-        ["vie", 17],
-        ["vie", 18],
-        ["vie", 19],
-        ["vie", 20]
+        ["mie", 11],
+        ["mie", 12],
+        ["vie", 10],
+        ["vie", 11],
+        ["vie", 12]
       ],
-      "prefiereNo": [],
+      "prefiereNo": [
+        ["mar", 12],
+        ["jue", 18]
+      ],
+      "maxHorasDia": 4
+    },
+    {
+      "id": "P17",
+      "ocupado": [
+        ["lun", 7],
+        ["lun", 8],
+        ["lun", 9],
+        ["lun", 10],
+        ["lun", 11],
+        ["lun", 12],
+        ["lun", 13],
+        ["mar", 7],
+        ["mar", 8],
+        ["mar", 9],
+        ["mar", 10],
+        ["mar", 11],
+        ["mar", 12],
+        ["mar", 13],
+        ["mie", 7],
+        ["mie", 8],
+        ["mie", 9],
+        ["mie", 10],
+        ["mie", 11],
+        ["mie", 12],
+        ["mie", 13],
+        ["jue", 7],
+        ["jue", 8],
+        ["jue", 9],
+        ["jue", 10],
+        ["jue", 11],
+        ["jue", 12],
+        ["jue", 13],
+        ["vie", 7],
+        ["vie", 8],
+        ["vie", 9],
+        ["vie", 10],
+        ["vie", 11],
+        ["vie", 12],
+        ["vie", 13]
+      ],
+      "prefiereNo": []
+    },
+    {
+      "id": "P18",
+      "ocupado": [
+        ["lun", 7],
+        ["lun", 8],
+        ["lun", 9],
+        ["lun", 10],
+        ["lun", 11],
+        ["lun", 12],
+        ["lun", 13],
+        ["mar", 7],
+        ["mar", 8],
+        ["mar", 9],
+        ["mar", 10],
+        ["mar", 11],
+        ["mar", 12],
+        ["mar", 13],
+        ["mie", 7],
+        ["mie", 8],
+        ["mie", 9],
+        ["mie", 10],
+        ["mie", 11],
+        ["mie", 12],
+        ["mie", 13],
+        ["jue", 7],
+        ["jue", 8],
+        ["jue", 9],
+        ["jue", 10],
+        ["jue", 11],
+        ["jue", 12],
+        ["jue", 13],
+        ["vie", 7],
+        ["vie", 8],
+        ["vie", 9],
+        ["vie", 10],
+        ["vie", 11],
+        ["vie", 12],
+        ["vie", 13]
+      ],
+      "prefiereNo": [
+        ["lun", 20],
+        ["mar", 18],
+        ["mie", 16]
+      ],
       "maxHorasDia": 5
     }
   ],
@@ -1588,6 +1826,7 @@
       "edificio": "E45",
       "tipo": "aula",
       "capacidad": 40,
+      "capacidadPorConfirmar": true,
       "computadoras": false,
       "proyector": true,
       "ocupado": []
@@ -1597,6 +1836,17 @@
       "edificio": "E45",
       "tipo": "aula",
       "capacidad": 40,
+      "capacidadPorConfirmar": true,
+      "computadoras": false,
+      "proyector": true,
+      "ocupado": []
+    },
+    {
+      "id": "E1-101",
+      "edificio": "E1",
+      "tipo": "aula",
+      "capacidad": 40,
+      "capacidadPorConfirmar": true,
       "computadoras": false,
       "proyector": true,
       "ocupado": []
@@ -1606,16 +1856,28 @@
       "edificio": "E45",
       "tipo": "proyectos",
       "capacidad": 40,
+      "capacidadPorConfirmar": true,
       "computadoras": false,
       "proyector": true,
       "ocupado": []
     },
     {
-      "id": "E45-ISyTE",
+      "id": "E45-LAB ISYTE",
       "edificio": "E45",
-      "tipo": "proyectos",
+      "tipo": "computo",
       "capacidad": 40,
-      "computadoras": false,
+      "capacidadPorConfirmar": true,
+      "computadoras": true,
+      "proyector": true,
+      "ocupado": []
+    },
+    {
+      "id": "E45-LR",
+      "edificio": "E45",
+      "tipo": "computo",
+      "capacidad": 40,
+      "capacidadPorConfirmar": true,
+      "computadoras": true,
       "proyector": true,
       "ocupado": []
     },
@@ -1642,6 +1904,25 @@
       "edificio": "E40",
       "tipo": "computo",
       "capacidad": 21,
+      "computadoras": true,
+      "proyector": true,
+      "ocupado": []
+    },
+    {
+      "id": "E34-SALA A",
+      "edificio": "E34",
+      "tipo": "computo",
+      "capacidad": 40,
+      "capacidadPorConfirmar": true,
+      "computadoras": true,
+      "proyector": true,
+      "ocupado": []
+    },
+    {
+      "id": "E34-SALAE",
+      "edificio": "E34",
+      "tipo": "computo",
+      "capacidad": 18,
       "computadoras": true,
       "proyector": true,
       "ocupado": []

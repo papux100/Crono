@@ -13,6 +13,9 @@ dist-ssr
 *.local
 *.tsbuildinfo
 
+# Imágenes de los horarios reales (fuente de datos/horarios-reales.csv; no se suben)
+docs/horarios-reales/
+
 # Entorno y despliegue
 .env
 .env.*
