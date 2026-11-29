@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "importar:real": "node scripts/importar-horario-real.ts",
     "generar:sintetico": "node scripts/generar-sintetico.ts",
     "test": "node --test scripts/*.test.ts"
   },

@@ -34,32 +34,22 @@
   },
   "materias": [
     {
-      "id": "programacion-estructurada",
-      "nombre": "Programación Estructurada",
+      "id": "lenguaje-c",
+      "nombre": "Lenguaje C",
       "semestre": 3,
-      "hc": 0,
+      "hc": 1,
       "hl": 2,
       "ht": 2,
       "requiereComputo": true,
       "requiereProyector": true
     },
     {
-      "id": "matematicas-discretas",
-      "nombre": "Matemáticas Discretas",
+      "id": "taller-sistema-operativo-unix",
+      "nombre": "Taller de Sistema Operativo Unix",
       "semestre": 3,
-      "hc": 2,
+      "hc": 0,
       "hl": 0,
-      "ht": 2,
-      "requiereComputo": false,
-      "requiereProyector": true
-    },
-    {
-      "id": "metodologia-investigacion",
-      "nombre": "Metodología de la Investigación",
-      "semestre": 3,
-      "hc": 1,
-      "hl": 0,
-      "ht": 2,
+      "ht": 4,
       "requiereComputo": false,
       "requiereProyector": true
     },
@@ -74,10 +64,10 @@
       "requiereProyector": true
     },
     {
-      "id": "estadistica-avanzada",
-      "nombre": "Estadística Avanzada",
+      "id": "metodologia-investigacion",
+      "nombre": "Metodología de la Investigación",
       "semestre": 3,
-      "hc": 2,
+      "hc": 1,
       "hl": 0,
       "ht": 2,
       "requiereComputo": false,
@@ -94,8 +84,38 @@
       "requiereProyector": true
     },
     {
-      "id": "lenguajes-poo",
-      "nombre": "Lenguajes de Programación Orientada a Objetos",
+      "id": "matematicas-discretas",
+      "nombre": "Matemáticas Discretas",
+      "semestre": 3,
+      "hc": 2,
+      "hl": 0,
+      "ht": 2,
+      "requiereComputo": false,
+      "requiereProyector": true
+    },
+    {
+      "id": "programacion-estructurada",
+      "nombre": "Programación Estructurada",
+      "semestre": 3,
+      "hc": 0,
+      "hl": 2,
+      "ht": 2,
+      "requiereComputo": true,
+      "requiereProyector": true
+    },
+    {
+      "id": "estadistica-avanzada",
+      "nombre": "Estadística Avanzada",
+      "semestre": 3,
+      "hc": 2,
+      "hl": 2,
+      "ht": 0,
+      "requiereComputo": true,
+      "requiereProyector": true
+    },
+    {
+      "id": "paradigmas-programacion",
+      "nombre": "Paradigmas de la Programación",
       "semestre": 4,
       "hc": 2,
       "hl": 2,
@@ -104,13 +124,13 @@
       "requiereProyector": true
     },
     {
-      "id": "estructuras-datos",
-      "nombre": "Estructuras de Datos",
+      "id": "redes-computadoras",
+      "nombre": "Redes de Computadoras",
       "semestre": 4,
-      "hc": 2,
-      "hl": 2,
+      "hc": 5,
+      "hl": 0,
       "ht": 0,
-      "requiereComputo": true,
+      "requiereComputo": false,
       "requiereProyector": true
     },
     {
@@ -124,22 +144,62 @@
       "requiereProyector": true
     },
     {
-      "id": "redes-computadoras",
-      "nombre": "Redes de Computadoras",
+      "id": "estructuras-datos",
+      "nombre": "Estructuras de Datos",
+      "semestre": 4,
+      "hc": 2,
+      "hl": 2,
+      "ht": 1,
+      "requiereComputo": true,
+      "requiereProyector": true
+    },
+    {
+      "id": "lenguaje-programacion-python",
+      "nombre": "Lenguaje de Programación Python",
       "semestre": 4,
       "hc": 2,
       "hl": 0,
-      "ht": 3,
+      "ht": 2,
       "requiereComputo": false,
+      "requiereProyector": true
+    },
+    {
+      "id": "lenguajes-poo",
+      "nombre": "Lenguajes de Programación Orientada a Objetos",
+      "semestre": 4,
+      "hc": 2,
+      "hl": 2,
+      "ht": 1,
+      "requiereComputo": true,
       "requiereProyector": true
     },
     {
       "id": "analisis-tecnologias-emergentes",
       "nombre": "Análisis de Tecnologías Emergentes",
       "semestre": 4,
-      "hc": 1,
+      "hc": 2,
       "hl": 2,
-      "ht": 2,
+      "ht": 0,
+      "requiereComputo": true,
+      "requiereProyector": true
+    },
+    {
+      "id": "base-datos",
+      "nombre": "Base de Datos",
+      "semestre": 5,
+      "hc": 2,
+      "hl": 2,
+      "ht": 0,
+      "requiereComputo": true,
+      "requiereProyector": true
+    },
+    {
+      "id": "analisis-algoritmos",
+      "nombre": "Análisis de Algoritmos",
+      "semestre": 5,
+      "hc": 2,
+      "hl": 2,
+      "ht": 1,
       "requiereComputo": true,
       "requiereProyector": true
     },
@@ -154,12 +214,12 @@
       "requiereProyector": true
     },
     {
-      "id": "analisis-algoritmos",
-      "nombre": "Análisis de Algoritmos",
+      "id": "java-programming-language-workshop",
+      "nombre": "Java Programming Language Workshop",
       "semestre": 5,
-      "hc": 2,
+      "hc": 0,
       "hl": 2,
-      "ht": 1,
+      "ht": 2,
       "requiereComputo": true,
       "requiereProyector": true
     },
@@ -179,13 +239,23 @@
       "semestre": 5,
       "hc": 2,
       "hl": 2,
-      "ht": 0,
+      "ht": 1,
       "requiereComputo": true,
       "requiereProyector": true
     },
     {
-      "id": "bases-datos",
-      "nombre": "Bases de Datos",
+      "id": "tecnologias-emergentes-desarrollo-soluciones",
+      "nombre": "Tecnologías Emergentes para el Desarrollo de Soluciones",
+      "semestre": 5,
+      "hc": 1,
+      "hl": 2,
+      "ht": 2,
+      "requiereComputo": true,
+      "requiereProyector": true
+    },
+    {
+      "id": "ambientes-programacion",
+      "nombre": "Ambientes de Programación",
       "semestre": 5,
       "hc": 2,
       "hl": 2,
@@ -194,10 +264,10 @@
       "requiereProyector": true
     },
     {
-      "id": "fundamentos-diseno-tecnologias-emergentes",
-      "nombre": "Fundamentos de Diseño de Tecnologías Emergentes",
-      "semestre": 5,
-      "hc": 1,
+      "id": "aplicaciones-web",
+      "nombre": "Aplicaciones Web",
+      "semestre": 6,
+      "hc": 2,
       "hl": 2,
       "ht": 2,
       "requiereComputo": true,
@@ -208,19 +278,29 @@
       "nombre": "Análisis y Diseño de Software",
       "semestre": 6,
       "hc": 2,
-      "hl": 0,
-      "ht": 3,
-      "requiereComputo": false,
+      "hl": 3,
+      "ht": 1,
+      "requiereComputo": true,
       "requiereProyector": true
     },
     {
-      "id": "validacion-verificacion-software",
-      "nombre": "Validación y Verificación del Software",
+      "id": "gestion-seguridad-redes",
+      "nombre": "Gestión y Seguridad en Redes",
+      "semestre": 6,
+      "hc": 1,
+      "hl": 2,
+      "ht": 1,
+      "requiereComputo": true,
+      "requiereProyector": true
+    },
+    {
+      "id": "herramientas-desarrollo-software",
+      "nombre": "Herramientas de Desarrollo de Software",
       "semestre": 6,
       "hc": 2,
-      "hl": 0,
-      "ht": 2,
-      "requiereComputo": false,
+      "hl": 2,
+      "ht": 1,
+      "requiereComputo": true,
       "requiereProyector": true
     },
     {
@@ -234,8 +314,8 @@
       "requiereProyector": true
     },
     {
-      "id": "seguridad-entornos-informaticos",
-      "nombre": "Seguridad en Entornos Informáticos",
+      "id": "internet-cosas",
+      "nombre": "Internet de las Cosas",
       "semestre": 6,
       "hc": 2,
       "hl": 2,
@@ -244,43 +324,23 @@
       "requiereProyector": true
     },
     {
-      "id": "herramientas-desarrollo-software",
-      "nombre": "Herramientas de Desarrollo de Software",
+      "id": "computo-bioinspirado",
+      "nombre": "Cómputo Bioinspirado",
       "semestre": 6,
-      "hc": 1,
-      "hl": 2,
-      "ht": 2,
+      "hc": 2,
+      "hl": 3,
+      "ht": 0,
       "requiereComputo": true,
       "requiereProyector": true
     },
     {
-      "id": "desarrollo-organizacional",
-      "nombre": "Desarrollo Organizacional",
+      "id": "validacion-verificacion-software",
+      "nombre": "Validación y Verificación de Software",
       "semestre": 6,
       "hc": 2,
-      "hl": 0,
-      "ht": 2,
-      "requiereComputo": false,
-      "requiereProyector": true
-    },
-    {
-      "id": "aseguramiento-calidad-software",
-      "nombre": "Aseguramiento de la Calidad del Software",
-      "semestre": 7,
-      "hc": 1,
       "hl": 2,
-      "ht": 2,
+      "ht": 0,
       "requiereComputo": true,
-      "requiereProyector": true
-    },
-    {
-      "id": "administracion-proyectos-software",
-      "nombre": "Administración de Proyectos de Software",
-      "semestre": 7,
-      "hc": 2,
-      "hl": 0,
-      "ht": 2,
-      "requiereComputo": false,
       "requiereProyector": true
     },
     {
@@ -294,8 +354,58 @@
       "requiereProyector": true
     },
     {
+      "id": "aplicaciones-moviles",
+      "nombre": "Aplicaciones Móviles",
+      "semestre": 7,
+      "hc": 2,
+      "hl": 2,
+      "ht": 2,
+      "requiereComputo": true,
+      "requiereProyector": true
+    },
+    {
+      "id": "inteligencia-artificial",
+      "nombre": "Inteligencia Artificial",
+      "semestre": 7,
+      "hc": 1,
+      "hl": 2,
+      "ht": 2,
+      "requiereComputo": true,
+      "requiereProyector": true
+    },
+    {
+      "id": "ciencia-datos",
+      "nombre": "Ciencia de los Datos",
+      "semestre": 7,
+      "hc": 1,
+      "hl": 2,
+      "ht": 2,
+      "requiereComputo": true,
+      "requiereProyector": true
+    },
+    {
       "id": "seguridad-software",
       "nombre": "Seguridad del Software",
+      "semestre": 7,
+      "hc": 2,
+      "hl": 2,
+      "ht": 0,
+      "requiereComputo": true,
+      "requiereProyector": true
+    },
+    {
+      "id": "aseguramiento-calidad-software",
+      "nombre": "Aseguramiento de la Calidad del Software",
+      "semestre": 7,
+      "hc": 4,
+      "hl": 0,
+      "ht": 0,
+      "requiereComputo": false,
+      "requiereProyector": true
+    },
+    {
+      "id": "administracion-proyectos-software",
+      "nombre": "Administración de Proyectos de Software",
       "semestre": 7,
       "hc": 2,
       "hl": 0,
@@ -307,29 +417,29 @@
       "id": "computo-nube",
       "nombre": "Cómputo en la Nube",
       "semestre": 7,
-      "hc": 1,
-      "hl": 2,
-      "ht": 2,
-      "requiereComputo": true,
-      "requiereProyector": true
-    },
-    {
-      "id": "aplicaciones-moviles",
-      "nombre": "Aplicaciones Móviles",
-      "semestre": 7,
       "hc": 2,
       "hl": 2,
-      "ht": 2,
+      "ht": 0,
       "requiereComputo": true,
       "requiereProyector": true
     },
     {
-      "id": "seminario-ingenieria-software",
-      "nombre": "Seminario de Ingeniería de Software",
+      "id": "topicos-selectos-investigacion",
+      "nombre": "Tópicos Selectos de Investigación",
       "semestre": 8,
-      "hc": 1,
+      "hc": 4,
+      "hl": 0,
+      "ht": 0,
+      "requiereComputo": false,
+      "requiereProyector": true
+    },
+    {
+      "id": "desarrollo-aplicaciones-innovadoras",
+      "nombre": "Desarrollo de Aplicaciones Innovadoras",
+      "semestre": 8,
+      "hc": 2,
       "hl": 2,
-      "ht": 2,
+      "ht": 0,
       "requiereComputo": true,
       "requiereProyector": true
     },
@@ -337,15 +447,15 @@
       "id": "laboratorio-usabilidad",
       "nombre": "Laboratorio de Usabilidad",
       "semestre": 8,
-      "hc": 1,
+      "hc": 3,
       "hl": 2,
-      "ht": 2,
+      "ht": 0,
       "requiereComputo": true,
       "requiereProyector": true
     },
     {
-      "id": "innovacion-organizacional",
-      "nombre": "Innovación Organizacional",
+      "id": "gestion-innovacion",
+      "nombre": "Gestión de la Innovación",
       "semestre": 8,
       "hc": 2,
       "hl": 0,
@@ -354,23 +464,23 @@
       "requiereProyector": true
     },
     {
-      "id": "desarrollo-aplicaciones-innovadoras",
-      "nombre": "Desarrollo de Aplicaciones Innovadoras",
+      "id": "desarrollo-organizacional",
+      "nombre": "Desarrollo Organizacional",
       "semestre": 8,
-      "hc": 1,
-      "hl": 3,
-      "ht": 1,
-      "requiereComputo": true,
+      "hc": 2,
+      "hl": 0,
+      "ht": 2,
+      "requiereComputo": false,
       "requiereProyector": true
     },
     {
-      "id": "aplicaciones-web",
-      "nombre": "Aplicaciones Web",
+      "id": "taller-evaluacion-formativa",
+      "nombre": "Taller de Evaluación Formativa",
       "semestre": 8,
       "hc": 2,
-      "hl": 2,
-      "ht": 2,
-      "requiereComputo": true,
+      "hl": 0,
+      "ht": 0,
+      "requiereComputo": false,
       "requiereProyector": true
     }
   ],
@@ -381,12 +491,14 @@
       "alumnos": 25,
       "turno": "matutino",
       "materias": [
-        "programacion-estructurada",
-        "matematicas-discretas",
-        "metodologia-investigacion",
+        "lenguaje-c",
+        "taller-sistema-operativo-unix",
         "organizacion-computadoras",
-        "estadistica-avanzada",
-        "tecnologia-sociedad"
+        "metodologia-investigacion",
+        "tecnologia-sociedad",
+        "matematicas-discretas",
+        "programacion-estructurada",
+        "estadistica-avanzada"
       ]
     },
     {
@@ -395,12 +507,13 @@
       "alumnos": 25,
       "turno": "vespertino",
       "materias": [
+        "tecnologia-sociedad",
         "programacion-estructurada",
         "matematicas-discretas",
-        "metodologia-investigacion",
         "organizacion-computadoras",
-        "estadistica-avanzada",
-        "tecnologia-sociedad"
+        "lenguaje-c",
+        "taller-sistema-operativo-unix",
+        "estadistica-avanzada"
       ]
     },
     {
@@ -409,10 +522,12 @@
       "alumnos": 36,
       "turno": "matutino",
       "materias": [
-        "lenguajes-poo",
-        "estructuras-datos",
-        "ingenieria-requerimientos",
+        "paradigmas-programacion",
         "redes-computadoras",
+        "ingenieria-requerimientos",
+        "estructuras-datos",
+        "lenguaje-programacion-python",
+        "lenguajes-poo",
         "analisis-tecnologias-emergentes"
       ]
     },
@@ -422,12 +537,14 @@
       "alumnos": 38,
       "turno": "vespertino",
       "materias": [
-        "patrones-software",
+        "base-datos",
         "analisis-algoritmos",
+        "patrones-software",
+        "java-programming-language-workshop",
         "ingenieria-procesos",
         "administracion-sistemas-operativos",
-        "bases-datos",
-        "fundamentos-diseno-tecnologias-emergentes"
+        "tecnologias-emergentes-desarrollo-soluciones",
+        "ambientes-programacion"
       ]
     },
     {
@@ -436,12 +553,14 @@
       "alumnos": 26,
       "turno": "matutino",
       "materias": [
+        "aplicaciones-web",
         "analisis-diseno-software",
-        "validacion-verificacion-software",
-        "interaccion-humano-computadora",
-        "seguridad-entornos-informaticos",
+        "gestion-seguridad-redes",
         "herramientas-desarrollo-software",
-        "desarrollo-organizacional"
+        "interaccion-humano-computadora",
+        "internet-cosas",
+        "computo-bioinspirado",
+        "validacion-verificacion-software"
       ]
     },
     {
@@ -450,12 +569,14 @@
       "alumnos": 38,
       "turno": "vespertino",
       "materias": [
+        "emprendimiento-negocios-software",
+        "aplicaciones-moviles",
+        "inteligencia-artificial",
+        "ciencia-datos",
+        "seguridad-software",
         "aseguramiento-calidad-software",
         "administracion-proyectos-software",
-        "emprendimiento-negocios-software",
-        "seguridad-software",
-        "computo-nube",
-        "aplicaciones-moviles"
+        "computo-nube"
       ]
     },
     {
@@ -464,293 +585,385 @@
       "alumnos": 26,
       "turno": "vespertino",
       "materias": [
-        "seminario-ingenieria-software",
-        "laboratorio-usabilidad",
-        "innovacion-organizacional",
+        "topicos-selectos-investigacion",
         "desarrollo-aplicaciones-innovadoras",
-        "aplicaciones-web"
+        "laboratorio-usabilidad",
+        "gestion-innovacion",
+        "desarrollo-organizacional",
+        "taller-evaluacion-formativa"
       ]
     }
   ],
   "asignaciones": [
     {
       "grupo": "931",
-      "materia": "programacion-estructurada",
-      "componente": "HT",
-      "profesor": "P06"
-    },
-    {
-      "grupo": "931",
-      "materia": "programacion-estructurada",
-      "componente": "HL",
-      "profesor": "P06",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "931",
-      "materia": "matematicas-discretas",
-      "componente": "HC",
-      "profesor": "P12"
-    },
-    {
-      "grupo": "931",
-      "materia": "matematicas-discretas",
-      "componente": "HT",
-      "profesor": "P12"
-    },
-    {
-      "grupo": "931",
-      "materia": "metodologia-investigacion",
-      "componente": "HC",
-      "profesor": "P03"
-    },
-    {
-      "grupo": "931",
-      "materia": "metodologia-investigacion",
-      "componente": "HT",
-      "profesor": "P03"
-    },
-    {
-      "grupo": "931",
-      "materia": "organizacion-computadoras",
+      "materia": "lenguaje-c",
       "componente": "HC",
       "profesor": "P10"
     },
     {
       "grupo": "931",
-      "materia": "organizacion-computadoras",
+      "materia": "lenguaje-c",
+      "componente": "HT",
+      "profesor": "P10"
+    },
+    {
+      "grupo": "931",
+      "materia": "lenguaje-c",
       "componente": "HL",
       "profesor": "P10",
       "subgrupos": 2
     },
     {
       "grupo": "931",
-      "materia": "estadistica-avanzada",
-      "componente": "HC",
-      "profesor": "P03"
-    },
-    {
-      "grupo": "931",
-      "materia": "estadistica-avanzada",
-      "componente": "HT",
-      "profesor": "P03"
-    },
-    {
-      "grupo": "931",
-      "materia": "tecnologia-sociedad",
-      "componente": "HC",
-      "profesor": "P11"
-    },
-    {
-      "grupo": "931",
-      "materia": "tecnologia-sociedad",
-      "componente": "HT",
-      "profesor": "P11"
-    },
-    {
-      "grupo": "932",
-      "materia": "programacion-estructurada",
+      "materia": "taller-sistema-operativo-unix",
       "componente": "HT",
       "profesor": "P06"
     },
     {
-      "grupo": "932",
-      "materia": "programacion-estructurada",
+      "grupo": "931",
+      "materia": "organizacion-computadoras",
+      "componente": "HC",
+      "profesor": "P06"
+    },
+    {
+      "grupo": "931",
+      "materia": "organizacion-computadoras",
       "componente": "HL",
       "profesor": "P06",
       "subgrupos": 2
     },
     {
-      "grupo": "932",
-      "materia": "matematicas-discretas",
-      "componente": "HC",
-      "profesor": "P16"
-    },
-    {
-      "grupo": "932",
-      "materia": "matematicas-discretas",
-      "componente": "HT",
-      "profesor": "P16"
-    },
-    {
-      "grupo": "932",
+      "grupo": "931",
       "materia": "metodologia-investigacion",
       "componente": "HC",
-      "profesor": "P04"
+      "profesor": "P11"
     },
     {
-      "grupo": "932",
+      "grupo": "931",
       "materia": "metodologia-investigacion",
       "componente": "HT",
-      "profesor": "P04"
+      "profesor": "P11"
     },
     {
-      "grupo": "932",
-      "materia": "organizacion-computadoras",
-      "componente": "HC",
-      "profesor": "P10"
-    },
-    {
-      "grupo": "932",
-      "materia": "organizacion-computadoras",
-      "componente": "HL",
-      "profesor": "P10",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "932",
-      "materia": "estadistica-avanzada",
-      "componente": "HC",
-      "profesor": "P18"
-    },
-    {
-      "grupo": "932",
-      "materia": "estadistica-avanzada",
-      "componente": "HT",
-      "profesor": "P18"
-    },
-    {
-      "grupo": "932",
+      "grupo": "931",
       "materia": "tecnologia-sociedad",
-      "componente": "HC",
-      "profesor": "P13"
-    },
-    {
-      "grupo": "932",
-      "materia": "tecnologia-sociedad",
-      "componente": "HT",
-      "profesor": "P13"
-    },
-    {
-      "grupo": "941",
-      "materia": "lenguajes-poo",
       "componente": "HC",
       "profesor": "P12"
     },
     {
-      "grupo": "941",
-      "materia": "lenguajes-poo",
+      "grupo": "931",
+      "materia": "tecnologia-sociedad",
       "componente": "HT",
       "profesor": "P12"
     },
     {
-      "grupo": "941",
-      "materia": "lenguajes-poo",
-      "componente": "HL",
-      "profesor": "P12",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "941",
-      "materia": "estructuras-datos",
+      "grupo": "931",
+      "materia": "matematicas-discretas",
       "componente": "HC",
       "profesor": "P05"
     },
     {
-      "grupo": "941",
-      "materia": "estructuras-datos",
+      "grupo": "931",
+      "materia": "matematicas-discretas",
+      "componente": "HT",
+      "profesor": "P05"
+    },
+    {
+      "grupo": "931",
+      "materia": "programacion-estructurada",
+      "componente": "HT",
+      "profesor": "P16"
+    },
+    {
+      "grupo": "931",
+      "materia": "programacion-estructurada",
       "componente": "HL",
-      "profesor": "P05",
+      "profesor": "P16",
       "subgrupos": 2
     },
     {
-      "grupo": "941",
-      "materia": "ingenieria-requerimientos",
-      "componente": "HC",
-      "profesor": "P11"
-    },
-    {
-      "grupo": "941",
-      "materia": "ingenieria-requerimientos",
-      "componente": "HT",
-      "profesor": "P11"
-    },
-    {
-      "grupo": "941",
-      "materia": "redes-computadoras",
+      "grupo": "931",
+      "materia": "estadistica-avanzada",
       "componente": "HC",
       "profesor": "P03"
     },
     {
-      "grupo": "941",
-      "materia": "redes-computadoras",
-      "componente": "HT",
-      "profesor": "P03"
+      "grupo": "931",
+      "materia": "estadistica-avanzada",
+      "componente": "HL",
+      "profesor": "P03",
+      "subgrupos": 2
     },
     {
-      "grupo": "941",
-      "materia": "analisis-tecnologias-emergentes",
+      "grupo": "932",
+      "materia": "tecnologia-sociedad",
       "componente": "HC",
-      "profesor": "P01"
+      "profesor": "P14"
     },
     {
-      "grupo": "941",
-      "materia": "analisis-tecnologias-emergentes",
+      "grupo": "932",
+      "materia": "tecnologia-sociedad",
+      "componente": "HT",
+      "profesor": "P14"
+    },
+    {
+      "grupo": "932",
+      "materia": "programacion-estructurada",
+      "componente": "HT",
+      "profesor": "P04"
+    },
+    {
+      "grupo": "932",
+      "materia": "programacion-estructurada",
+      "componente": "HL",
+      "profesor": "P04",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "932",
+      "materia": "matematicas-discretas",
+      "componente": "HC",
+      "profesor": "P18"
+    },
+    {
+      "grupo": "932",
+      "materia": "matematicas-discretas",
+      "componente": "HT",
+      "profesor": "P18"
+    },
+    {
+      "grupo": "932",
+      "materia": "organizacion-computadoras",
+      "componente": "HC",
+      "profesor": "P06"
+    },
+    {
+      "grupo": "932",
+      "materia": "organizacion-computadoras",
+      "componente": "HL",
+      "profesor": "P06",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "932",
+      "materia": "lenguaje-c",
+      "componente": "HC",
+      "profesor": "P10"
+    },
+    {
+      "grupo": "932",
+      "materia": "lenguaje-c",
       "componente": "HT",
       "profesor": "P10"
     },
     {
-      "grupo": "941",
-      "materia": "analisis-tecnologias-emergentes",
+      "grupo": "932",
+      "materia": "lenguaje-c",
       "componente": "HL",
       "profesor": "P10",
       "subgrupos": 2
     },
     {
-      "grupo": "952",
-      "materia": "patrones-software",
-      "componente": "HC",
-      "profesor": "P02"
-    },
-    {
-      "grupo": "952",
-      "materia": "patrones-software",
+      "grupo": "932",
+      "materia": "taller-sistema-operativo-unix",
       "componente": "HT",
-      "profesor": "P02"
+      "profesor": "P06"
     },
     {
-      "grupo": "952",
-      "materia": "patrones-software",
-      "componente": "HL",
-      "profesor": "P02",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "952",
-      "materia": "analisis-algoritmos",
+      "grupo": "932",
+      "materia": "estadistica-avanzada",
       "componente": "HC",
-      "profesor": "P15"
+      "profesor": "P17"
     },
     {
-      "grupo": "952",
-      "materia": "analisis-algoritmos",
-      "componente": "HT",
-      "profesor": "P15"
-    },
-    {
-      "grupo": "952",
-      "materia": "analisis-algoritmos",
+      "grupo": "932",
+      "materia": "estadistica-avanzada",
       "componente": "HL",
       "profesor": "P17",
       "subgrupos": 2
     },
     {
+      "grupo": "941",
+      "materia": "paradigmas-programacion",
+      "componente": "HC",
+      "profesor": "P11"
+    },
+    {
+      "grupo": "941",
+      "materia": "paradigmas-programacion",
+      "componente": "HT",
+      "profesor": "P11"
+    },
+    {
+      "grupo": "941",
+      "materia": "paradigmas-programacion",
+      "componente": "HL",
+      "profesor": "P11",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "941",
+      "materia": "redes-computadoras",
+      "componente": "HC",
+      "profesor": "P05"
+    },
+    {
+      "grupo": "941",
+      "materia": "ingenieria-requerimientos",
+      "componente": "HC",
+      "profesor": "P13"
+    },
+    {
+      "grupo": "941",
+      "materia": "ingenieria-requerimientos",
+      "componente": "HT",
+      "profesor": "P13"
+    },
+    {
+      "grupo": "941",
+      "materia": "estructuras-datos",
+      "componente": "HC",
+      "profesor": "P12"
+    },
+    {
+      "grupo": "941",
+      "materia": "estructuras-datos",
+      "componente": "HT",
+      "profesor": "P12"
+    },
+    {
+      "grupo": "941",
+      "materia": "estructuras-datos",
+      "componente": "HL",
+      "profesor": "P12"
+    },
+    {
+      "grupo": "941",
+      "materia": "lenguaje-programacion-python",
+      "componente": "HC",
+      "profesor": "P03"
+    },
+    {
+      "grupo": "941",
+      "materia": "lenguaje-programacion-python",
+      "componente": "HT",
+      "profesor": "P03"
+    },
+    {
+      "grupo": "941",
+      "materia": "lenguajes-poo",
+      "componente": "HC",
+      "profesor": "P06"
+    },
+    {
+      "grupo": "941",
+      "materia": "lenguajes-poo",
+      "componente": "HT",
+      "profesor": "P06"
+    },
+    {
+      "grupo": "941",
+      "materia": "lenguajes-poo",
+      "componente": "HL",
+      "profesor": "P10",
+      "subgrupos": 2
+    },
+    {
+      "grupo": "941",
+      "materia": "analisis-tecnologias-emergentes",
+      "componente": "HC",
+      "profesor": "P12"
+    },
+    {
+      "grupo": "941",
+      "materia": "analisis-tecnologias-emergentes",
+      "componente": "HL",
+      "profesor": "P12",
+      "subgrupos": 2
+    },
+    {
       "grupo": "952",
-      "materia": "ingenieria-procesos",
+      "materia": "base-datos",
       "componente": "HC",
       "profesor": "P09"
     },
     {
       "grupo": "952",
+      "materia": "base-datos",
+      "componente": "HL",
+      "profesor": "P09"
+    },
+    {
+      "grupo": "952",
+      "materia": "analisis-algoritmos",
+      "componente": "HC",
+      "profesor": "P15"
+    },
+    {
+      "grupo": "952",
+      "materia": "analisis-algoritmos",
+      "componente": "HT",
+      "profesor": "P15"
+    },
+    {
+      "grupo": "952",
+      "materia": "analisis-algoritmos",
+      "componente": "HL",
+      "profesor": "P15"
+    },
+    {
+      "grupo": "952",
+      "materia": "patrones-software",
+      "componente": "HC",
+      "profesor": "P02"
+    },
+    {
+      "grupo": "952",
+      "materia": "patrones-software",
+      "componente": "HT",
+      "profesor": "P02"
+    },
+    {
+      "grupo": "952",
+      "materia": "patrones-software",
+      "componente": "HL",
+      "profesor": "P02"
+    },
+    {
+      "grupo": "952",
+      "materia": "java-programming-language-workshop",
+      "componente": "HT",
+      "profesor": "P09"
+    },
+    {
+      "grupo": "952",
+      "materia": "java-programming-language-workshop",
+      "componente": "HL",
+      "profesor": "P09"
+    },
+    {
+      "grupo": "952",
+      "materia": "ingenieria-procesos",
+      "componente": "HC",
+      "profesor": "P04"
+    },
+    {
+      "grupo": "952",
       "materia": "ingenieria-procesos",
       "componente": "HL",
-      "profesor": "P09",
-      "subgrupos": 2
+      "profesor": "P04"
     },
     {
       "grupo": "952",
       "materia": "administracion-sistemas-operativos",
       "componente": "HC",
+      "profesor": "P14"
+    },
+    {
+      "grupo": "952",
+      "materia": "administracion-sistemas-operativos",
+      "componente": "HT",
       "profesor": "P14"
     },
     {
@@ -762,94 +975,96 @@
     },
     {
       "grupo": "952",
-      "materia": "bases-datos",
+      "materia": "tecnologias-emergentes-desarrollo-soluciones",
       "componente": "HC",
+      "profesor": "P01"
+    },
+    {
+      "grupo": "952",
+      "materia": "tecnologias-emergentes-desarrollo-soluciones",
+      "componente": "HT",
+      "profesor": "P01"
+    },
+    {
+      "grupo": "952",
+      "materia": "tecnologias-emergentes-desarrollo-soluciones",
+      "componente": "HL",
       "profesor": "P15"
     },
     {
       "grupo": "952",
-      "materia": "bases-datos",
-      "componente": "HL",
-      "profesor": "P15",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "952",
-      "materia": "fundamentos-diseno-tecnologias-emergentes",
+      "materia": "ambientes-programacion",
       "componente": "HC",
-      "profesor": "P13"
+      "profesor": "P18"
     },
     {
       "grupo": "952",
-      "materia": "fundamentos-diseno-tecnologias-emergentes",
-      "componente": "HT",
-      "profesor": "P13"
-    },
-    {
-      "grupo": "952",
-      "materia": "fundamentos-diseno-tecnologias-emergentes",
+      "materia": "ambientes-programacion",
       "componente": "HL",
-      "profesor": "P04",
-      "subgrupos": 2
+      "profesor": "P18"
+    },
+    {
+      "grupo": "961",
+      "materia": "aplicaciones-web",
+      "componente": "HC",
+      "profesor": "P11"
+    },
+    {
+      "grupo": "961",
+      "materia": "aplicaciones-web",
+      "componente": "HT",
+      "profesor": "P11"
+    },
+    {
+      "grupo": "961",
+      "materia": "aplicaciones-web",
+      "componente": "HL",
+      "profesor": "P11"
     },
     {
       "grupo": "961",
       "materia": "analisis-diseno-software",
       "componente": "HC",
-      "profesor": "P05"
+      "profesor": "P13"
     },
     {
       "grupo": "961",
       "materia": "analisis-diseno-software",
       "componente": "HT",
-      "profesor": "P05"
+      "profesor": "P13"
     },
     {
       "grupo": "961",
-      "materia": "validacion-verificacion-software",
-      "componente": "HC",
-      "profesor": "P16"
-    },
-    {
-      "grupo": "961",
-      "materia": "validacion-verificacion-software",
-      "componente": "HT",
-      "profesor": "P16"
-    },
-    {
-      "grupo": "961",
-      "materia": "interaccion-humano-computadora",
-      "componente": "HC",
-      "profesor": "P06"
-    },
-    {
-      "grupo": "961",
-      "materia": "interaccion-humano-computadora",
+      "materia": "analisis-diseno-software",
       "componente": "HL",
-      "profesor": "P06",
-      "subgrupos": 2
+      "profesor": "P13"
     },
     {
       "grupo": "961",
-      "materia": "seguridad-entornos-informaticos",
-      "componente": "HC",
-      "profesor": "P06"
-    },
-    {
-      "grupo": "961",
-      "materia": "seguridad-entornos-informaticos",
-      "componente": "HL",
-      "profesor": "P11",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "961",
-      "materia": "herramientas-desarrollo-software",
+      "materia": "gestion-seguridad-redes",
       "componente": "HC",
       "profesor": "P08"
     },
     {
       "grupo": "961",
+      "materia": "gestion-seguridad-redes",
+      "componente": "HT",
+      "profesor": "P05"
+    },
+    {
+      "grupo": "961",
+      "materia": "gestion-seguridad-redes",
+      "componente": "HL",
+      "profesor": "P05"
+    },
+    {
+      "grupo": "961",
+      "materia": "herramientas-desarrollo-software",
+      "componente": "HC",
+      "profesor": "P10"
+    },
+    {
+      "grupo": "961",
       "materia": "herramientas-desarrollo-software",
       "componente": "HT",
       "profesor": "P10"
@@ -858,201 +1073,223 @@
       "grupo": "961",
       "materia": "herramientas-desarrollo-software",
       "componente": "HL",
-      "profesor": "P12",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "961",
-      "materia": "desarrollo-organizacional",
-      "componente": "HC",
       "profesor": "P10"
     },
     {
       "grupo": "961",
-      "materia": "desarrollo-organizacional",
-      "componente": "HT",
+      "materia": "interaccion-humano-computadora",
+      "componente": "HC",
+      "profesor": "P16"
+    },
+    {
+      "grupo": "961",
+      "materia": "interaccion-humano-computadora",
+      "componente": "HL",
+      "profesor": "P16"
+    },
+    {
+      "grupo": "961",
+      "materia": "internet-cosas",
+      "componente": "HC",
+      "profesor": "P03"
+    },
+    {
+      "grupo": "961",
+      "materia": "internet-cosas",
+      "componente": "HL",
+      "profesor": "P03"
+    },
+    {
+      "grupo": "961",
+      "materia": "computo-bioinspirado",
+      "componente": "HC",
       "profesor": "P06"
     },
     {
-      "grupo": "972",
-      "materia": "aseguramiento-calidad-software",
-      "componente": "HC",
-      "profesor": "P17"
-    },
-    {
-      "grupo": "972",
-      "materia": "aseguramiento-calidad-software",
-      "componente": "HT",
-      "profesor": "P17"
-    },
-    {
-      "grupo": "972",
-      "materia": "aseguramiento-calidad-software",
+      "grupo": "961",
+      "materia": "computo-bioinspirado",
       "componente": "HL",
-      "profesor": "P17",
-      "subgrupos": 2
+      "profesor": "P12"
     },
     {
-      "grupo": "972",
-      "materia": "administracion-proyectos-software",
+      "grupo": "961",
+      "materia": "validacion-verificacion-software",
       "componente": "HC",
-      "profesor": "P18"
+      "profesor": "P03"
     },
     {
-      "grupo": "972",
-      "materia": "administracion-proyectos-software",
-      "componente": "HT",
-      "profesor": "P18"
+      "grupo": "961",
+      "materia": "validacion-verificacion-software",
+      "componente": "HL",
+      "profesor": "P03"
     },
     {
       "grupo": "972",
       "materia": "emprendimiento-negocios-software",
       "componente": "HC",
-      "profesor": "P02"
+      "profesor": "P17"
     },
     {
       "grupo": "972",
       "materia": "emprendimiento-negocios-software",
       "componente": "HT",
+      "profesor": "P17"
+    },
+    {
+      "grupo": "972",
+      "materia": "aplicaciones-moviles",
+      "componente": "HC",
+      "profesor": "P09"
+    },
+    {
+      "grupo": "972",
+      "materia": "aplicaciones-moviles",
+      "componente": "HT",
+      "profesor": "P09"
+    },
+    {
+      "grupo": "972",
+      "materia": "aplicaciones-moviles",
+      "componente": "HL",
+      "profesor": "P09"
+    },
+    {
+      "grupo": "972",
+      "materia": "inteligencia-artificial",
+      "componente": "HC",
       "profesor": "P02"
     },
     {
       "grupo": "972",
-      "materia": "seguridad-software",
-      "componente": "HC",
-      "profesor": "P04"
-    },
-    {
-      "grupo": "972",
-      "materia": "seguridad-software",
+      "materia": "inteligencia-artificial",
       "componente": "HT",
-      "profesor": "P04"
+      "profesor": "P02"
     },
     {
       "grupo": "972",
-      "materia": "computo-nube",
-      "componente": "HC",
-      "profesor": "P09"
-    },
-    {
-      "grupo": "972",
-      "materia": "computo-nube",
-      "componente": "HT",
-      "profesor": "P09"
-    },
-    {
-      "grupo": "972",
-      "materia": "computo-nube",
+      "materia": "inteligencia-artificial",
       "componente": "HL",
-      "profesor": "P09",
-      "subgrupos": 2
+      "profesor": "P02"
     },
     {
       "grupo": "972",
-      "materia": "aplicaciones-moviles",
-      "componente": "HC",
-      "profesor": "P04"
-    },
-    {
-      "grupo": "972",
-      "materia": "aplicaciones-moviles",
-      "componente": "HT",
-      "profesor": "P04"
-    },
-    {
-      "grupo": "972",
-      "materia": "aplicaciones-moviles",
-      "componente": "HL",
-      "profesor": "P04",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "982",
-      "materia": "seminario-ingenieria-software",
+      "materia": "ciencia-datos",
       "componente": "HC",
       "profesor": "P07"
     },
     {
-      "grupo": "982",
-      "materia": "seminario-ingenieria-software",
+      "grupo": "972",
+      "materia": "ciencia-datos",
       "componente": "HT",
       "profesor": "P07"
     },
     {
-      "grupo": "982",
-      "materia": "seminario-ingenieria-software",
+      "grupo": "972",
+      "materia": "ciencia-datos",
       "componente": "HL",
-      "profesor": "P10",
-      "subgrupos": 2
+      "profesor": "P15"
     },
     {
-      "grupo": "982",
-      "materia": "laboratorio-usabilidad",
+      "grupo": "972",
+      "materia": "seguridad-software",
       "componente": "HC",
-      "profesor": "P13"
+      "profesor": "P18"
     },
     {
-      "grupo": "982",
-      "materia": "laboratorio-usabilidad",
-      "componente": "HT",
-      "profesor": "P13"
-    },
-    {
-      "grupo": "982",
-      "materia": "laboratorio-usabilidad",
+      "grupo": "972",
+      "materia": "seguridad-software",
       "componente": "HL",
-      "profesor": "P10",
-      "subgrupos": 2
+      "profesor": "P18"
     },
     {
-      "grupo": "982",
-      "materia": "innovacion-organizacional",
+      "grupo": "972",
+      "materia": "aseguramiento-calidad-software",
       "componente": "HC",
-      "profesor": "P14"
+      "profesor": "P10"
+    },
+    {
+      "grupo": "972",
+      "materia": "administracion-proyectos-software",
+      "componente": "HC",
+      "profesor": "P17"
+    },
+    {
+      "grupo": "972",
+      "materia": "administracion-proyectos-software",
+      "componente": "HT",
+      "profesor": "P17"
+    },
+    {
+      "grupo": "972",
+      "materia": "computo-nube",
+      "componente": "HC",
+      "profesor": "P02"
+    },
+    {
+      "grupo": "972",
+      "materia": "computo-nube",
+      "componente": "HL",
+      "profesor": "P02"
     },
     {
       "grupo": "982",
-      "materia": "innovacion-organizacional",
-      "componente": "HT",
-      "profesor": "P14"
+      "materia": "topicos-selectos-investigacion",
+      "componente": "HC",
+      "profesor": "P04"
     },
     {
       "grupo": "982",
       "materia": "desarrollo-aplicaciones-innovadoras",
-      "componente": "HC",
-      "profesor": "P01"
-    },
-    {
-      "grupo": "982",
-      "materia": "desarrollo-aplicaciones-innovadoras",
-      "componente": "HT",
-      "profesor": "P01"
-    },
-    {
-      "grupo": "982",
-      "materia": "desarrollo-aplicaciones-innovadoras",
-      "componente": "HL",
-      "profesor": "P02",
-      "subgrupos": 2
-    },
-    {
-      "grupo": "982",
-      "materia": "aplicaciones-web",
       "componente": "HC",
       "profesor": "P17"
     },
     {
       "grupo": "982",
-      "materia": "aplicaciones-web",
-      "componente": "HT",
+      "materia": "desarrollo-aplicaciones-innovadoras",
+      "componente": "HL",
       "profesor": "P17"
     },
     {
       "grupo": "982",
-      "materia": "aplicaciones-web",
+      "materia": "laboratorio-usabilidad",
+      "componente": "HC",
+      "profesor": "P09"
+    },
+    {
+      "grupo": "982",
+      "materia": "laboratorio-usabilidad",
       "componente": "HL",
-      "profesor": "P17",
-      "subgrupos": 2
+      "profesor": "P09"
+    },
+    {
+      "grupo": "982",
+      "materia": "gestion-innovacion",
+      "componente": "HC",
+      "profesor": "P10"
+    },
+    {
+      "grupo": "982",
+      "materia": "gestion-innovacion",
+      "componente": "HT",
+      "profesor": "P10"
+    },
+    {
+      "grupo": "982",
+      "materia": "desarrollo-organizacional",
+      "componente": "HC",
+      "profesor": "P04"
+    },
+    {
+      "grupo": "982",
+      "materia": "desarrollo-organizacional",
+      "componente": "HT",
+      "profesor": "P04"
+    },
+    {
+      "grupo": "982",
+      "materia": "taller-evaluacion-formativa",
+      "componente": "HC",
+      "profesor": "P15"
     }
   ],
   "profesores": [
@@ -1935,6 +2172,16 @@
       "computadoras": true,
       "proyector": true,
       "ocupado": []
+    },
+    {
+      "id": "Virtual",
+      "edificio": "Virtual",
+      "tipo": "aula",
+      "capacidad": 0,
+      "computadoras": false,
+      "proyector": true,
+      "ocupado": [],
+      "virtual": true
     }
   ],
   "restricciones": [
@@ -1983,5 +2230,18 @@
       }
     }
   ],
-  "horario": []
+  "horario": [
+    {
+      "id": "931-metodologia-investigacion-HT-1",
+      "grupo": "931",
+      "materia": "metodologia-investigacion",
+      "componente": "HT",
+      "profesor": "P11",
+      "salon": "Virtual",
+      "dia": "lun",
+      "hora": 21,
+      "duracion": 2,
+      "fija": true
+    }
+  ]
 }

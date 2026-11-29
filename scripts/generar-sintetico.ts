@@ -209,13 +209,20 @@ const COMPONENTES: { componente: Componente; campo: 'hc' | 'hl' | 'ht' }[] = [
   { componente: 'HL', campo: 'hl' },
 ]
 
-// Un laboratorio se divide en 2 subgrupos si el grupo no cabe en la sala de cómputo más grande
-// cuya capacidad está confirmada (las provisionales no cuentan).
+// Los subgrupos salen de las asignaciones de la instancia (en isyte-2026-2.json, del horario real).
+// Si la instancia no trae asignación para un laboratorio, se divide en 2 subgrupos cuando el grupo no
+// cabe en la sala de cómputo más grande con capacidad confirmada (las provisionales no cuentan).
 const capacidadComputo = Math.max(
   0,
-  ...proyecto.salones.filter((s) => s.computadoras && !s.capacidadPorConfirmar).map((s) => s.capacidad),
+  ...proyecto.salones
+    .filter((s) => s.computadoras && !s.virtual && !s.capacidadPorConfirmar)
+    .map((s) => s.capacidad),
 )
 const materiasPorId = new Map(proyecto.materias.map((m) => [m.id, m]))
+const llaveAsignacion = (grupo: string, materia: string, componente: Componente) => `${grupo}|${materia}|${componente}`
+const asignacionesBase = new Map(
+  proyecto.asignaciones.map((a) => [llaveAsignacion(a.grupo, a.materia, a.componente), a]),
+)
 
 const asignaciones: Asignacion[] = []
 const requeridas: Record<Turno, number> = { matutino: 0, vespertino: 0, libre: 0 }
@@ -226,7 +233,12 @@ for (const grupo of proyecto.grupos) {
     if (!materia) throw new Error(`El grupo ${grupo.id} tiene la materia ${idMateria}, que no existe`)
     const curso = `${grupo.id}/${materia.id}`
     for (const { componente, campo } of COMPONENTES) {
-      const subgrupos: Subgrupos = componente === 'HL' && grupo.alumnos > capacidadComputo ? 2 : 1
+      const base = asignacionesBase.get(llaveAsignacion(grupo.id, materia.id, componente))
+      const subgrupos: Subgrupos = base
+        ? (base.subgrupos ?? 1)
+        : componente === 'HL' && grupo.alumnos > capacidadComputo
+          ? 2
+          : 1
       // Con subgrupos a horas distintas el profesor da el laboratorio dos veces: se cuenta doble.
       const horas = materia[campo] * subgrupos
       if (horas === 0) continue
@@ -275,7 +287,14 @@ for (const p of profesores) {
 // Salida
 // ---------------------------------------------------------------------------
 
-const resultado: Proyecto = { ...proyecto, profesores, asignaciones, horario: [] }
+// Se conservan las clases fijas de la instancia (p. ej. la clase virtual del 931), con el profesor
+// que quedó asignado a su componente.
+const profesorDe = new Map(asignaciones.map((a) => [llaveAsignacion(a.grupo, a.materia, a.componente), a.profesor]))
+const horario = proyecto.horario
+  .filter((c) => c.fija)
+  .map((c) => ({ ...c, profesor: c.profesor ?? profesorDe.get(llaveAsignacion(c.grupo, c.materia, c.componente)) ?? null }))
+
+const resultado: Proyecto = { ...proyecto, profesores, asignaciones, horario }
 
 // Casillas en una sola línea (["lun", 7]) para que el archivo sea legible.
 const json = JSON.stringify(resultado, null, 2).replace(/\[\s+("\w+"),\s+(\d+)\s+\]/g, '[$1, $2]')

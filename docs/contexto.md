@@ -32,7 +32,7 @@ Grupos (3er a 8vo semestre; 1ro y 2do quedan fuera):
 
 Espacios de ISyTE: E45-Telemática, E40-Sala C, E45-201, E45-301, E45-ISyTE. Salas de cómputo compartidas con otras facultades: A (23 equipos), B (23), C (21), D (22), E (18). La capacidad real de las aulas está por confirmar.
 
-Las materias salen del mapa curricular: cada una tiene horas de clase (HC), laboratorio (HL) y taller (HT) por semana. Cada componente es un bloque que se programa por separado y puede tener profesor distinto.
+Las materias son las del horario real de 2026-2 (`datos/horarios-reales.csv`), no las del mapa curricular, porque no coinciden. `docs/mapa-curricular.md` queda solo como referencia. Cada materia tiene horas de clase (HC), laboratorio (HL) y taller (HT) por semana. Cada componente es un bloque que se programa por separado y puede tener profesor distinto.
 
 ## 3. Reglas
 
@@ -95,8 +95,14 @@ Decisiones tomadas (noviembre de 2026):
   - Reglas de choque para la aptitud:
     - Dos subgrupos distintos del mismo grupo a la misma hora no chocan entre sí, pero cada uno sí choca con cualquier otra clase del grupo.
     - El profesor puede estar en los dos subgrupos del mismo laboratorio a la vez sin que cuente como choque.
+- **Salón virtual:** un salón con `virtual: true` representa una clase en línea. Reglas para la aptitud:
+  - No tiene límite de capacidad (se ignora `capacidad`) y no genera choques de salón.
+  - Los choques de grupo y de profesor sí cuentan.
+  - Una clase `fija` en salón virtual no cuenta como fuera de horario aunque pase de `horaInicio`–`horaFin`. Tampoco se revisa la disponibilidad del profesor en las horas fuera de ese rango, porque `ocupado` solo cubre las horas configuradas.
+  - El algoritmo no coloca clases nuevas en salones virtuales: solo se usan para clases fijas.
+  - Tiene `proyector: true` para cumplir el requisito de las materias (en línea se comparte la pantalla).
 - **Turnos:** salen de la clave del grupo (`turnoPorClave`): tercer dígito 1 = matutino, 2 = vespertino. 931, 941 y 961 son matutinos; 932, 952, 972 y 982 son vespertinos. Sigue por confirmar si el turno es obligatorio o preferente.
-- **Materias por grupo:** `grupo.materias` se precarga del mapa curricular según el semestre (`materiasDelSemestre`, que excluye optativas). Se puede editar para agregar optativas (`optativa: true`; su `semestre` es el sugerido) o materias de otros semestres. Las asignaciones salen de `grupo.materias`, no del semestre.
+- **Materias por grupo:** en un proyecto nuevo, `grupo.materias` se precarga de las materias del semestre (`materiasDelSemestre`, que excluye optativas). Se puede editar para agregar optativas (`optativa: true`; su `semestre` es el sugerido) o materias de otros semestres. Las asignaciones salen de `grupo.materias`, no del semestre. En la instancia 2026-2, `grupo.materias` sale del horario real de cada grupo (por ejemplo, 932 no lleva Metodología de la Investigación).
 - Estado: store de Zustand `useProyecto` en `src/store/proyecto.ts` (`cargarProyecto`, `actualizar`, `nuevoProyecto`).
 - Stack instalado: Vite 8, React 19, TypeScript 7, Tailwind v4, shadcn/ui (estilo new-york, base radix, alias `@/` → `src/`).
 
@@ -142,7 +148,21 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
 
 ## 8. Archivos de datos
 
-- `datos/isyte-2026-2.json`: instancia base con forma de `Proyecto`. Tiene los 7 grupos (con turno por clave y `materias` precargadas del mapa), las 34 materias de `docs/mapa-curricular.md` (ids en slug, p. ej. `bases-datos`), los salones y 3 restricciones. Profesores, asignaciones y horario quedan vacíos.
+- `datos/isyte-2026-2.json`: instancia base con forma de `Proyecto`. La genera `npm run importar:real` (`scripts/importar-horario-real.ts`) a partir de `datos/horarios-reales.csv`. El mismo script crea `datos/horario-real.json`.
+  - Contenido:
+    - Los 7 grupos, con turno por clave. `materias` sale del horario real de cada grupo.
+    - Las 45 materias reales, cada una definida una sola vez. Los ids van en slug (p. ej. `base-datos`); se conservó el id anterior de las que se llaman igual que en el mapa (p. ej. `lenguajes-poo`). El semestre es el del grupo que la cursa. `requiereComputo` vale verdadero si HL > 0.
+    - 114 asignaciones con `profesor: null`, una por componente con horas.
+    - Los salones, incluido `Virtual`, y 3 restricciones.
+    - En `horario`, solo la clase fija en salón virtual (931 Metodología T, lunes de 21 a 23).
+    - Sin profesores.
+  - Las horas de cada componente son las publicadas. Si un laboratorio está en subgrupos, son las horas de un subgrupo. El script se detiene si una materia tiene horas distintas en dos grupos o en sus dos subgrupos: no promedia. Hoy no hay ninguna.
+  - Todo laboratorio con "Grupo 1" o "Grupo 2" en el horario real lleva `subgrupos: 2`, aunque solo aparezca un subgrupo: 12 laboratorios, 4 de 931, 4 de 932, 3 de 941 y 1 de 952.
+  - Al terminar, el script imprime por grupo:
+    - Horas por alumno: lo que cursa un alumno; el laboratorio en subgrupos cuenta una vez.
+    - Horas-salón: lo que ocupa el grupo en salones; el laboratorio en subgrupos cuenta dos veces.
+    - Horas-salón publicadas y las que faltan por publicar.
+  - Salón `Virtual`: `virtual: true`, capacidad 0 (se ignora), sin computadoras y con proyector (ver reglas en la sección 4).
   - Todos los salones tienen proyector. Los salones sin número de equipos conocido tienen capacidad 40 provisional y `capacidadPorConfirmar: true`.
     - Aulas, sin computadoras: `E45-201`, `E45-301` y `E1-101`, las tres con 40 por confirmar.
     - Proyectos, sin computadoras: `E45-Telemática`, con 40 por confirmar.
@@ -167,7 +187,12 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
     - Como máximo 60% de sus horas disponibles en la franja del turno del grupo (matutino de 7 a 14, vespertino de 14 a 21).
   - La carga se reparte en proporción a la disponibilidad. La clase y el taller casi siempre van con el mismo profesor; el laboratorio, a veces con otro.
   - Al terminar, el script imprime las horas requeridas contra las disponibles, en total y por turno, y la carga de cada profesor.
-  - Un HL lleva `subgrupos: 2` si el grupo tiene más alumnos que la sala de cómputo más grande con capacidad confirmada (hoy 23). Las capacidades provisionales no cuentan. Para la carga del profesor, el laboratorio en subgrupos cuenta doble.
+  - Los subgrupos salen de las asignaciones de la instancia (para 2026-2, del horario real). Si la instancia no trae asignación para un laboratorio, lleva `subgrupos: 2` cuando el grupo tiene más alumnos que la sala de cómputo más grande con capacidad confirmada (hoy 23); las capacidades provisionales no cuentan. Para la carga del profesor, el laboratorio en subgrupos cuenta doble.
+  - Conserva las clases fijas de la instancia y les pone el profesor asignado a su componente.
+  - Con las materias reales: 249 horas requeridas contra 528 disponibles (47%). Matutino: 116 contra 240 (48%). Vespertino: 133 contra 328 (41%).
+- `datos/horario-real.json`: la misma instancia que `isyte-2026-2.json`, pero con las 127 clases publicadas en `horario`, sin profesor. Sirve para evaluar el horario real con la misma función de aptitud.
+  - Solo la clase en salón virtual es fija; las demás tienen `fija: false`.
+  - **Los subgrupos están incompletos.** Solo se guarda lo que aparece publicado. De los 12 laboratorios con `subgrupos: 2`, 10 tienen un solo subgrupo publicado. En total faltan 20 horas-salón: 931: 6, 932: 8 y 941: 6. Al evaluarlo, la regla de cubrir todas las horas marcará esos subgrupos faltantes.
 - `datos/horarios-reales.csv`: transcripción a mano de los horarios reales de 2026-2. Las imágenes de origen están en `docs/horarios-reales/`, que está en `.gitignore` y no se sube.
   - Columnas: `grupo, materia, componente, dia, inicio, fin, salon, subgrupo`.
   - `componente` es la letra C, T o L del nombre; `dia` usa las claves del modelo; `inicio` y `fin` son horas de 24 h, con `fin` exclusiva.
@@ -182,6 +207,8 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
     - Varios laboratorios de 952 se dan en un aula (E45-201).
     - Hay bloques de 3 h seguidas: 941 Redes C, 961 Análisis y Diseño L y Cómputo Bioinspirado L, y 982 Laboratorio de Usabilidad C, que suma 3 h en dos bloques seguidos.
     - Muchos laboratorios tienen un solo subgrupo transcrito. El otro subgrupo no aparece en la imagen del grupo.
+    - Horas fuera de lo común, que se tomaron tal como están publicadas: Redes de Computadoras (941) tiene 5 h de clase y ningún laboratorio o taller; Taller de Sistema Operativo Unix (931 y 932) tiene 4 h de taller.
+    - Hay laboratorios sin subgrupos en grupos de más de 23 alumnos: 941 Estructuras de Datos (36 alumnos), los de 952 salvo Administración de Sistemas Operativos (38) y todos los de 961 (26), 972 (38) y 982 (26). Solo caben en las salas de cómputo con capacidad provisional de 40.
 - `datos/ejemplo-mini.json`: proyecto mínimo y válido para explicar el formato en una diapositiva, no para pruebas.
   - Contiene: 1 grupo (931), 2 materias (una solo HC y otra HC + HL), 2 profesores, un aula y una sala de cómputo, la hora universitaria y 3 clases resueltas, una de ellas fija.
   - `scripts/ejemplo-mini.test.ts` (`npm test`, con `node --test`) lo compara contra un literal con `satisfies Proyecto`. Un JSON importado pierde los tipos literales, así que no se puede comprobar directamente con `satisfies`.
@@ -189,8 +216,9 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
 
 ## 9. Pendientes
 
-- Regenerar `datos/isyte-2026-2.json` con las materias, componentes y horas reales de `datos/horarios-reales.csv` y crear `datos/horario-real.json`. Primero hay que decidir cómo se relacionan las materias reales con el mapa curricular (ver observaciones arriba).
 - Por confirmar con la coordinación:
+  - Horarios de los subgrupos de laboratorio que no aparecen en las imágenes, para completar `datos/horario-real.json`.
+  - Capacidad de `E45-LAB ISYTE`, `E45-LR` y `E34-SALA A`: los laboratorios sin subgrupos de 941, 952, 961, 972 y 982 dependen de ellas.
   - Capacidad real de cada salón (las aulas usan 40 como valor provisional).
   - Si la `Sala D` (22 equipos) sigue disponible para ISyTE.
   - Última hora de clase (20:00 o 21:00).

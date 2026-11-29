@@ -158,9 +158,20 @@ export interface Salon {
   id: IdSalon
   edificio: string
   tipo: TipoSalon
+  /** Alumnos que caben. Se ignora si el salón es virtual. */
   capacidad: number
   /** La capacidad es un valor provisional que falta confirmar con la coordinación. */
   capacidadPorConfirmar?: boolean
+  /**
+   * Salón virtual (clase en línea). En la aptitud:
+   * - no tiene límite de capacidad (se ignora `capacidad`);
+   * - no genera choques de salón: varias clases pueden estar en él a la misma hora;
+   * - una clase `fija` en salón virtual no cuenta como fuera de horario aunque pase de
+   *   `horaInicio`–`horaFin` (p. ej. la clase de 21 a 23 del 931 en el horario real).
+   * Los choques de grupo y de profesor sí cuentan. El algoritmo no coloca clases nuevas en
+   * salones virtuales: solo se usan para clases fijas.
+   */
+  virtual?: boolean
   computadoras: boolean
   proyector: boolean
   /** Casillas ocupadas por otros programas (salones compartidos). */

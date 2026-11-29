@@ -1,5 +1,7 @@
 # Mapa curricular ISyTE (semestres 3 a 8)
 
+> Solo como referencia. La instancia `datos/isyte-2026-2.json` usa las materias y horas del horario real de 2026-2 (`datos/horarios-reales.csv`), que no coinciden con este mapa.
+
 Fuente: mapa curricular de Ingeniería en Software y Tecnologías Emergentes (UABC). Horas por semana: HC = clase, HL = laboratorio, HT = taller. Se omiten HPC, créditos y optativas.
 
 Supuestos por confirmar con la coordinación:
