@@ -116,6 +116,11 @@ export interface Indice {
   /** Horas permitidas por día (0 si el día no está activo). */
   horarioDia: Int32Array
   restricciones: RestriccionIndice[]
+  /**
+   * Horas bloqueadas para el grupo por restricciones obligatorias que le aplican (a todos, por
+   * semestre o por grupo): [g * 6 + día]. No cuentan como hueco.
+   */
+  grupoBloqueado: Int32Array
 }
 
 function indexar(ids: readonly string[]): Map<string, number> {
@@ -269,6 +274,15 @@ export function prepararIndice(proyecto: Proyecto): Indice {
     }
   })
 
+  const grupoBloqueado = new Int32Array(nG * N_DIAS)
+  for (const r of restriccionesIndice) {
+    if (!r.obligatoria || r.modo > 1) continue
+    for (let g = 0; g < nG; g++) {
+      if (r.modo === 1 && r.aplicaGrupo[g] === 0) continue
+      for (let d = 0; d < N_DIAS; d++) grupoBloqueado[g * N_DIAS + d] |= r.mascara[d]
+    }
+  }
+
   return {
     proyecto,
     // Un JSON viejo puede no traer los pesos nuevos.
@@ -308,5 +322,6 @@ export function prepararIndice(proyecto: Proyecto): Indice {
     profMaxHorasDia,
     horarioDia,
     restricciones: restriccionesIndice,
+    grupoBloqueado,
   }
 }

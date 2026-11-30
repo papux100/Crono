@@ -53,7 +53,8 @@ export interface Pesos {
   bloqueLargo: number
   /**
    * Por cada hora vacía en el día de un grupo: sobre la unión de todos sus bloques (incluidos los dos
-   * subgrupos), las horas sin clase entre la primera y la última.
+   * subgrupos), las horas sin clase entre la primera y la última. No cuentan las horas bloqueadas
+   * por una restricción obligatoria que aplica al grupo (a todos, por semestre o por grupo).
    */
   hueco: number
   /** Clase en una hora que el profesor marcó como "prefiere no". */

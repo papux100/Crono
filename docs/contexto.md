@@ -66,7 +66,7 @@ Con más de 5 horas solo hay una opción: bloques de 2 y uno de 1 si sobra. Hoy 
 
 Blandas (se penalizan; pesos por defecto, ajustables en la interfaz):
 - Bloque largo: 50 por cada hora que pase de 2 en una racha de horas seguidas de la misma materia (3 h = 50, 4 h = 100). Dos bloques seguidos de la misma materia forman una racha.
-- Hueco: 10 por cada hora vacía. Se mide por grupo y día, sobre la unión de todos sus bloques (incluidos los dos subgrupos): horas sin clase entre la primera y la última.
+- Hueco: 10 por cada hora vacía. Se mide por grupo y día, sobre la unión de todos sus bloques (incluidos los dos subgrupos): horas sin clase entre la primera y la última. No cuentan las horas bloqueadas por una restricción obligatoria que aplica al grupo (a todos, por semestre o por grupo), como la hora universitaria o Actividades ISyTE; las restricciones de profesor o de salón y las preferentes sí cuentan como hueco. En el horario real, los 10 huecos que se medían antes caían todos en esas horas del jueves.
 - Fuera de turno: 10 por cada hora de la unión de los bloques del grupo fuera de la franja de su turno (`FRANJAS_TURNO`: matutino de 7 a 14, vespertino de 14 a 21).
 - Misma materia el mismo día: 5 por cada hora que pase de 2 horas de una materia en el día, por grupo, sumando todos sus componentes. Ejemplos: C de 1 h + T de 1 h no se penaliza; C de 2 h + L de 2 h cobra 2 horas (10).
 - Cambio de salón entre clases seguidas del grupo: 2 por cada par de bloques seguidos con salón distinto.
@@ -162,7 +162,7 @@ Diseño propuesto (pendiente de confirmar con el equipo):
 
 Función de aptitud (implementada en `src/algoritmo/`, noviembre de 2026):
 - Archivos:
-  - `indice.ts`: `prepararIndice(proyecto)` traduce los ids a números y precalcula máscaras de bits por día (bit h = casilla de h a h + 1) para turnos, horario permitido, `ocupado` y `prefiereNo` de profesores, `ocupado` de salones y restricciones.
+  - `indice.ts`: `prepararIndice(proyecto)` traduce los ids a números y precalcula máscaras de bits por día (bit h = casilla de h a h + 1) para turnos, horario permitido, `ocupado` y `prefiereNo` de profesores, `ocupado` de salones, restricciones y las horas bloqueadas por grupo (para los huecos).
   - `aptitud.ts`: `evaluar(indice, horario, { detalle?, excluir? })`, `evaluarProyecto(proyecto, opciones)` y `compararAptitud(a, b)`.
   - `reglas.ts`: catálogo de reglas (claves, duras o blandas, nombres en español). Las claves de las blandas son las de `Pesos`.
 - Resultado: `duras` (total de violaciones duras), `blandas` (penalización ponderada), `desglose` por regla (`cantidad` y `penalizacion`), `excluidas` y, con `detalle: true`, `violaciones` con grupo, materia, componente, subgrupo, profesor, salón, día, hora, clases involucradas y un mensaje legible.
@@ -192,7 +192,7 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
 
 ## 7. Experimentos para el artículo
 
-- Horario real (reconstruido de los horarios de muestra) contra horario generado, con la misma función de aptitud. El horario real se compara sin `horasSinCubrir` (`npm run evaluar -- datos/horario-real.json --excluir horasSinCubrir`): esas 20 horas vienen de subgrupos que no se publicaron, no de errores del horario.
+- Horario real (reconstruido de los horarios de muestra) contra horario generado, con la misma función de aptitud. El horario real se compara sin `horasSinCubrir` (`npm run evaluar -- datos/horario-real.json --excluir horasSinCubrir`): esas 20 horas vienen de subgrupos que no se publicaron, no de errores del horario. Resultado actual: 120 h duras (capacidad 92, computadoras 28) y 1137 de blandas (bloque largo 550, fuera de turno 270, HC o HT en sala de cómputo 88, cambio de salón 72, misma materia 55, laboratorio antes que la clase 45, horario parejo 45, fragmentación 12).
 - AG puro contra memético: generaciones hasta cero choques y penalización final, varias corridas.
 - Sensibilidad a población y mutación.
 - Opcional: salones fijos contra salones libres; reprogramación ante la baja de un profesor.

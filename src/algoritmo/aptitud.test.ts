@@ -296,6 +296,33 @@ describe('hueco', () => {
     ])
     expect(cantidad(r, 'hueco')).toBe(0)
   })
+
+  test('las horas de una restricción obligatoria del grupo no cuentan', () => {
+    // Jueves de 9 a 10 y de 13 a 14: vacías 10, 11 y 12; la 11 es la hora universitaria.
+    const r = evaluarCon([
+      clase({ grupo: '931', materia: 'mat', componente: 'HC', dia: 'jue', hora: 9, duracion: 1 }),
+      clase({ grupo: '931', materia: 'mat', componente: 'HT', dia: 'jue', hora: 13, duracion: 1 }),
+    ])
+    expect(cantidad(r, 'hueco')).toBe(2)
+    // Solo la restricción en medio: sin hueco.
+    const justo = evaluarCon([
+      clase({ grupo: '931', materia: 'mat', componente: 'HC', dia: 'jue', hora: 10, duracion: 1 }),
+      clase({ grupo: '931', materia: 'mat', componente: 'HT', dia: 'jue', hora: 12, duracion: 1 }),
+    ])
+    expect(cantidad(justo, 'hueco')).toBe(0)
+  })
+
+  test('las restricciones de profesor, de salón o preferentes sí cuentan como hueco', () => {
+    // Martes 15 es restricción del profesor P02 (no del grupo); miércoles 10, preferente del 931.
+    const r = evaluarCon([
+      clase({ grupo: '932', materia: 'mat', componente: 'HC', dia: 'mar', hora: 14, duracion: 1 }),
+      clase({ grupo: '932', materia: 'mat', componente: 'HT', dia: 'mar', hora: 16, duracion: 1 }),
+      clase({ grupo: '931', materia: 'mat', componente: 'HC', dia: 'mie', hora: 9, duracion: 1 }),
+      clase({ grupo: '931', materia: 'mat', componente: 'HT', dia: 'mie', hora: 11, duracion: 1 }),
+    ])
+    expect(cantidadDe(r, 'hueco', { grupo: '932' })).toBe(1)
+    expect(cantidadDe(r, 'hueco', { grupo: '931' })).toBe(1)
+  })
 })
 
 describe('fuera de turno', () => {

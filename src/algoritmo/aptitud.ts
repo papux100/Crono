@@ -627,10 +627,12 @@ function porGrupoDia(ctx: Ctx) {
       if (dia === 0) continue
       const primera = primerBit(dia)
       const ultima = ultimoBit(dia)
-      const huecos = ultima - primera + 1 - bits(dia)
-      if (huecos) {
+      // Las horas bloqueadas por una restricción obligatoria del grupo no son hueco.
+      const vacias = rango(primera, ultima + 1) & ~dia & ~ix.grupoBloqueado[g * N_DIAS + d]
+      if (vacias) {
+        const huecos = bits(vacias)
         cuenta[R.hueco] += huecos
-        if (det) detalleGrupoDia(ctx, 'hueco', huecos, g, d, rango(primera, ultima + 1) & ~dia)
+        if (det) detalleGrupoDia(ctx, 'hueco', huecos, g, d, vacias)
       }
       const fuera = dia & fueraTurno
       if (fuera) {
