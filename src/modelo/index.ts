@@ -37,11 +37,11 @@ export type IdClase = string
  *
  * Definiciones para la aptitud:
  * - "Alumnos en común": dos bloques del mismo grupo comparten alumnos salvo que sean de subgrupos
- *   distintos (subgrupo 1 contra subgrupo 2). Las reglas por pares (`mismaMateriaMismoDia`,
- *   `cambioSalon`) solo cuentan pares con alumnos en común, es decir, se miden por alumno.
- * - Los bloques en salón virtual no participan en `hueco`, `fueraDeTurno` ni `cambioSalon`: se excluyen
- *   de la unión de bloques y de los pares seguidos. Sí cuentan en los choques de grupo y de profesor y
- *   en `mismaMateriaMismoDia`.
+ *   distintos (subgrupo 1 contra subgrupo 2). `mismaMateriaMismoDia` y `cambioSalon` se miden por
+ *   alumno: solo cuentan bloques con alumnos en común.
+ * - Los bloques en salón virtual no participan en `hueco`, `fueraDeTurno`, `cambioSalon` ni
+ *   `horarioParejo`: se excluyen de la unión de bloques y de los pares seguidos. Sí cuentan en los
+ *   choques de grupo y de profesor y en `mismaMateriaMismoDia`.
  */
 export interface Pesos {
   /** Bloque de más de 2 horas seguidas de una materia. */
@@ -65,8 +65,10 @@ export interface Pesos {
    */
   fueraDeTurno: number
   /**
-   * Por cada par de bloques de la misma materia el mismo día con alumnos en común, sin excepciones:
-   * cuentan también componentes distintos (HC y HT) y bloques seguidos.
+   * Por cada hora que pase de 2 horas de una misma materia en el día, por grupo, sumando todos sus
+   * componentes. Se mide por alumno: si la materia tiene bloques en subgrupos ese día, se cuenta aparte
+   * para el subgrupo A (bloques del grupo completo + bloques A) y para el B, y se suman. Ejemplos: C de
+   * 1 h + T de 1 h no se penaliza; C de 2 h + L de 2 h cobra 2 horas.
    */
   mismaMateriaMismoDia: number
   /**
@@ -74,6 +76,22 @@ export interface Pesos {
    * distinto. Una clase del grupo seguida de los dos subgrupos en otras salas cuenta dos cambios.
    */
   cambioSalon: number
+  /**
+   * Por cada hora de un bloque HC o HT en un salón con computadoras. Está permitido (solo HL las exige),
+   * pero ocupa una sala que hace falta para los laboratorios.
+   */
+  salaComputoSinLaboratorio: number
+  /**
+   * Por cada bloque de más respecto a la partición preferida (ver `particion`), por componente y
+   * subgrupo. Ejemplo: 4 h en [2, 1, 1] cuesta 1 bloque extra.
+   */
+  fragmentacion: number
+  /**
+   * Por cada hora de diferencia entre la entrada más temprana y la más tardía del grupo en la semana, y
+   * lo mismo para la salida. La entrada y la salida de cada día salen de la unión de sus bloques
+   * (incluidos los subgrupos); los días sin clase no cuentan.
+   */
+  horarioParejo: number
 }
 
 export type FormatoExportacion = 'xlsx' | 'csv'
@@ -239,7 +257,12 @@ export interface Restriccion {
   aplicaA: AplicaA
 }
 
-/** Una sesión colocada en el horario: un bloque continuo de `duracion` horas. */
+/**
+ * Una sesión colocada en el horario: un bloque continuo de `duracion` horas. Un componente (o cada
+ * subgrupo) puede tener cualquier número de clases; lo duro es que sus duraciones sumen las horas del
+ * componente. El número de bloques se penaliza con `fragmentacion` y los bloques largos con
+ * `bloqueLargo`. El algoritmo solo usa las particiones de `particiones`.
+ */
 export interface Clase {
   id: IdClase
   grupo: IdGrupo
@@ -288,6 +311,9 @@ export const PESOS_POR_DEFECTO: Pesos = {
   fueraDeTurno: 10,
   mismaMateriaMismoDia: 5,
   cambioSalon: 2,
+  salaComputoSinLaboratorio: 1,
+  fragmentacion: 3,
+  horarioParejo: 3,
 }
 
 export const ALGORITMO_POR_DEFECTO: ParametrosAlgoritmo = {
@@ -354,15 +380,29 @@ export function subgruposNecesarios(
   return null
 }
 
+/** Particiones permitidas por número de horas. La primera de cada lista es la preferida. */
+const TABLA_PARTICIONES: Record<number, readonly (readonly number[])[]> = {
+  1: [[1]],
+  2: [[2], [1, 1]],
+  3: [[2, 1], [1, 1, 1]],
+  4: [[2, 2], [2, 1, 1]],
+  5: [[2, 3], [2, 2, 1]],
+}
+
 /**
- * Cómo se reparten en bloques las horas semanales de un componente: 1, 2, 2+1, 2+2 y 2+3.
- * Con más de 5 horas, bloques de 2 y uno de 1 si sobra.
+ * Formas permitidas de repartir en bloques las horas semanales de un componente, la preferida primero.
+ * Con más de 5 horas solo hay una: bloques de 2 y uno de 1 si sobra.
  */
+export function particiones(horas: number): number[][] {
+  if (horas <= 0) return [[]]
+  const tabla = TABLA_PARTICIONES[horas]
+  if (tabla) return tabla.map((p) => [...p])
+  return [[...Array<number>(Math.floor(horas / 2)).fill(2), ...(horas % 2 ? [1] : [])]]
+}
+
+/** Partición preferida: 1, 2, 2+1, 2+2 y 2+3 (la primera de `particiones`). */
 export function particion(horas: number): number[] {
-  const tabla: Record<number, number[]> = { 1: [1], 2: [2], 3: [2, 1], 4: [2, 2], 5: [2, 3] }
-  if (horas <= 0) return []
-  if (tabla[horas]) return [...tabla[horas]]
-  return [...Array<number>(Math.floor(horas / 2)).fill(2), ...(horas % 2 ? [1] : [])]
+  return particiones(horas)[0]
 }
 
 /** Proyecto vacío con la configuración por defecto. */

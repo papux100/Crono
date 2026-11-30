@@ -20,7 +20,10 @@
       "cambioEdificio": 0,
       "fueraDeTurno": 10,
       "mismaMateriaMismoDia": 5,
-      "cambioSalon": 2
+      "cambioSalon": 2,
+      "salaComputoSinLaboratorio": 1,
+      "fragmentacion": 3,
+      "horarioParejo": 3
     },
     "formatoExportacion": "xlsx",
     "algoritmo": {

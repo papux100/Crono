@@ -32,7 +32,7 @@ Grupos (3er a 8vo semestre; 1ro y 2do quedan fuera):
 
 Salones permitidos: solo los que aparecen en el horario real de ISyTE, con las capacidades de la lista oficial de la facultad (detalle en la sección 8). La tabla original de la coordinación también listaba E45-Telemática, E40-Sala C, E45-ISyTE y la Sala D; ninguno se usa en el horario real con ese nombre.
 
-Las materias son las del horario real de 2026-2 (`datos/horarios-reales.csv`), no las del mapa curricular, porque no coinciden. `docs/mapa-curricular.md` queda solo como referencia. Cada materia tiene horas de clase (HC), laboratorio (HL) y taller (HT) por semana. Cada componente es un bloque que se programa por separado y puede tener profesor distinto.
+Las materias son las del horario real de 2026-2 (`datos/horarios-reales.csv`), no las del mapa curricular, porque no coinciden. `docs/mapa-curricular.md` queda solo como referencia. Cada materia tiene horas de clase (HC), laboratorio (HL) y taller (HT) por semana. Cada componente se programa por separado, en uno o más bloques, y puede tener profesor distinto.
 
 ## 3. Reglas
 
@@ -41,30 +41,48 @@ Duras (si se violan, el horario no es válido):
 - Restricciones obligatorias:
   - Hora universitaria: jueves de 11 a 12 y de 16 a 17, para todos.
   - Actividades ISyTE: jueves de 10 a 11 para los matutinos y de 16 a 17 para los vespertinos. La vespertina coincide con la hora universitaria de 16 a 17.
-- Todas las horas HC, HL y HT de cada materia se cubren en la semana. Si el componente está en subgrupos, se programan los dos subgrupos.
+- Todas las horas HC, HL y HT de cada materia se cubren en la semana: las duraciones de los bloques del componente suman sus horas, con cualquier número de bloques. Si el componente está en subgrupos, se programan los dos subgrupos.
 - Un profesor, un grupo o un salón no tienen dos sesiones a la misma hora (con las excepciones de subgrupos y salón virtual de la sección 4).
 - El profesor solo da clase en su disponibilidad.
 - Capacidad del salón mayor o igual a los alumnos del bloque: el grupo completo, o la mitad redondeada hacia arriba si es un subgrupo.
-- El salón tiene el equipo requerido: computadoras solo para el componente HL de las materias con `requiereComputo`; proyector para todos los componentes de las materias con `requiereProyector`.
+- El salón tiene el equipo requerido: computadoras solo para el componente HL de las materias con `requiereComputo`; proyector para todos los componentes de las materias con `requiereProyector`. HC y HT pueden ir en salas de cómputo si caben (se penaliza como blanda).
 - No usar horas ocupadas por otros programas en salones compartidos.
 - Las reglas de profesor (choques, disponibilidad, `maxHorasDia`, "prefiere no") no se aplican a las clases con `profesor: null`. Así se puede evaluar `datos/horario-real.json`, que no tiene profesores.
 
-Partición de las horas de un componente en bloques (`particion` en el modelo): 1, 2, 2 + 1, 2 + 2 y 2 + 3. Con más de 5 horas, bloques de 2 y uno de 1 si sobra.
+Partición de las horas de un componente en bloques (`particiones` en el modelo). La partición puede variar entre las opciones permitidas; la primera es la preferida (`particion`):
+
+| Horas | Preferida | Alternativa |
+|---|---|---|
+| 1 | 1 | — |
+| 2 | 2 | 1 + 1 |
+| 3 | 2 + 1 | 1 + 1 + 1 |
+| 4 | 2 + 2 | 2 + 1 + 1 |
+| 5 | 2 + 3 | 2 + 2 + 1 |
+
+Con más de 5 horas solo hay una opción: bloques de 2 y uno de 1 si sobra. Hoy ningún componente pasa de 4 h.
+
+- El número de bloques de un componente puede cambiar: el modelo solo exige que las duraciones sumen las horas. Una partición fuera de la tabla no es violación dura; la miden `fragmentacion` y `bloqueLargo`.
+- La primera versión del algoritmo usa la partición preferida. Los movimientos de partir y unir bloques se agregan después a la mutación y a la búsqueda local.
 
 Blandas (se penalizan; pesos por defecto, ajustables en la interfaz):
 - Bloque de más de 2 horas seguidas de una materia: 50.
 - Hueco: 10 por cada hora vacía. Se mide por grupo y día, sobre la unión de todos sus bloques (incluidos los dos subgrupos): horas sin clase entre la primera y la última.
 - Fuera de turno: 10 por cada hora de la unión de los bloques del grupo fuera de la franja de su turno (`FRANJAS_TURNO`: matutino de 7 a 14, vespertino de 14 a 21).
-- Misma materia el mismo día: 5 por cada par de bloques de la misma materia el mismo día, sin excepciones (cuentan componentes distintos y bloques seguidos).
+- Misma materia el mismo día: 5 por cada hora que pase de 2 horas de una materia en el día, por grupo, sumando todos sus componentes. Ejemplos: C de 1 h + T de 1 h no se penaliza; C de 2 h + L de 2 h cobra 2 horas (10).
 - Cambio de salón entre clases seguidas del grupo: 2 por cada par de bloques seguidos con salón distinto.
 - Hora marcada por el profesor como "prefiere no": 5.
 - Restricción preferente ocupada (hora ISyTE como comodín): 5.
 - Laboratorio antes que la clase en la semana: 3.
 - Cambio de edificio entre clases seguidas: por definir (0 lo desactiva).
+- HC o HT en sala de cómputo: 1 por cada hora del bloque en un salón con computadoras. Está permitido, pero ocupa una sala que hace falta para los laboratorios.
+- Fragmentación: 3 por cada bloque de más respecto a la partición preferida, por componente y subgrupo. Ejemplo: 4 h en 2 + 1 + 1 cuesta 3.
+- Horario parejo: 3 por cada hora de diferencia entre la entrada más temprana y la más tardía del grupo en la semana, y lo mismo para la salida. La entrada y la salida de cada día salen de la unión de sus bloques (incluidos los subgrupos); los días sin clase no cuentan. Ejemplo: entradas a las 7, 8 y 10, y salidas a las 12, 13 y 13 cuestan 3 × (3 + 1) = 12.
 
-Cómo se miden las blandas por pares y los bloques virtuales:
-- Misma materia el mismo día y cambio de salón se miden por alumno: solo cuentan los pares de bloques con alumnos en común. Los dos subgrupos de un componente no comparten alumnos, así que no se penalizan entre sí. Una clase del grupo seguida de los dos subgrupos en otras salas cuenta dos cambios de salón.
-- Los bloques en salón virtual no participan en huecos, fuera de turno ni cambio de salón. La clase virtual del 931 no cuesta nada por esas reglas.
+Cómo se miden por alumno y los bloques virtuales:
+- Misma materia el mismo día y cambio de salón se miden por alumno: solo cuentan los bloques con alumnos en común. Los dos subgrupos de un componente no comparten alumnos.
+  - Misma materia: si la materia tiene bloques en subgrupos ese día, se cuenta aparte para el subgrupo A (bloques del grupo completo + bloques A) y para el B, y se suman. Ejemplo: C de 2 h + L A de 1 h + L B de 1 h cobra 1 hora por A y 1 por B (10).
+  - Cambio de salón: una clase del grupo seguida de los dos subgrupos en otras salas cuenta dos cambios.
+- Los bloques en salón virtual no participan en huecos, fuera de turno, cambio de salón ni horario parejo. La clase virtual del 931 no cuesta nada por esas reglas. Sí cuentan en misma materia el mismo día.
 
 ## 4. Modelo de datos (forma del JSON)
 
@@ -88,7 +106,8 @@ Proyecto {
 Casilla = [Dia, hora]   // casillas de 1 hora
 Dia = "lun" | "mar" | "mie" | "jue" | "vie" | "sab"
 Pesos = { bloqueLargo, hueco, prefiereNo, restriccionPreferente, laboratorioAntesDeClase, cambioEdificio,
-          fueraDeTurno, mismaMateriaMismoDia, cambioSalon }
+          fueraDeTurno, mismaMateriaMismoDia, cambioSalon, salaComputoSinLaboratorio, fragmentacion,
+          horarioParejo }
 ParametrosAlgoritmo = { tipo: "memetico" | "genetico", poblacion, generaciones, cruza, mutacion,
                         busquedaLocal, paroSinMejora, semilla: number | null, respetarFijas: boolean }
 ```
@@ -99,11 +118,11 @@ Decisiones tomadas (noviembre de 2026):
 - En `horario`, `profesor` puede ser `null` (igual que en `asignaciones`); `salon` es obligatorio. `hora` es la hora de inicio y `duracion` está en horas.
 - Pesos, formato de exportación y parámetros del algoritmo viven dentro de `configuracion`, para que se guarden en el JSON del proyecto.
 - Valores por defecto (`PESOS_POR_DEFECTO`, `ALGORITMO_POR_DEFECTO` y `proyectoVacio()` en `src/modelo/index.ts`):
-  - Pesos: bloqueLargo 50, hueco 10, prefiereNo 5, restriccionPreferente 5, laboratorioAntesDeClase 3, cambioEdificio 0 (por definir; 0 lo desactiva), fueraDeTurno 10, mismaMateriaMismoDia 5, cambioSalon 2.
+  - Pesos: bloqueLargo 50, hueco 10, prefiereNo 5, restriccionPreferente 5, laboratorioAntesDeClase 3, cambioEdificio 0 (por definir; 0 lo desactiva), fueraDeTurno 10, mismaMateriaMismoDia 5, cambioSalon 2, salaComputoSinLaboratorio 1, fragmentacion 3, horarioParejo 3.
   - Algoritmo: memético, población 80, 300 generaciones, cruza 0.8, mutación 0.15, búsqueda local en 25% de los hijos, paro tras 50 generaciones sin mejora, semilla aleatoria (`null`), respetar fijas.
   - Configuración: lunes a viernes, 7 a 21, periodo 2026-2, ISyTE, exportación xlsx.
 - `tipo: "genetico"` es el AG puro (sin búsqueda local) para el experimento AG contra memético. La semilla fija permite repetir corridas en los experimentos.
-- **Cómputo:** `requiereComputo` aplica solo al componente HL. En las materias reales vale `hl > 0`: 31 de 45. HC y HT nunca piden computadoras.
+- **Cómputo:** `requiereComputo` aplica solo al componente HL. En las materias reales vale `hl > 0`: 31 de 45. HC y HT nunca piden computadoras, pero pueden ir en una sala de cómputo donde quepan; cada hora así se penaliza con `salaComputoSinLaboratorio`.
 - **Subgrupos:** cualquier asignación puede tener `subgrupos: 2` (subgrupos A y B, guardados como 1 y 2), aunque casi siempre es un HL.
   - Cada subgrupo es un bloque aparte, con la mitad de los alumnos redondeada hacia arriba (`alumnosPorBloque`), y en `horario` se marca con `subgrupo: 1 | 2`.
   - Los dos subgrupos siempre se programan, a la misma hora en salones distintos o en momentos distintos de la semana.
@@ -133,7 +152,7 @@ Base de inspiración (citar en el artículo qué se tomó de cada uno):
 - De Werra (1985): colocar primero lo más restringido.
 
 Diseño propuesto (pendiente de confirmar con el equipo):
-- Representación: cada gen es un bloque (grupo, materia, componente, profesor ya asignados) con día, hora de inicio y salón por decidir.
+- Representación: cada gen es un bloque (grupo, materia, componente, profesor ya asignados) con día, hora de inicio y salón por decidir. En la primera versión, los bloques de cada componente salen de la partición preferida (`particion`); después se agregan los movimientos de partir y unir.
 - Población inicial: colocar primero los bloques más restringidos (laboratorios, profesores con poca disponibilidad), con algo de azar.
 - Aptitud jerárquica: primero número de violaciones duras; en empate, penalización blanda ponderada.
 - Selección por torneo; cruza por grupo (el hijo hereda el horario completo de cada grupo de uno de los padres); mutación: mover un bloque o intercambiar dos.
@@ -241,6 +260,7 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
   - Contiene: 1 grupo (931), 2 materias (una solo HC y otra HC + HL), 2 profesores, un aula y una sala de cómputo, la hora universitaria y 3 clases resueltas, una de ellas fija.
   - `scripts/ejemplo-mini.test.ts` (`npm test`, con `node --test`) lo compara contra un literal con `satisfies Proyecto`. Un JSON importado pierde los tipos literales, así que no se puede comprobar directamente con `satisfies`.
   - La prueba también verifica que el horario cubra las horas de cada asignación.
+- `scripts/modelo.test.ts` (también con `npm test`) prueba las funciones puras del modelo: `particiones` y `particion`, `salonCumple` (HC y HT caben en sala de cómputo; solo HL la exige), `subgruposNecesarios` y los pesos por defecto de las reglas nuevas.
 
 ## 9. Pendientes
 
