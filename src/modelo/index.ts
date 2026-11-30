@@ -32,11 +32,24 @@ export type IdClase = string
 // Entidades
 // ---------------------------------------------------------------------------
 
-/** Pesos de las restricciones blandas (penalización por cada ocurrencia). */
+/**
+ * Pesos de las restricciones blandas (penalización por cada ocurrencia).
+ *
+ * Definiciones para la aptitud:
+ * - "Alumnos en común": dos bloques del mismo grupo comparten alumnos salvo que sean de subgrupos
+ *   distintos (subgrupo 1 contra subgrupo 2). Las reglas por pares (`mismaMateriaMismoDia`,
+ *   `cambioSalon`) solo cuentan pares con alumnos en común, es decir, se miden por alumno.
+ * - Los bloques en salón virtual no participan en `hueco`, `fueraDeTurno` ni `cambioSalon`: se excluyen
+ *   de la unión de bloques y de los pares seguidos. Sí cuentan en los choques de grupo y de profesor y
+ *   en `mismaMateriaMismoDia`.
+ */
 export interface Pesos {
   /** Bloque de más de 2 horas seguidas de una materia. */
   bloqueLargo: number
-  /** Hueco en el horario de un grupo. */
+  /**
+   * Por cada hora vacía en el día de un grupo: sobre la unión de todos sus bloques (incluidos los dos
+   * subgrupos), las horas sin clase entre la primera y la última.
+   */
   hueco: number
   /** Clase en una hora que el profesor marcó como "prefiere no". */
   prefiereNo: number
@@ -46,6 +59,21 @@ export interface Pesos {
   laboratorioAntesDeClase: number
   /** Cambio de edificio entre clases seguidas (peso por definir; 0 lo desactiva). */
   cambioEdificio: number
+  /**
+   * Por cada hora fuera de la franja del turno del grupo (ver `FRANJAS_TURNO`), sobre la unión de sus
+   * bloques. Los grupos con turno 'libre' no se penalizan.
+   */
+  fueraDeTurno: number
+  /**
+   * Por cada par de bloques de la misma materia el mismo día con alumnos en común, sin excepciones:
+   * cuentan también componentes distintos (HC y HT) y bloques seguidos.
+   */
+  mismaMateriaMismoDia: number
+  /**
+   * Por cada par de bloques seguidos (uno termina cuando empieza el otro) con alumnos en común y salón
+   * distinto. Una clase del grupo seguida de los dos subgrupos en otras salas cuenta dos cambios.
+   */
+  cambioSalon: number
 }
 
 export type FormatoExportacion = 'xlsx' | 'csv'
@@ -99,7 +127,9 @@ export interface Materia {
   hl: number
   /** Horas de taller por semana. */
   ht: number
+  /** El componente HL necesita salón con computadoras. HC y HT nunca las piden. */
   requiereComputo: boolean
+  /** Todos los componentes de la materia necesitan salón con proyector. */
   requiereProyector: boolean
   /** Optativa: no se precarga en los grupos; se agrega a mano. `semestre` es el sugerido. */
   optativa?: boolean
@@ -130,13 +160,23 @@ export interface Asignacion {
   grupo: IdGrupo
   materia: IdMateria
   componente: Componente
-  /** null mientras la coordinación no asigne profesor. */
+  /**
+   * null mientras la coordinación no asigne profesor. La aptitud se salta todas las reglas de profesor
+   * (choques, disponibilidad, maxHorasDia, "prefiere no") en las clases con profesor null; así se puede
+   * evaluar un horario sin profesores, como datos/horario-real.json.
+   */
   profesor: IdProfesor | null
   /**
-   * Solo para HL. Con 2, el laboratorio se imparte en dos subgrupos, cada uno con la mitad
-   * de los alumnos (redondeada hacia arriba) y con sus propios bloques. Los dos subgrupos pueden ir a la
-   * misma hora en salas distintas o a horas distintas; el profesor puede estar en ambos a la vez
-   * sin que cuente como choque. Si se omite, vale 1.
+   * Con 2, el componente se imparte en dos subgrupos (A y B, guardados como 1 y 2), cada uno con
+   * `alumnosPorBloque` alumnos y con sus propios bloques. Puede ser cualquier componente, aunque casi
+   * siempre es HL. Reglas:
+   * - Los dos subgrupos siempre se programan, a la misma hora en salones distintos o en momentos
+   *   distintos de la semana.
+   * - Dos subgrupos distintos no chocan entre sí, pero ninguna otra clase del grupo puede encimarse con
+   *   ninguno de los dos.
+   * - El profesor puede estar en los dos subgrupos a la vez sin que cuente como choque.
+   * Se divide si el horario publicado lo marca o si el grupo completo no cabe en ningún salón (ver
+   * `subgruposNecesarios`). Si se omite, vale 1.
    */
   subgrupos?: Subgrupos
 }
@@ -167,7 +207,8 @@ export interface Salon {
    * - no tiene límite de capacidad (se ignora `capacidad`);
    * - no genera choques de salón: varias clases pueden estar en él a la misma hora;
    * - una clase `fija` en salón virtual no cuenta como fuera de horario aunque pase de
-   *   `horaInicio`–`horaFin` (p. ej. la clase de 21 a 23 del 931 en el horario real).
+   *   `horaInicio`–`horaFin` (p. ej. la clase de 21 a 23 del 931 en el horario real);
+   * - sus bloques no participan en huecos, fuera de turno ni cambio de salón (ver `Pesos`).
    * Los choques de grupo y de profesor sí cuentan. El algoritmo no coloca clases nuevas en
    * salones virtuales: solo se usan para clases fijas.
    */
@@ -204,8 +245,12 @@ export interface Clase {
   grupo: IdGrupo
   materia: IdMateria
   componente: Componente
-  /** Subgrupo (1 o 2) cuando la asignación tiene `subgrupos: 2`; se omite si no hay subgrupos. */
+  /**
+   * Subgrupo cuando la asignación tiene `subgrupos: 2`: 1 = A, 2 = B (la transcripción dice "Grupo 1" y
+   * "Grupo 2"). Se omite si no hay subgrupos.
+   */
   subgrupo?: 1 | 2
+  /** null = sin profesor: la aptitud no aplica a esta clase las reglas de profesor. */
   profesor: IdProfesor | null
   salon: IdSalon
   dia: Dia
@@ -240,6 +285,9 @@ export const PESOS_POR_DEFECTO: Pesos = {
   restriccionPreferente: 5,
   laboratorioAntesDeClase: 3,
   cambioEdificio: 0,
+  fueraDeTurno: 10,
+  mismaMateriaMismoDia: 5,
+  cambioSalon: 2,
 }
 
 export const ALGORITMO_POR_DEFECTO: ParametrosAlgoritmo = {
@@ -267,9 +315,54 @@ export function materiasDelSemestre(materias: Materia[], semestre: number): IdMa
   return materias.filter((m) => m.semestre === semestre && !m.optativa).map((m) => m.id)
 }
 
+/** Franja de horas [desde, hasta) de cada turno. Fuera de ella se penaliza con `fueraDeTurno`. */
+export const FRANJAS_TURNO: Record<Exclude<Turno, 'libre'>, readonly [Hora, Hora]> = {
+  matutino: [7, 14],
+  vespertino: [14, 21],
+}
+
 /** Alumnos que asisten a un bloque: la mitad (hacia arriba) si es un subgrupo. */
 export function alumnosPorBloque(alumnos: number, subgrupos: Subgrupos = 1): number {
   return Math.ceil(alumnos / subgrupos)
+}
+
+/**
+ * El salón sirve para un bloque del componente con esos alumnos: capacidad suficiente (salvo salón
+ * virtual), proyector si la materia lo pide y computadoras solo si es HL y la materia las pide.
+ */
+export function salonCumple(salon: Salon, materia: Materia, componente: Componente, alumnos: number): boolean {
+  if (!salon.virtual && salon.capacidad < alumnos) return false
+  if (materia.requiereProyector && !salon.proyector) return false
+  if (componente === 'HL' && materia.requiereComputo && !salon.computadoras) return false
+  return true
+}
+
+/**
+ * Regla automática de subgrupos: 1 si el grupo completo cabe en algún salón no virtual que cumpla los
+ * requisitos del componente; 2 si solo cabe la mitad; null si ni la mitad cabe (sin solución por
+ * capacidad). Los salones virtuales no cuentan porque el algoritmo no coloca clases nuevas en ellos.
+ */
+export function subgruposNecesarios(
+  materia: Materia,
+  componente: Componente,
+  alumnos: number,
+  salones: Salon[],
+): Subgrupos | null {
+  const fisicos = salones.filter((s) => !s.virtual)
+  if (fisicos.some((s) => salonCumple(s, materia, componente, alumnos))) return 1
+  if (fisicos.some((s) => salonCumple(s, materia, componente, alumnosPorBloque(alumnos, 2)))) return 2
+  return null
+}
+
+/**
+ * Cómo se reparten en bloques las horas semanales de un componente: 1, 2, 2+1, 2+2 y 2+3.
+ * Con más de 5 horas, bloques de 2 y uno de 1 si sobra.
+ */
+export function particion(horas: number): number[] {
+  const tabla: Record<number, number[]> = { 1: [1], 2: [2], 3: [2, 1], 4: [2, 2], 5: [2, 3] }
+  if (horas <= 0) return []
+  if (tabla[horas]) return [...tabla[horas]]
+  return [...Array<number>(Math.floor(horas / 2)).fill(2), ...(horas % 2 ? [1] : [])]
 }
 
 /** Proyecto vacío con la configuración por defecto. */

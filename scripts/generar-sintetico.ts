@@ -9,6 +9,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import {
   DIAS,
+  FRANJAS_TURNO,
+  subgruposNecesarios,
   type Asignacion,
   type Casilla,
   type Componente,
@@ -16,7 +18,6 @@ import {
   type Hora,
   type Profesor,
   type Proyecto,
-  type Subgrupos,
   type Turno,
 } from '../src/modelo/index.ts'
 
@@ -24,8 +25,6 @@ const SEMILLA = 20262
 const MAX_MATERIAS_POR_PROFESOR = 8
 /** Fracción máxima de sus horas disponibles que se le puede asignar a un profesor (deja holgura al algoritmo). */
 const FRACCION_CARGA = 0.6
-/** Hora que separa la mañana de la tarde. */
-const HORA_CORTE = 14
 
 type Perfil = 'tiempoCompleto' | 'vespertino' | 'matutino' | 'pocaDisponibilidad'
 
@@ -80,10 +79,10 @@ const azar = crearAleatorio(SEMILLA)
 const proyecto = JSON.parse(readFileSync(entrada, 'utf8')) as Proyecto
 const { dias, horaInicio, horaFin } = proyecto.configuracion
 
-/** Franja de horas [desde, hasta) de cada turno de grupo. */
-const FRANJAS: Record<Turno, [Hora, Hora]> = {
-  matutino: [horaInicio, HORA_CORTE],
-  vespertino: [HORA_CORTE, horaFin],
+/** Franja de horas [desde, hasta) de cada turno de grupo (las de la regla de turno del modelo). */
+const FRANJAS: Record<Turno, readonly [Hora, Hora]> = {
+  matutino: FRANJAS_TURNO.matutino,
+  vespertino: FRANJAS_TURNO.vespertino,
   libre: [horaInicio, horaFin],
 }
 
@@ -120,9 +119,9 @@ function generarProfesor(id: string, perfil: Perfil): Profesor {
       for (const h of rango(inicio, inicio + duracion)) libres.delete(clave(dia, h))
     }
   } else if (perfil === 'vespertino') {
-    for (const dia of dias) liberar(dia, HORA_CORTE, horaFin)
+    for (const dia of dias) liberar(dia, ...FRANJAS.vespertino)
   } else if (perfil === 'matutino') {
-    for (const dia of dias) liberar(dia, horaInicio, HORA_CORTE)
+    for (const dia of dias) liberar(dia, ...FRANJAS.matutino)
   } else {
     // 2 o 3 días, con 6 a 8 horas repartidas en un bloque continuo por día.
     const diasDisponibles = azar.barajar([...dias]).slice(0, azar.entero(2, 3))
@@ -152,7 +151,7 @@ function generarProfesor(id: string, perfil: Perfil): Profesor {
 }
 
 /** Horas que el profesor puede dar en la franja [desde, hasta), considerando ocupado y maxHorasDia. */
-function horasDisponibles(profesor: Profesor, [desde, hasta]: [Hora, Hora] = FRANJAS.libre): number {
+function horasDisponibles(profesor: Profesor, [desde, hasta]: readonly [Hora, Hora] = FRANJAS.libre): number {
   const ocupadas = new Set(profesor.ocupado.map(([d, h]) => clave(d, h)))
   let total = 0
   for (const dia of dias) {
@@ -209,20 +208,24 @@ const COMPONENTES: { componente: Componente; campo: 'hc' | 'hl' | 'ht' }[] = [
   { componente: 'HL', campo: 'hl' },
 ]
 
-// Los subgrupos salen de las asignaciones de la instancia (en isyte-2026-2.json, del horario real).
-// Si la instancia no trae asignación para un laboratorio, se divide en 2 subgrupos cuando el grupo no
-// cabe en la sala de cómputo más grande con capacidad confirmada (las provisionales no cuentan).
-const capacidadComputo = Math.max(
-  0,
-  ...proyecto.salones
-    .filter((s) => s.computadoras && !s.virtual && !s.capacidadPorConfirmar)
-    .map((s) => s.capacidad),
-)
+// Los subgrupos salen de las asignaciones de la instancia (en isyte-2026-2.json, del horario real y de la
+// regla de capacidad). Si la instancia no trae asignación para un componente, se aplica la regla
+// automática del modelo (`subgruposNecesarios`).
 const materiasPorId = new Map(proyecto.materias.map((m) => [m.id, m]))
 const llaveAsignacion = (grupo: string, materia: string, componente: Componente) => `${grupo}|${materia}|${componente}`
 const asignacionesBase = new Map(
   proyecto.asignaciones.map((a) => [llaveAsignacion(a.grupo, a.materia, a.componente), a]),
 )
+const perfilDe = new Map(profesores.map((p, i) => [p.id, perfiles[i]]))
+
+// Componentes cubiertos por completo con clases fijas que empiezan en la tarde (p. ej. la clase virtual
+// del 931 de 21 a 23): se dan a un profesor vespertino y sus horas cuentan en la franja vespertina.
+const fijasPorComponente = new Map<string, { horas: number; tarde: boolean }>()
+for (const c of proyecto.horario.filter((c) => c.fija)) {
+  const k = llaveAsignacion(c.grupo, c.materia, c.componente)
+  const previo = fijasPorComponente.get(k) ?? { horas: 0, tarde: true }
+  fijasPorComponente.set(k, { horas: previo.horas + c.duracion, tarde: previo.tarde && c.hora >= FRANJAS.vespertino[0] })
+}
 
 const asignaciones: Asignacion[] = []
 const requeridas: Record<Turno, number> = { matutino: 0, vespertino: 0, libre: 0 }
@@ -233,24 +236,26 @@ for (const grupo of proyecto.grupos) {
     if (!materia) throw new Error(`El grupo ${grupo.id} tiene la materia ${idMateria}, que no existe`)
     const curso = `${grupo.id}/${materia.id}`
     for (const { componente, campo } of COMPONENTES) {
-      const base = asignacionesBase.get(llaveAsignacion(grupo.id, materia.id, componente))
-      const subgrupos: Subgrupos = base
-        ? (base.subgrupos ?? 1)
-        : componente === 'HL' && grupo.alumnos > capacidadComputo
-          ? 2
-          : 1
-      // Con subgrupos a horas distintas el profesor da el laboratorio dos veces: se cuenta doble.
+      if (materia[campo] === 0) continue
+      const llave = llaveAsignacion(grupo.id, materia.id, componente)
+      const base = asignacionesBase.get(llave)
+      const subgrupos = base ? (base.subgrupos ?? 1) : subgruposNecesarios(materia, componente, grupo.alumnos, proyecto.salones)
+      if (subgrupos === null) throw new Error(`${curso} ${componente}: ni la mitad del grupo cabe en un salón que cumpla`)
+      // Con subgrupos a horas distintas el profesor da el componente dos veces: se cuenta doble.
       const horas = materia[campo] * subgrupos
-      if (horas === 0) continue
-      requeridas[grupo.turno] += horas
+      const fijas = fijasPorComponente.get(llave)
+      const fijaEnLaTarde = fijas !== undefined && fijas.tarde && fijas.horas >= horas
+      const turno: Turno = fijaEnLaTarde ? 'vespertino' : grupo.turno
+      requeridas[turno] += horas
 
       let mejor: { id: string; puntaje: number } | null = null
       for (const profesor of profesores) {
+        if (fijaEnLaTarde && perfilDe.get(profesor.id) !== 'vespertino') continue
         const carga = cargas.get(profesor.id)!
         const yaImparteCurso = carga.cursos.has(curso)
         if (!yaImparteCurso && carga.cursos.size >= MAX_MATERIAS_POR_PROFESOR) continue
         if (carga.horas + horas > carga.limite) continue
-        if (carga.porTurno[grupo.turno] + horas > carga.limitePorTurno[grupo.turno]) continue
+        if (carga.porTurno[turno] + horas > carga.limitePorTurno[turno]) continue
 
         // Menor puntaje = mejor candidato. Se reparte la carga en proporción a la disponibilidad,
         // con algo de azar y afinidad: la clase y el taller suelen ir con el mismo profesor; el laboratorio, a veces.
@@ -260,10 +265,10 @@ for (const grupo of proyecto.grupos) {
         if (!mejor || puntaje < mejor.puntaje) mejor = { id: profesor.id, puntaje }
       }
 
-      if (!mejor) throw new Error(`Ningún profesor puede tomar ${curso} ${componente} (${horas} h, turno ${grupo.turno})`)
+      if (!mejor) throw new Error(`Ningún profesor puede tomar ${curso} ${componente} (${horas} h, turno ${turno})`)
       const carga = cargas.get(mejor.id)!
       carga.horas += horas
-      carga.porTurno[grupo.turno] += horas
+      carga.porTurno[turno] += horas
       carga.cursos.add(curso)
       carga.materias.add(materia.id)
       asignaciones.push({

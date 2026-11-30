@@ -36,7 +36,7 @@ grupo,materia,componente,dia,inicio,fin,salon,subgrupo
 932,Estadística Avanzada,L,vie,15,17,E45-301,2
 932,Estadística Avanzada,C,vie,17,18,E45-301,
 941,Paradigmas de la Programación,T,lun,7,8,E40-DIBC,
-941,Redes de Computadoras,C,lun,8,11,E40-DIBC,
+941,Redes de Computadoras,T,lun,8,11,E40-DIBC,
 941,Ingeniería de Requerimientos,T,lun,11,12,E40-DIBC,
 941,Estructuras de Datos,L,lun,12,14,E40-DIBA,
 941,Paradigmas de la Programación,C,mar,7,9,E40-DIBC,

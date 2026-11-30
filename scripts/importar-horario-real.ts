@@ -1,20 +1,25 @@
 // Importa el horario real transcrito (datos/horarios-reales.csv) y regenera dos archivos:
 //
 // - datos/isyte-2026-2.json: la instancia base, con las materias reales en lugar de las del mapa
-//   curricular, una asignación sin profesor por cada componente, el salón Virtual y, en `horario`,
-//   solo las clases fijas en salón virtual.
-// - datos/horario-real.json: la misma instancia con todas las clases publicadas en `horario`.
+//   curricular, una asignación sin profesor por cada componente, los salones y restricciones de los
+//   catálogos de abajo y, en `horario`, solo las clases fijas en salón virtual.
+// - datos/horario-real.json: la misma instancia con todas las clases publicadas en `horario` y con las
+//   asignaciones tal como se publicaron (subgrupos solo donde el CSV dice "Grupo 1" o "Grupo 2").
 //
 // Uso: npm run importar:real
 //
-// Lee la configuración, los grupos (alumnos y turno), los salones y las restricciones de la instancia
-// actual, así que se puede volver a correr sin perder nada. Si una materia tiene horas distintas en dos
-// grupos, o un laboratorio tiene horas distintas en sus dos subgrupos, se detiene y lo reporta.
+// De la instancia actual solo lee la configuración y los grupos (alumnos y turno), así que se puede volver
+// a correr sin perder nada. Si una materia tiene horas distintas en dos grupos, o un componente tiene horas
+// distintas en sus dos subgrupos, se detiene y lo reporta.
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import {
   DIAS,
+  PESOS_POR_DEFECTO,
+  alumnosPorBloque,
+  salonCumple,
+  subgruposNecesarios,
   type Asignacion,
   type Clase,
   type Componente,
@@ -22,6 +27,7 @@ import {
   type Grupo,
   type Materia,
   type Proyecto,
+  type Restriccion,
   type Salon,
   type Subgrupos,
 } from '../src/modelo/index.ts'
@@ -33,16 +39,48 @@ const rutaReal = path.join(raiz, 'datos', 'horario-real.json')
 
 const base = JSON.parse(readFileSync(rutaInstancia, 'utf8')) as Proyecto
 
-const SALON_VIRTUAL: Salon = {
-  id: 'Virtual',
-  edificio: 'Virtual',
-  tipo: 'aula',
-  capacidad: 0, // se ignora: el salón virtual no tiene límite de capacidad
-  // Las materias piden proyector; en línea se cubre con la pantalla compartida.
-  computadoras: false,
-  proyector: true,
-  ocupado: [],
-  virtual: true,
+// ---------------------------------------------------------------------------
+// Catálogos de la instancia
+// ---------------------------------------------------------------------------
+
+/**
+ * Salones de la lista oficial de la facultad. Solo se incluyen los que aparecen en el horario real de
+ * ISyTE (por eso no están E45-Telemática ni Sala D). E45-201 queda por confirmar: la lista dice
+ * "Aula 201 Posgrado, 21 sillas", pero el horario real la usa para grupos de 38.
+ */
+const CATALOGO_SALONES: Salon[] = [
+  { id: 'E45-201', edificio: 'E45', tipo: 'aula', capacidad: 40, capacidadPorConfirmar: true, computadoras: false, proyector: true, ocupado: [] },
+  { id: 'E45-301', edificio: 'E45', tipo: 'aula', capacidad: 42, computadoras: false, proyector: true, ocupado: [] },
+  { id: 'E1-101', edificio: 'E1', tipo: 'aula', capacidad: 25, computadoras: false, proyector: true, ocupado: [] },
+  { id: 'E45-LAB ISYTE', edificio: 'E45', tipo: 'computo', capacidad: 26, computadoras: true, proyector: true, ocupado: [] },
+  { id: 'E45-LR', edificio: 'E45', tipo: 'computo', capacidad: 20, computadoras: true, proyector: true, ocupado: [] },
+  { id: 'E40-DIBA', edificio: 'E40', tipo: 'computo', capacidad: 22, computadoras: true, proyector: true, ocupado: [] },
+  { id: 'E40-DIBB', edificio: 'E40', tipo: 'computo', capacidad: 22, computadoras: true, proyector: true, ocupado: [] },
+  { id: 'E40-DIBC', edificio: 'E40', tipo: 'computo', capacidad: 20, computadoras: true, proyector: true, ocupado: [] },
+  { id: 'E34-SALA A', edificio: 'E34', tipo: 'computo', capacidad: 18, computadoras: true, proyector: true, ocupado: [] },
+  { id: 'E34-SALAE', edificio: 'E34', tipo: 'computo', capacidad: 14, computadoras: true, proyector: true, ocupado: [] },
+  {
+    id: 'Virtual',
+    edificio: 'Virtual',
+    tipo: 'aula',
+    capacidad: 0, // se ignora: el salón virtual no tiene límite de capacidad
+    // Las materias piden proyector; en línea se cubre con la pantalla compartida.
+    computadoras: false,
+    proyector: true,
+    ocupado: [],
+    virtual: true,
+  },
+]
+
+/** Restricciones obligatorias. Actividades ISyTE va a distinta hora según el turno del grupo. */
+function catalogoRestricciones(grupos: Grupo[]): Restriccion[] {
+  const delTurno = (turno: Grupo['turno']) => grupos.filter((g) => g.turno === turno).map((g) => g.id)
+  return [
+    { id: 'hora-universitaria-1', nombre: 'Hora universitaria', dias: ['jue'], desde: 11, hasta: 12, tipo: 'obligatoria', aplicaA: { tipo: 'todos' } },
+    { id: 'hora-universitaria-2', nombre: 'Hora universitaria', dias: ['jue'], desde: 16, hasta: 17, tipo: 'obligatoria', aplicaA: { tipo: 'todos' } },
+    { id: 'actividades-isyte-matutino', nombre: 'Actividades ISyTE', dias: ['jue'], desde: 10, hasta: 11, tipo: 'obligatoria', aplicaA: { tipo: 'grupos', ids: delTurno('matutino') } },
+    { id: 'actividades-isyte-vespertino', nombre: 'Actividades ISyTE', dias: ['jue'], desde: 16, hasta: 17, tipo: 'obligatoria', aplicaA: { tipo: 'grupos', ids: delTurno('vespertino') } },
+  ]
 }
 
 const COMPONENTE_POR_LETRA: Record<string, Componente> = { C: 'HC', L: 'HL', T: 'HT' }
@@ -65,8 +103,7 @@ interface Bloque {
   subgrupo?: 1 | 2
 }
 
-const salones = [...base.salones.filter((s) => s.id !== SALON_VIRTUAL.id), SALON_VIRTUAL]
-const salonPorId = new Map(salones.map((s) => [s.id, s]))
+const catalogoPorId = new Map(CATALOGO_SALONES.map((s) => [s.id, s]))
 const grupoPorId = new Map(base.grupos.map((g) => [g.id, g]))
 
 const errores: string[] = []
@@ -89,12 +126,16 @@ const bloques: Bloque[] = lineas.slice(1).map((linea, i) => {
   if (!bloque.componente) errores.push(`fila ${fila}: componente "${letra}" no es C, L ni T`)
   if (!DIAS.includes(bloque.dia)) errores.push(`fila ${fila}: día "${dia}" no válido`)
   if (!(bloque.fin > bloque.inicio)) errores.push(`fila ${fila}: el bloque termina antes de empezar`)
-  if (!salonPorId.has(salon)) errores.push(`fila ${fila}: el salón ${salon} no existe en la instancia`)
+  if (!catalogoPorId.has(salon)) errores.push(`fila ${fila}: el salón ${salon} no está en el catálogo`)
   if (subgrupo && subgrupo !== '1' && subgrupo !== '2') errores.push(`fila ${fila}: subgrupo "${subgrupo}" no es 1 ni 2`)
-  if (subgrupo && bloque.componente !== 'HL') errores.push(`fila ${fila}: solo los laboratorios llevan subgrupo`)
   return bloque
 })
 if (errores.length) throw new Error(`El CSV tiene errores:\n${errores.join('\n')}`)
+
+// Salones permitidos: los del catálogo que aparecen en el horario real.
+const usados = new Set(bloques.map((b) => b.salon))
+const salones = CATALOGO_SALONES.filter((s) => usados.has(s.id))
+const salonPorId = new Map(salones.map((s) => [s.id, s]))
 
 // ---------------------------------------------------------------------------
 // Horas por grupo, materia y componente
@@ -110,12 +151,15 @@ for (const b of bloques) {
   horasPublicadas.set(k, porSubgrupo)
 }
 
-/** Horas del componente (por subgrupo, si los hay) y número de subgrupos. */
+/** Horas del componente (por subgrupo, si los hay) y subgrupos publicados. */
 function horasDe(grupo: string, nombre: string, componente: Componente): { horas: number; subgrupos: Subgrupos } {
   const porSubgrupo = horasPublicadas.get(llave(grupo, nombre, componente))
   if (!porSubgrupo) return { horas: 0, subgrupos: 1 }
-  if (porSubgrupo.has(0)) return { horas: porSubgrupo.get(0)!, subgrupos: 1 }
-  // Todo laboratorio marcado "Grupo 1" o "Grupo 2" lleva 2 subgrupos, aunque solo se publique uno.
+  if (porSubgrupo.has(0)) {
+    if (porSubgrupo.size > 1) errores.push(`${grupo} ${nombre} ${componente}: mezcla bloques con subgrupo y sin subgrupo`)
+    return { horas: porSubgrupo.get(0)!, subgrupos: 1 }
+  }
+  // Todo componente marcado "Grupo 1" o "Grupo 2" lleva 2 subgrupos, aunque solo se publique uno.
   const valores = [...new Set(porSubgrupo.values())]
   if (valores.length > 1) {
     errores.push(`${grupo} ${nombre} ${componente}: los subgrupos tienen horas distintas (${[...porSubgrupo].map(([s, h]) => `subgrupo ${s}: ${h} h`).join(', ')})`)
@@ -174,6 +218,7 @@ for (const nombre of nombres) {
     nombre,
     semestre: Math.min(...semestres),
     ...horas,
+    // Solo el componente HL pide computadoras (ver Materia.requiereComputo).
     requiereComputo: horas.hl > 0,
     requiereProyector: true,
   })
@@ -182,30 +227,54 @@ if (errores.length) throw new Error(`No se puede definir cada materia una sola v
 
 materias.sort((a, b) => a.semestre - b.semestre)
 const idDe = new Map(materias.map((m) => [m.nombre, m.id]))
+const materiaPorId = new Map(materias.map((m) => [m.id, m]))
 
 // ---------------------------------------------------------------------------
-// Grupos, asignaciones y clases
+// Grupos y asignaciones
 // ---------------------------------------------------------------------------
 
 const grupos: Grupo[] = base.grupos.map((g) => ({ ...g, materias: (materiasPorGrupo.get(g.id) ?? []).map((n) => idDe.get(n)!) }))
 
+type Motivo = 'publicado' | 'capacidad' | 'publicado y capacidad'
+
+/** Asignaciones de la instancia (subgrupos publicados o por capacidad) y del horario publicado. */
 const asignaciones: Asignacion[] = []
+const asignacionesPublicadas: Asignacion[] = []
+const motivos = new Map<Asignacion, Motivo>()
+
 for (const grupo of grupos) {
   for (const idMateria of grupo.materias) {
-    const nombre = materias.find((m) => m.id === idMateria)!.nombre
+    const materia = materiaPorId.get(idMateria)!
     for (const componente of ORDEN_COMPONENTES) {
-      const { horas, subgrupos } = horasDe(grupo.id, nombre, componente)
+      const { horas, subgrupos: publicados } = horasDe(grupo.id, materia.nombre, componente)
       if (horas === 0) continue
-      asignaciones.push({
+      const necesarios = subgruposNecesarios(materia, componente, grupo.alumnos, salones)
+      if (necesarios === null) {
+        errores.push(`${grupo.id} ${materia.nombre} ${componente}: ni la mitad del grupo (${alumnosPorBloque(grupo.alumnos, 2)}) cabe en un salón que cumpla`)
+        continue
+      }
+      const subgrupos: Subgrupos = publicados === 2 || necesarios === 2 ? 2 : 1
+      const asignacion = (n: Subgrupos): Asignacion => ({
         grupo: grupo.id,
         materia: idMateria,
         componente,
         profesor: null,
-        ...(subgrupos === 2 ? { subgrupos } : {}),
+        ...(n === 2 ? { subgrupos: n } : {}),
       })
+      const deInstancia = asignacion(subgrupos)
+      asignaciones.push(deInstancia)
+      asignacionesPublicadas.push(asignacion(publicados))
+      if (subgrupos === 2) {
+        motivos.set(deInstancia, publicados === 2 && necesarios === 2 ? 'publicado y capacidad' : publicados === 2 ? 'publicado' : 'capacidad')
+      }
     }
   }
 }
+if (errores.length) throw new Error(`La instancia no tiene solución por capacidad:\n${errores.join('\n')}`)
+
+// ---------------------------------------------------------------------------
+// Clases
+// ---------------------------------------------------------------------------
 
 const contador = new Map<string, number>()
 const clases: Clase[] = bloques.map((b) => {
@@ -229,17 +298,18 @@ const clases: Clase[] = bloques.map((b) => {
   }
 })
 
+const configuracion = { ...base.configuracion, pesos: { ...PESOS_POR_DEFECTO, ...base.configuracion.pesos } }
 const instancia: Proyecto = {
-  configuracion: base.configuracion,
+  configuracion,
   materias,
   grupos,
   asignaciones,
   profesores: base.profesores,
   salones,
-  restricciones: base.restricciones,
+  restricciones: catalogoRestricciones(grupos),
   horario: clases.filter((c) => c.fija),
 }
-const real: Proyecto = { ...instancia, horario: clases }
+const real: Proyecto = { ...instancia, asignaciones: asignacionesPublicadas, horario: clases }
 
 // ---------------------------------------------------------------------------
 // Escritura (un elemento por línea para que el diff sea legible)
@@ -268,54 +338,132 @@ writeFileSync(rutaInstancia, formatear(instancia), 'utf8')
 writeFileSync(rutaReal, formatear(real), 'utf8')
 
 // ---------------------------------------------------------------------------
-// Reporte
+// Reporte: horas por grupo
 // ---------------------------------------------------------------------------
 
-const { dias, horaInicio, horaFin } = base.configuracion
+const { dias, horaInicio, horaFin } = configuracion
+const horasSemana = dias.length * (horaFin - horaInicio)
 console.log(`Escritos ${path.relative(process.cwd(), rutaInstancia)} y ${path.relative(process.cwd(), rutaReal)}`)
 console.log(
-  `${materias.length} materias, ${asignaciones.length} asignaciones, ${clases.length} clases publicadas ` +
-    `(${instancia.horario.length} fija en salón virtual)\n`,
+  `${materias.length} materias, ${asignaciones.length} asignaciones, ${salones.length} salones, ` +
+    `${clases.length} clases publicadas (${instancia.horario.length} fija en salón virtual)\n`,
 )
 
-const horasMateria = (a: Asignacion) => materias.find((m) => m.id === a.materia)![CAMPO[a.componente]]
+const horasMateria = (a: Asignacion) => materiaPorId.get(a.materia)![CAMPO[a.componente]]
 const filas = grupos.map((g) => {
   const propias = asignaciones.filter((a) => a.grupo === g.id)
-  const delGrupo = clases.filter((c) => c.grupo === g.id)
   const porAlumno = propias.reduce((s, a) => s + horasMateria(a), 0)
   const salon = propias.reduce((s, a) => s + horasMateria(a) * (a.subgrupos ?? 1), 0)
-  const publicadas = delGrupo.reduce((s, c) => s + c.duracion, 0)
+  const publicadas = clases.filter((c) => c.grupo === g.id).reduce((s, c) => s + c.duracion, 0)
   return {
     grupo: g.id,
     alumnos: g.alumnos,
     materias: g.materias.length,
-    'labs en 2 subgrupos': propias.filter((a) => a.subgrupos === 2).length,
+    'en 2 subgrupos': propias.filter((a) => a.subgrupos === 2).length,
     'horas por alumno': porAlumno,
     'horas-salón': salon,
     'horas-salón publicadas': publicadas,
-    'faltan por publicar': salon - publicadas,
+    'diferencia': salon - publicadas,
   }
 })
 const total = (campo: keyof (typeof filas)[number]) => filas.reduce((s, f) => s + Number(f[campo]), 0)
 
-console.log(`Horas por semana de cada grupo (la semana tiene ${dias.length * (horaFin - horaInicio)} casillas por grupo):`)
-console.log('- horas por alumno: lo que cursa un alumno; un laboratorio en subgrupos cuenta una vez.')
-console.log('- horas-salón: lo que ocupa el grupo en salones; un laboratorio en subgrupos cuenta dos veces.')
-console.log('- faltan por publicar: horas de subgrupos que no aparecen en las imágenes del horario real.')
+console.log(`Horas por semana de cada grupo (la semana tiene ${horasSemana} casillas por grupo):`)
+console.log('- horas por alumno: lo que cursa un alumno; un componente en subgrupos cuenta una vez.')
+console.log('- horas-salón: lo que ocupa el grupo en salones; un componente en subgrupos cuenta dos veces.')
+console.log('- diferencia: horas-salón de la instancia que no están en el horario publicado (subgrupos que no')
+console.log('  aparecen en las imágenes o componentes que la instancia divide por capacidad).')
 console.table([
   ...filas,
   {
     grupo: 'total',
     alumnos: total('alumnos'),
     materias: materias.length,
-    'labs en 2 subgrupos': total('labs en 2 subgrupos'),
+    'en 2 subgrupos': total('en 2 subgrupos'),
     'horas por alumno': total('horas por alumno'),
     'horas-salón': total('horas-salón'),
     'horas-salón publicadas': total('horas-salón publicadas'),
-    'faltan por publicar': total('faltan por publicar'),
+    'diferencia': total('diferencia'),
   },
 ])
-const virtuales = clases.filter((c) => salonPorId.get(c.salon)!.virtual)
-for (const c of virtuales) {
+for (const c of clases.filter((c) => salonPorId.get(c.salon)!.virtual)) {
   console.log(`Incluye ${c.duracion} h en salón virtual: ${c.grupo} ${c.materia} ${c.componente}, ${c.dia} de ${c.hora} a ${c.hora + c.duracion}.`)
 }
+
+// ---------------------------------------------------------------------------
+// Reporte: componentes divididos y revisión de capacidad
+// ---------------------------------------------------------------------------
+
+console.log('\nComponentes en 2 subgrupos por grupo:')
+for (const g of grupos) {
+  const divididos = asignaciones.filter((a) => a.grupo === g.id && a.subgrupos === 2)
+  const lista = divididos.map((a) => `${a.materia} ${a.componente} (${motivos.get(a)})`)
+  console.log(`- ${g.id} (${g.alumnos} alumnos, ${alumnosPorBloque(g.alumnos, 2)} por subgrupo): ${lista.length ? lista.join(', ') : 'ninguno'}`)
+}
+
+interface Demanda {
+  asignacion: Asignacion
+  alumnos: number
+  /** Horas-salón: horas del componente por número de subgrupos. */
+  horas: number
+  candidatos: Salon[]
+}
+const fisicos = salones.filter((s) => !s.virtual)
+const horasLibres = (s: Salon) => horasSemana - s.ocupado.length
+const demandas: Demanda[] = asignaciones.map((a) => {
+  const materia = materiaPorId.get(a.materia)!
+  const alumnos = alumnosPorBloque(grupoPorId.get(a.grupo)!.alumnos, a.subgrupos ?? 1)
+  return {
+    asignacion: a,
+    alumnos,
+    horas: horasMateria(a) * (a.subgrupos ?? 1),
+    candidatos: fisicos.filter((s) => salonCumple(s, materia, a.componente, alumnos)),
+  }
+})
+
+// La clase virtual fija no compite por salones físicos.
+const horasFijasVirtuales = new Map<string, number>()
+for (const c of instancia.horario) {
+  const k = `${c.grupo}|${c.materia}|${c.componente}`
+  horasFijasVirtuales.set(k, (horasFijasVirtuales.get(k) ?? 0) + c.duracion)
+}
+for (const d of demandas) {
+  const a = d.asignacion
+  d.horas -= horasFijasVirtuales.get(`${a.grupo}|${a.materia}|${a.componente}`) ?? 0
+}
+
+const esComputo = (d: Demanda) => d.asignacion.componente === 'HL' && materiaPorId.get(d.asignacion.materia)!.requiereComputo
+const umbrales = [...new Set(demandas.map((d) => d.alumnos))].sort((a, b) => a - b)
+const revision = (etiqueta: string, filtro: (d: Demanda) => boolean, salonSirve: (s: Salon) => boolean) =>
+  umbrales
+    .map((t) => {
+      const demanda = demandas.filter((d) => filtro(d) && d.alumnos >= t && d.horas > 0).reduce((s, d) => s + d.horas, 0)
+      const salonesUmbral = fisicos.filter((s) => salonSirve(s) && s.capacidad >= t)
+      const oferta = salonesUmbral.reduce((s, x) => s + horasLibres(x), 0)
+      return { bloques: etiqueta, 'alumnos o más': t, 'horas-salón pedidas': demanda, salones: salonesUmbral.length, 'horas-salón disponibles': oferta, alcanza: demanda <= oferta ? 'sí' : 'NO' }
+    })
+    .filter((f) => f['horas-salón pedidas'] > 0)
+
+const sinSalon = demandas.filter((d) => d.candidatos.length === 0)
+console.log('\nRevisión de capacidad (condición necesaria, no suficiente):')
+console.log(`- Bloques sin ningún salón que cumpla: ${sinSalon.length ? sinSalon.map((d) => `${d.asignacion.grupo} ${d.asignacion.materia} ${d.asignacion.componente}`).join(', ') : 'ninguno'}.`)
+console.log('- Por umbral de alumnos, horas-salón que piden los bloques de ese tamaño o más contra las que ofrecen los salones que caben:')
+const tabla = [
+  ...revision('HL con cómputo', esComputo, (s) => s.computadoras),
+  ...revision('todos', () => true, (s) => s.proyector),
+]
+console.table(tabla)
+
+const unicos = new Map<string, Demanda[]>()
+for (const d of demandas.filter((d) => d.candidatos.length === 1 && d.horas > 0)) {
+  const id = d.candidatos[0].id
+  unicos.set(id, [...(unicos.get(id) ?? []), d])
+}
+for (const [id, lista] of unicos) {
+  const horas = lista.reduce((s, d) => s + d.horas, 0)
+  const salon = salonPorId.get(id)!
+  console.log(`- Solo caben en ${id} (${salon.capacidad}): ${lista.map((d) => `${d.asignacion.grupo} ${d.asignacion.materia} ${d.asignacion.componente}`).join(', ')}. Suman ${horas} de sus ${horasLibres(salon)} h.`)
+}
+const porConfirmar = fisicos.filter((s) => s.capacidadPorConfirmar)
+if (porConfirmar.length) console.log(`- Capacidad por confirmar: ${porConfirmar.map((s) => `${s.id} (${s.capacidad})`).join(', ')}.`)
+if (tabla.some((f) => f.alcanza === 'NO')) process.exitCode = 1

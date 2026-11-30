@@ -16,7 +16,7 @@ const ejemplo = {
   configuracion: {
     dias: ['lun', 'mar', 'mie', 'jue', 'vie'], horaInicio: 7, horaFin: 14,
     periodo: '2026-2', carrera: 'ISyTE', formatoExportacion: 'xlsx',
-    pesos: { bloqueLargo: 50, hueco: 10, prefiereNo: 5, restriccionPreferente: 5, laboratorioAntesDeClase: 3, cambioEdificio: 0 },
+    pesos: { bloqueLargo: 50, hueco: 10, prefiereNo: 5, restriccionPreferente: 5, laboratorioAntesDeClase: 3, cambioEdificio: 0, fueraDeTurno: 10, mismaMateriaMismoDia: 5, cambioSalon: 2 },
     algoritmo: { tipo: 'memetico', poblacion: 80, generaciones: 300, cruza: 0.8, mutacion: 0.15, busquedaLocal: 0.25, paroSinMejora: 50, semilla: null, respetarFijas: true },
   },
   materias: [
