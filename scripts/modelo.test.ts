@@ -3,7 +3,7 @@
 // Uso: npm test
 
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test } from 'vitest'
 import {
   PESOS_POR_DEFECTO,
   particion,
@@ -19,18 +19,17 @@ test('particiones permitidas, la preferida primero', () => {
   assert.deepEqual(particiones(2), [[2], [1, 1]])
   assert.deepEqual(particiones(3), [[2, 1], [1, 1, 1]])
   assert.deepEqual(particiones(4), [[2, 2], [2, 1, 1]])
-  assert.deepEqual(particiones(5), [[2, 3], [2, 2, 1]])
+  assert.deepEqual(particiones(5), [[2, 2, 1], [2, 3]])
   assert.deepEqual(particiones(6), [[2, 2, 2]])
   assert.deepEqual(particiones(7), [[2, 2, 2, 1]])
   assert.deepEqual(particiones(0), [[]])
 })
 
-test('toda partición suma las horas y la preferida es la de menos bloques', () => {
+test('toda partición suma las horas y la preferida es la primera', () => {
   for (let horas = 1; horas <= 9; horas++) {
     const opciones = particiones(horas)
     for (const p of opciones) assert.equal(p.reduce((a, b) => a + b, 0), horas)
     assert.deepEqual(particion(horas), opciones[0])
-    assert.ok(opciones.every((p) => p.length >= opciones[0].length))
   }
 })
 

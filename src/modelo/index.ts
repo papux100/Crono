@@ -37,14 +37,19 @@ export type IdClase = string
  *
  * Definiciones para la aptitud:
  * - "Alumnos en común": dos bloques del mismo grupo comparten alumnos salvo que sean de subgrupos
- *   distintos (subgrupo 1 contra subgrupo 2). `mismaMateriaMismoDia` y `cambioSalon` se miden por
- *   alumno: solo cuentan bloques con alumnos en común.
+ *   distintos (subgrupo 1 contra subgrupo 2). `bloqueLargo`, `mismaMateriaMismoDia`,
+ *   `laboratorioAntesDeClase` y `cambioSalon` se miden por alumno: solo cuentan bloques con alumnos
+ *   en común.
  * - Los bloques en salón virtual no participan en `hueco`, `fueraDeTurno`, `cambioSalon` ni
  *   `horarioParejo`: se excluyen de la unión de bloques y de los pares seguidos. Sí cuentan en los
  *   choques de grupo y de profesor y en `mismaMateriaMismoDia`.
  */
 export interface Pesos {
-  /** Bloque de más de 2 horas seguidas de una materia. */
+  /**
+   * Por cada hora que pase de 2 en una racha de horas seguidas de la misma materia (3 h = 1, 4 h = 2),
+   * por grupo y día, medido por alumno como `mismaMateriaMismoDia`. Dos bloques seguidos de la misma
+   * materia forman una racha.
+   */
   bloqueLargo: number
   /**
    * Por cada hora vacía en el día de un grupo: sobre la unión de todos sus bloques (incluidos los dos
@@ -55,7 +60,10 @@ export interface Pesos {
   prefiereNo: number
   /** Clase en una restricción preferente (p. ej. hora ISyTE). */
   restriccionPreferente: number
-  /** Laboratorio antes que la clase en la semana. */
+  /**
+   * Por grupo y materia con HC y HL: el primer HL de la semana va antes que el primer HC. Por
+   * subgrupo: si A y B tienen su laboratorio antes de la clase, cuenta 2.
+   */
   laboratorioAntesDeClase: number
   /** Cambio de edificio entre clases seguidas (peso por definir; 0 lo desactiva). */
   cambioEdificio: number
@@ -386,7 +394,7 @@ const TABLA_PARTICIONES: Record<number, readonly (readonly number[])[]> = {
   2: [[2], [1, 1]],
   3: [[2, 1], [1, 1, 1]],
   4: [[2, 2], [2, 1, 1]],
-  5: [[2, 3], [2, 2, 1]],
+  5: [[2, 2, 1], [2, 3]],
 }
 
 /**
@@ -400,7 +408,7 @@ export function particiones(horas: number): number[][] {
   return [[...Array<number>(Math.floor(horas / 2)).fill(2), ...(horas % 2 ? [1] : [])]]
 }
 
-/** Partición preferida: 1, 2, 2+1, 2+2 y 2+3 (la primera de `particiones`). */
+/** Partición preferida: 1, 2, 2+1, 2+2 y 2+2+1 (la primera de `particiones`). */
 export function particion(horas: number): number[] {
   return particiones(horas)[0]
 }

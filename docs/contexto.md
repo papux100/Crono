@@ -43,7 +43,7 @@ Duras (si se violan, el horario no es válido):
   - Actividades ISyTE: jueves de 10 a 11 para los matutinos y de 16 a 17 para los vespertinos. La vespertina coincide con la hora universitaria de 16 a 17.
 - Todas las horas HC, HL y HT de cada materia se cubren en la semana: las duraciones de los bloques del componente suman sus horas, con cualquier número de bloques. Si el componente está en subgrupos, se programan los dos subgrupos.
 - Un profesor, un grupo o un salón no tienen dos sesiones a la misma hora (con las excepciones de subgrupos y salón virtual de la sección 4).
-- El profesor solo da clase en su disponibilidad.
+- El profesor solo da clase en su disponibilidad y no pasa de su `maxHorasDia` (horas distintas del día; A y B a la vez cuentan una vez).
 - Capacidad del salón mayor o igual a los alumnos del bloque: el grupo completo, o la mitad redondeada hacia arriba si es un subgrupo.
 - El salón tiene el equipo requerido: computadoras solo para el componente HL de las materias con `requiereComputo`; proyector para todos los componentes de las materias con `requiereProyector`. HC y HT pueden ir en salas de cómputo si caben (se penaliza como blanda).
 - No usar horas ocupadas por otros programas en salones compartidos.
@@ -57,7 +57,7 @@ Partición de las horas de un componente en bloques (`particiones` en el modelo)
 | 2 | 2 | 1 + 1 |
 | 3 | 2 + 1 | 1 + 1 + 1 |
 | 4 | 2 + 2 | 2 + 1 + 1 |
-| 5 | 2 + 3 | 2 + 2 + 1 |
+| 5 | 2 + 2 + 1 | 2 + 3 |
 
 Con más de 5 horas solo hay una opción: bloques de 2 y uno de 1 si sobra. Hoy ningún componente pasa de 4 h.
 
@@ -65,7 +65,7 @@ Con más de 5 horas solo hay una opción: bloques de 2 y uno de 1 si sobra. Hoy 
 - La primera versión del algoritmo usa la partición preferida. Los movimientos de partir y unir bloques se agregan después a la mutación y a la búsqueda local.
 
 Blandas (se penalizan; pesos por defecto, ajustables en la interfaz):
-- Bloque de más de 2 horas seguidas de una materia: 50.
+- Bloque largo: 50 por cada hora que pase de 2 en una racha de horas seguidas de la misma materia (3 h = 50, 4 h = 100). Dos bloques seguidos de la misma materia forman una racha.
 - Hueco: 10 por cada hora vacía. Se mide por grupo y día, sobre la unión de todos sus bloques (incluidos los dos subgrupos): horas sin clase entre la primera y la última.
 - Fuera de turno: 10 por cada hora de la unión de los bloques del grupo fuera de la franja de su turno (`FRANJAS_TURNO`: matutino de 7 a 14, vespertino de 14 a 21).
 - Misma materia el mismo día: 5 por cada hora que pase de 2 horas de una materia en el día, por grupo, sumando todos sus componentes. Ejemplos: C de 1 h + T de 1 h no se penaliza; C de 2 h + L de 2 h cobra 2 horas (10).
@@ -79,8 +79,8 @@ Blandas (se penalizan; pesos por defecto, ajustables en la interfaz):
 - Horario parejo: 3 por cada hora de diferencia entre la entrada más temprana y la más tardía del grupo en la semana, y lo mismo para la salida. La entrada y la salida de cada día salen de la unión de sus bloques (incluidos los subgrupos); los días sin clase no cuentan. Ejemplo: entradas a las 7, 8 y 10, y salidas a las 12, 13 y 13 cuestan 3 × (3 + 1) = 12.
 
 Cómo se miden por alumno y los bloques virtuales:
-- Misma materia el mismo día y cambio de salón se miden por alumno: solo cuentan los bloques con alumnos en común. Los dos subgrupos de un componente no comparten alumnos.
-  - Misma materia: si la materia tiene bloques en subgrupos ese día, se cuenta aparte para el subgrupo A (bloques del grupo completo + bloques A) y para el B, y se suman. Ejemplo: C de 2 h + L A de 1 h + L B de 1 h cobra 1 hora por A y 1 por B (10).
+- Bloque largo, misma materia el mismo día, laboratorio antes que la clase y cambio de salón se miden por alumno: solo cuentan los bloques con alumnos en común. Los dos subgrupos de un componente no comparten alumnos.
+  - Bloque largo, misma materia y laboratorio antes que la clase: si la materia tiene bloques en subgrupos (ese día, o en la semana para laboratorio antes que la clase), se cuenta aparte para el subgrupo A (bloques del grupo completo + bloques A) y para el B, y se suman. Ejemplos: C de 2 h + L A de 1 h + L B de 1 h cobra 1 hora por A y 1 por B (10); si los laboratorios A y B van los dos antes de la clase, cuesta 6. Un laboratorio A seguido del B no forma racha.
   - Cambio de salón: una clase del grupo seguida de los dos subgrupos en otras salas cuenta dos cambios.
 - Los bloques en salón virtual no participan en huecos, fuera de turno, cambio de salón ni horario parejo. La clase virtual del 931 no cuesta nada por esas reglas. Sí cuentan en misma materia el mismo día.
 
@@ -160,6 +160,20 @@ Diseño propuesto (pendiente de confirmar con el equipo):
 - Elitismo; paro por generaciones o sin mejora en N generaciones.
 - Parámetros iniciales: población 50 a 100, 200 a 500 generaciones, cruza 0.8, mutación 0.1 a 0.2.
 
+Función de aptitud (implementada en `src/algoritmo/`, noviembre de 2026):
+- Archivos:
+  - `indice.ts`: `prepararIndice(proyecto)` traduce los ids a números y precalcula máscaras de bits por día (bit h = casilla de h a h + 1) para turnos, horario permitido, `ocupado` y `prefiereNo` de profesores, `ocupado` de salones y restricciones.
+  - `aptitud.ts`: `evaluar(indice, horario, { detalle?, excluir? })`, `evaluarProyecto(proyecto, opciones)` y `compararAptitud(a, b)`.
+  - `reglas.ts`: catálogo de reglas (claves, duras o blandas, nombres en español). Las claves de las blandas son las de `Pesos`.
+- Resultado: `duras` (total de violaciones duras), `blandas` (penalización ponderada), `desglose` por regla (`cantidad` y `penalizacion`), `excluidas` y, con `detalle: true`, `violaciones` con grupo, materia, componente, subgrupo, profesor, salón, día, hora, clases involucradas y un mensaje legible.
+- Unidades: cada regla dura se cuenta en horas en violación. Las blandas, en la unidad de su regla × peso.
+- Reglas duras: `fueraDeHorario`, `restriccionObligatoria`, `horasSinCubrir` (horas que faltan o sobran por asignación y subgrupo), `claseSinAsignacion` (sin asignación, subgrupo incongruente, profesor distinto al asignado o referencia desconocida), `choqueGrupo`, `choqueProfesor`, `choqueSalon`, `salonOcupado`, `disponibilidadProfesor`, `maxHorasDia`, `capacidad`, `computadoras` y `proyector`.
+- Comparación jerárquica: primero `duras` y, si empatan, `blandas`.
+- `excluir` deja reglas fuera de los totales; siguen en el desglose.
+- Rendimiento: tablas de ocupación por grupo (completo, A y B), profesor y salón (6 días × 24 horas) que se reutilizan entre llamadas, y un caché de ids por posición del horario. La ruta rápida no crea objetos por clase; el texto de las violaciones solo se arma con `detalle: true`, en el mismo recorrido. Con `horario-real.json` (127 clases) tarda unos 40 a 50 µs por evaluación sin detalle en Node.
+- Pruebas (`npm test`, con Vitest): `src/algoritmo/aptitud.test.ts` tiene casos hechos a mano sobre `prueba-util.ts` para cada regla dura y blanda, subgrupos, clase virtual, partición flexible, profesor `null`, comparación jerárquica y la equivalencia con y sin detalle. `scripts/aptitud-datos.test.ts` evalúa los archivos de datos.
+- `npm run evaluar -- <proyecto.json> [--excluir regla1,regla2] [--todas]` (`scripts/evaluar.ts`) imprime el desglose, los totales, el tiempo por evaluación y las violaciones (hasta 10 por regla; `--todas` para verlas todas). Las reglas de `--excluir` no suman a los totales y se muestran aparte como excluidas.
+
 ## 6. Interfaz (9 pantallas)
 
 Diseño general: menú izquierdo (Datos: Mapa curricular, Grupos y asignaciones, Restricciones, Profesores, Salones, Configuración; Resultados: Horarios, Vista general), contenido al centro, panel derecho con pestañas Detalles y Algoritmo. Barra superior: Abrir, Guardar, Importar JSON, Exportar, Ejecutar.
@@ -178,7 +192,7 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
 
 ## 7. Experimentos para el artículo
 
-- Horario real (reconstruido de los horarios de muestra) contra horario generado, con la misma función de aptitud.
+- Horario real (reconstruido de los horarios de muestra) contra horario generado, con la misma función de aptitud. El horario real se compara sin `horasSinCubrir` (`npm run evaluar -- datos/horario-real.json --excluir horasSinCubrir`): esas 20 horas vienen de subgrupos que no se publicaron, no de errores del horario.
 - AG puro contra memético: generaciones hasta cero choques y penalización final, varias corridas.
 - Sensibilidad a población y mutación.
 - Opcional: salones fijos contra salones libres; reprogramación ante la baja de un profesor.
@@ -258,8 +272,9 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
     - Hay bloques publicados en salones donde el grupo no cabe según la lista oficial, por ejemplo 941 (36 alumnos) en E40-DIBC (20).
 - `datos/ejemplo-mini.json`: proyecto mínimo y válido para explicar el formato en una diapositiva, no para pruebas.
   - Contiene: 1 grupo (931), 2 materias (una solo HC y otra HC + HL), 2 profesores, un aula y una sala de cómputo, la hora universitaria y 3 clases resueltas, una de ellas fija.
-  - `scripts/ejemplo-mini.test.ts` (`npm test`, con `node --test`) lo compara contra un literal con `satisfies Proyecto`. Un JSON importado pierde los tipos literales, así que no se puede comprobar directamente con `satisfies`.
+  - `scripts/ejemplo-mini.test.ts` (`npm test`, con Vitest) lo compara contra un literal con `satisfies Proyecto`. Un JSON importado pierde los tipos literales, así que no se puede comprobar directamente con `satisfies`.
   - La prueba también verifica que el horario cubra las horas de cada asignación.
+- Pruebas: `npm test` corre Vitest con `scripts/pruebas.ts`. Ese script lo arranca desde la carpeta del proyecto con la unidad en mayúscula, porque en Windows, si la terminal abre `c:\...`, Vitest carga dos copias de sí mismo y no encuentra las pruebas. Configuración en `vitest.config.ts`, sin los plugins de React y Tailwind.
 - `scripts/modelo.test.ts` (también con `npm test`) prueba las funciones puras del modelo: `particiones` y `particion`, `salonCumple` (HC y HT caben en sala de cómputo; solo HL la exige), `subgruposNecesarios` y los pesos por defecto de las reglas nuevas.
 
 ## 9. Pendientes
