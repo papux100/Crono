@@ -11,12 +11,16 @@
 //   --tiempo S        segundos por corrida (por defecto 60)
 //   --semillas N      semillas 1..N por tipo (por defecto 10)
 //   --salida carpeta  (por defecto resultados/experimentos)
+//   --analizar carpeta  no corre nada: lee carpeta/corridas.csv e imprime el resumen y la prueba de Welch
 //
 // Archivos que escribe en la carpeta de salida:
 //   corridas.csv      una fila por corrida: duras, blandas, desglose por regla, evaluaciones y tiempo
 //   convergencia.csv  la mejor aptitud contra las evaluaciones (una fila cada vez que mejora el mejor)
 //   comparacion.csv   el mejor horario contra el real, sin reglas de profesor ni horasSinCubrir
 //   mejor-horario.json  el proyecto con el mejor horario encontrado
+//
+// Al final imprime una prueba t de Welch (varianzas distintas) sobre las blandas finales, memético
+// contra genético, con su valor p a dos colas.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -25,6 +29,7 @@ import { validarFactibilidad } from '../src/algoritmo/factibilidad.ts'
 import { ejecutar, type ResultadoCorrida } from '../src/algoritmo/memetico.ts'
 import { NOMBRES_REGLAS, REGLAS, esDura, type Regla } from '../src/algoritmo/reglas.ts'
 import type { Proyecto, TipoAlgoritmo } from '../src/modelo/index.ts'
+import { welch } from './estadistica.ts'
 import { tabla } from './reporte.ts'
 
 const TIPOS: TipoAlgoritmo[] = ['memetico', 'genetico']
@@ -33,7 +38,7 @@ const EXCLUIR_COMPARACION: Regla[] = ['choqueProfesor', 'disponibilidadProfesor'
 
 function uso(mensaje: string): never {
   console.error(mensaje)
-  console.error('Uso: npm run experimentos -- [--archivo ruta] [--real ruta] [--tiempo S] [--semillas N] [--salida carpeta]')
+  console.error('Uso: npm run experimentos -- [--archivo ruta] [--real ruta] [--tiempo S] [--semillas N] [--salida carpeta] [--analizar carpeta]')
   process.exit(1)
 }
 
@@ -43,6 +48,7 @@ let real = 'datos/horario-real.json'
 let segundos = 60
 let semillas = 10
 let salida = 'resultados/experimentos'
+let analizar: string | null = null
 for (let i = 0; i < args.length; i++) {
   const valor = args[i + 1]
   switch (args[i]) {
@@ -63,10 +69,54 @@ for (let i = 0; i < args.length; i++) {
     case '--salida':
       salida = valor ?? uso('Falta la carpeta.')
       break
+    case '--analizar':
+      analizar = valor ?? uso('Falta la carpeta.')
+      break
     default:
       uso(`Opción desconocida: ${args[i]}`)
   }
   i++
+}
+
+/** Prueba t de Welch sobre las blandas finales, memético contra genético. */
+function imprimirWelch(blandasPorTipo: Map<string, number[]>, durasPorTipo: Map<string, number[]>) {
+  const m = blandasPorTipo.get('memetico') ?? []
+  const g = blandasPorTipo.get('genetico') ?? []
+  if (m.length < 2 || g.length < 2) {
+    console.log('\nPrueba t de Welch: hacen falta al menos 2 corridas de cada tipo.')
+    return
+  }
+  const r = welch(m, g)
+  const p = r.p < 1e-4 ? r.p.toExponential(2) : r.p.toFixed(4)
+  console.log('\nPrueba t de Welch sobre las blandas finales (memético contra genético, dos colas):')
+  console.log(
+    `  medias ${r.mediaA.toFixed(1)} contra ${r.mediaB.toFixed(1)}; t = ${r.t.toFixed(3)}, gl = ${r.gl.toFixed(2)}, p = ${p}` +
+      (r.p < 0.05 ? ' (diferencia significativa con α = 0.05)' : ' (sin diferencia significativa con α = 0.05)'),
+  )
+  const conDuras = (durasPorTipo.get('genetico') ?? []).filter((d) => d > 0).length
+  if (conDuras > 0) {
+    console.log(`  Ojo: ${conDuras} corridas del genético terminaron con duras; sus blandas son de horarios con choques.`)
+  }
+}
+
+// Modo --analizar: resumen y prueba de Welch a partir de un corridas.csv ya guardado.
+if (analizar) {
+  const [encabezado, ...filas] = readFileSync(path.resolve(analizar, 'corridas.csv'), 'utf8').trim().split(/\r?\n/).map((l) => l.split(','))
+  const col = (nombre: string) => encabezado.indexOf(nombre)
+  const blandasPorTipo = new Map<string, number[]>()
+  const durasPorTipo = new Map<string, number[]>()
+  for (const f of filas) {
+    const tipo = f[col('tipo')]
+    blandasPorTipo.set(tipo, [...(blandasPorTipo.get(tipo) ?? []), Number(f[col('blandas')])])
+    durasPorTipo.set(tipo, [...(durasPorTipo.get(tipo) ?? []), Number(f[col('duras')])])
+  }
+  console.log(`Corridas en ${path.join(analizar, 'corridas.csv')}: ${filas.length}`)
+  for (const [tipo, b] of blandasPorTipo) {
+    const d = durasPorTipo.get(tipo)!
+    console.log(`  ${tipo}: ${b.length} corridas, duras ${d.join(' ')}; blandas ${b.join(' ')}`)
+  }
+  imprimirWelch(blandasPorTipo, durasPorTipo)
+  process.exit(0)
 }
 
 const cargar = (ruta: string) => JSON.parse(readFileSync(path.resolve(ruta), 'utf8')) as Proyecto
@@ -209,6 +259,11 @@ tabla(
       ceros.length ? fmt(ceros.map((c) => c.cero!.ms / 1000)) : '-',
     ]
   }),
+)
+
+imprimirWelch(
+  new Map(TIPOS.map((t) => [t, corridas.filter((c) => c.tipo === t).map((c) => c.r.aptitud.blandas)])),
+  new Map(TIPOS.map((t) => [t, corridas.filter((c) => c.tipo === t).map((c) => c.r.aptitud.duras)])),
 )
 
 // ---------------------------------------------------------------------------

@@ -279,11 +279,13 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
 - Horario real (reconstruido de los horarios de muestra) contra horario generado, con la misma función de aptitud. El horario real se compara sin `horasSinCubrir` (`npm run evaluar -- datos/horario-real.json --excluir horasSinCubrir`): esas 20 horas vienen de subgrupos que no se publicaron, no de errores del horario. Resultado actual: 120 h duras (capacidad 92, computadoras 28) y 1137 de blandas (bloque largo 550, fuera de turno 270, HC o HT en sala de cómputo 88, cambio de salón 72, misma materia 55, laboratorio antes que la clase 45, horario parejo 45, fragmentación 12).
 - AG puro contra memético: `npm run experimentos` (`scripts/experimentos.ts`).
   - Los dos con el mismo límite de tiempo (60 s por corrida) y 10 semillas cada uno (1 a 10), sobre `datos/sintetico.json`. Generaciones y paro sin mejora quedan sin límite práctico: solo para el tiempo. Los demás parámetros son los de `configuracion.algoritmo`.
-  - Opciones: `--tiempo S`, `--semillas N`, `--archivo`, `--real`, `--salida` (por defecto `resultados/experimentos`, ignorada por git).
+  - Opciones: `--tiempo S`, `--semillas N`, `--archivo`, `--real`, `--salida` (por defecto `resultados/experimentos`, ignorada por git) y `--analizar carpeta`, que no corre nada: lee `carpeta/corridas.csv` y vuelve a imprimir las corridas y la prueba de Welch.
+  - Los CSV del último experimento se copian a mano a `docs/resultados/` (`corridas.csv`, `convergencia.csv` y `comparacion.csv`) para tenerlos versionados.
   - `corridas.csv`: una fila por corrida con duras, blandas, generaciones, evaluaciones, milisegundos, motivo de paro, generación, evaluaciones y milisegundos hasta llegar a 0 duras, la cantidad de cada regla y la penalización de cada blanda.
   - `convergencia.csv`: la mejor aptitud (duras y blandas) y el promedio de la población contra las evaluaciones y el tiempo; una fila en la primera generación, cada vez que mejora el mejor y en la última.
   - `comparacion.csv` y `mejor-horario.json`: el mejor horario de todas las corridas contra `datos/horario-real.json`, cada uno evaluado con su propio proyecto y sin las reglas de profesor ni `horasSinCubrir` (el real no tiene profesores ni todos sus subgrupos).
-  - Imprime la validación previa, una línea por corrida, el resumen por tipo (media ± desviación estándar) y la comparación con el real.
+  - Imprime la validación previa, una línea por corrida, el resumen por tipo (media ± desviación estándar), una prueba t de Welch sobre las blandas finales (memético contra genético, dos colas) y la comparación con el real.
+  - Prueba de Welch (`scripts/estadistica.ts`, sin dependencias): t con varianzas distintas, grados de libertad de Welch–Satterthwaite y valor p con la beta incompleta regularizada. `scripts/estadistica.test.ts` la compara con valores de tablas de la t, la forma cerrada con 1 grado de libertad y el ejemplo clásico 1:5 contra 2, 4, …, 10 (t = −1.897, gl = 5.88, p = 0.108).
   - Resultados del 1 de diciembre de 2026 (sintético corregido, 10 semillas, 60 s por corrida; media ± desviación estándar):
 
     | Tipo | Duras (h) | Blandas | Corridas con 0 duras | Evaluaciones | Generaciones | Hasta 0 duras |
@@ -292,6 +294,8 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
     | Genético | 1.7 ± 0.7 | 643.8 ± 86.8 | 0 de 10 | 908 109 ± 38 853 | 11 641 ± 498 | nunca |
 
     Con casi las mismas evaluaciones, el memético llega a 0 duras en todas las corridas y con 31% menos penalización blanda; el AG puro se queda en 1 a 3 h de choque.
+    Prueba t de Welch sobre las blandas finales: t = −6.332, gl = 13.72, p = 2.0 × 10⁻⁵ (dos colas): la diferencia es significativa con α = 0.05. Ojo al citarla: las 10 corridas del genético terminaron con duras (1 a 3 h), así que sus blandas son de horarios con choques; la comparación principal es la de duras (10 de 10 contra 0 de 10).
+    Datos en `docs/resultados/`.
   - Mejor horario (memético, semilla 1) contra el real, sin reglas de profesor ni `horasSinCubrir`: duras 0 contra 120 h (capacidad 92 y computadoras 28 en el real); blandas 367 contra 1137. El generado no tiene bloques de más de 2 h (real: 550), tiene menos fuera de turno (170 contra 270), misma materia (5 contra 55) y HC o HT en sala de cómputo (13 contra 88), y ninguna fragmentación (0 contra 12). Queda un poco peor en cambio de salón (80 contra 72) y laboratorio antes que la clase (57 contra 45). Ojo: el real se evalúa con sus propias asignaciones (12 laboratorios en subgrupos, los demás enteros) y el generado con las del sintético.
 - Sensibilidad a población y mutación.
 - Opcional: salones fijos contra salones libres; reprogramación ante la baja de un profesor.
