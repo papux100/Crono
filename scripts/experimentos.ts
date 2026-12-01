@@ -1,14 +1,20 @@
-// Experimentos para el artículo: memético contra genético con el mismo límite de tiempo, varias
-// semillas, y el mejor horario contra el horario real.
+// Experimentos para el artículo: memético contra genético con el mismo presupuesto por corrida
+// (evaluaciones de la aptitud, o tiempo), varias semillas, y el mejor horario contra el horario real.
 //
 // Uso:
 //   npm run experimentos
-//   npm run experimentos -- --tiempo 5 --semillas 2        (prueba rápida)
+//   npm run experimentos -- --evaluaciones 20000 --semillas 2     (prueba rápida)
+//   npm run experimentos -- --tiempo 60
+//
+// El límite por defecto son 900 000 evaluaciones por corrida: no depende de qué tan cargado esté el
+// equipo, a diferencia del tiempo. Se revisa al terminar cada generación (en el memético, unas 18 000
+// evaluaciones), así que una corrida puede pasarse un poco; el CSV guarda las evaluaciones reales.
 //
 // Opciones:
 //   --archivo ruta    proyecto (por defecto datos/sintetico.json)
 //   --real ruta       horario real para comparar (por defecto datos/horario-real.json)
-//   --tiempo S        segundos por corrida (por defecto 60)
+//   --evaluaciones N  límite de evaluaciones por corrida (por defecto 900 000)
+//   --tiempo S        en lugar de evaluaciones, límite de segundos por corrida
 //   --semillas N      semillas 1..N por tipo (por defecto 10)
 //   --salida carpeta  (por defecto resultados/experimentos)
 //   --analizar carpeta  no corre nada: lee carpeta/corridas.csv e imprime el resumen y la prueba de Welch
@@ -38,14 +44,22 @@ const EXCLUIR_COMPARACION = EXCLUIR_HORARIO_PUBLICADO
 
 function uso(mensaje: string): never {
   console.error(mensaje)
-  console.error('Uso: npm run experimentos -- [--archivo ruta] [--real ruta] [--tiempo S] [--semillas N] [--salida carpeta] [--analizar carpeta]')
+  console.error('Uso: npm run experimentos -- [--archivo ruta] [--real ruta] [--evaluaciones N | --tiempo S] [--semillas N] [--salida carpeta] [--analizar carpeta]')
   process.exit(1)
 }
 
 const args = process.argv.slice(2)
 let archivo = 'datos/sintetico.json'
 let real = 'datos/horario-real.json'
-let segundos = 60
+/** Límite por corrida: evaluaciones (por defecto) o segundos. */
+type Limite = { tipo: 'evaluaciones'; n: number } | { tipo: 'tiempo'; segundos: number }
+let limite = { tipo: 'evaluaciones', n: 900_000 } as Limite
+let limiteElegido = false
+const elegirLimite = (nuevo: Limite) => {
+  if (limiteElegido) uso('Usa --evaluaciones o --tiempo, no los dos.')
+  limiteElegido = true
+  limite = nuevo
+}
 let semillas = 10
 let salida = 'resultados/experimentos'
 let analizar: string | null = null
@@ -58,10 +72,18 @@ for (let i = 0; i < args.length; i++) {
     case '--real':
       real = valor ?? uso('Falta la ruta.')
       break
-    case '--tiempo':
-      segundos = Number(valor)
+    case '--tiempo': {
+      const segundos = Number(valor)
       if (!(segundos > 0)) uso('--tiempo debe ser un número positivo.')
+      elegirLimite({ tipo: 'tiempo', segundos })
       break
+    }
+    case '--evaluaciones': {
+      const n = Number(valor)
+      if (!Number.isInteger(n) || n < 1) uso('--evaluaciones debe ser un entero positivo.')
+      elegirLimite({ tipo: 'evaluaciones', n })
+      break
+    }
     case '--semillas':
       semillas = Number(valor)
       if (!Number.isInteger(semillas) || semillas < 1) uso('--semillas debe ser un entero positivo.')
@@ -142,7 +164,13 @@ const errores = hallazgos.filter((h) => h.nivel === 'error')
 if (hallazgos.length === 0) console.log('Validación previa: sin errores ni avisos.')
 for (const h of hallazgos) console.log(`  [${h.nivel}] ${h.mensaje}`)
 if (errores.length) console.log(`Ojo: ${errores.length} errores de factibilidad; ningún algoritmo llegará a 0 duras.`)
-console.log(`\n${TIPOS.length} tipos × ${semillas} semillas × ${segundos} s ≈ ${Math.ceil((TIPOS.length * semillas * segundos) / 60)} min\n`)
+const textoLimite =
+  limite.tipo === 'tiempo' ? `${limite.segundos} s por corrida` : `${limite.n.toLocaleString('es-MX')} evaluaciones por corrida`
+console.log(
+  `\n${TIPOS.length} tipos × ${semillas} semillas, ${textoLimite}` +
+    (limite.tipo === 'tiempo' ? ` ≈ ${Math.ceil((TIPOS.length * semillas * limite.segundos) / 60)} min` : '') +
+    '\n',
+)
 
 // ---------------------------------------------------------------------------
 // Corridas
@@ -162,7 +190,7 @@ for (const tipo of TIPOS) {
     const r = ejecutar(proyecto, {
       // Solo para por tiempo: generaciones y paro sin mejora quedan sin límite práctico.
       parametros: { tipo, semilla, generaciones: Number.MAX_SAFE_INTEGER, paroSinMejora: Number.MAX_SAFE_INTEGER },
-      limiteMs: segundos * 1000,
+      ...(limite.tipo === 'tiempo' ? { limiteMs: limite.segundos * 1000 } : { limiteEvaluaciones: limite.n }),
     })
     const p0 = r.historial.find((p) => p.mejor.duras === 0)
     const cero = p0 ? { evaluaciones: p0.evaluaciones, ms: p0.ms, generacion: p0.generacion } : null
@@ -240,7 +268,7 @@ const desv = (xs: number[]) => {
 }
 const fmt = (xs: number[], d = 1) => `${media(xs).toFixed(d)} ± ${desv(xs).toFixed(d)}`
 
-console.log(`\nResumen (${semillas} semillas, ${segundos} s por corrida; media ± desviación estándar)`)
+console.log(`\nResumen (${semillas} semillas, ${textoLimite}; media ± desviación estándar)`)
 tabla(
   ['tipo', 'duras', 'blandas', 'mejor blandas', 'corridas con 0 duras', 'evaluaciones', 'generaciones', 'evaluaciones hasta 0 duras', 's hasta 0 duras'],
   TIPOS.map((tipo) => {

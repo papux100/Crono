@@ -44,7 +44,7 @@ export interface Progreso {
   ms: number
 }
 
-export type MotivoParo = 'generaciones' | 'sinMejora' | 'tiempo' | 'cancelado'
+export type MotivoParo = 'generaciones' | 'sinMejora' | 'tiempo' | 'evaluaciones' | 'cancelado'
 
 export interface ResultadoCorrida {
   /** Horario del mejor individuo, con las clases fijas. */
@@ -70,6 +70,11 @@ export interface OpcionesCorrida {
    * pasarse por lo que tarda una generación.
    */
   limiteMs?: number
+  /**
+   * Límite de evaluaciones completas. También se revisa al terminar cada generación: en el memético,
+   * una generación son unas 18 000 evaluaciones con población 80.
+   */
+  limiteEvaluaciones?: number
 }
 
 export interface Corrida {
@@ -175,6 +180,7 @@ export function crearCorrida(proyecto: Proyecto, opciones: OpcionesCorrida = {})
       if (cancelado) motivo = 'cancelado'
       else if (generacion >= parametros.generaciones) motivo = 'generaciones'
       else if (opciones.limiteMs !== undefined && p.ms >= opciones.limiteMs) motivo = 'tiempo'
+      else if (opciones.limiteEvaluaciones !== undefined && p.evaluaciones >= opciones.limiteEvaluaciones) motivo = 'evaluaciones'
       else if (sinMejora >= parametros.paroSinMejora) motivo = 'sinMejora'
       return p
     },

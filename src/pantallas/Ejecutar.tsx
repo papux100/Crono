@@ -22,6 +22,7 @@ const MOTIVO: Record<MotivoParo, string> = {
   generaciones: 'llegó al máximo de generaciones',
   sinMejora: 'pasó el límite de generaciones sin mejora',
   tiempo: 'llegó al límite de tiempo',
+  evaluaciones: 'llegó al límite de evaluaciones',
   cancelado: 'se canceló (se conserva el mejor encontrado)',
 }
 

@@ -185,4 +185,14 @@ describe('corrida', () => {
     expect(r.generaciones).toBeLessThan(1000)
     expect(r.historial[r.historial.length - 1].ms).toBeGreaterThanOrEqual(1000)
   })
+
+  test('límite de evaluaciones: para al terminar la generación que lo alcanza', () => {
+    const p = { ...RAPIDO, tipo: 'genetico' as const, generaciones: 10_000, paroSinMejora: 10_000, semilla: 4 }
+    const r = ejecutar(proyectoBase(), { parametros: p, limiteEvaluaciones: 100 })
+    expect(r.motivo).toBe('evaluaciones')
+    // Genético: población inicial + (población − élite) por generación.
+    const porGeneracion = p.poblacion - ELITE
+    expect(r.evaluaciones).toBeGreaterThanOrEqual(100)
+    expect(r.evaluaciones).toBeLessThan(100 + porGeneracion)
+  })
 })
