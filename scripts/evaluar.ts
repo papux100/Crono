@@ -12,8 +12,9 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { evaluar, evaluarProyecto } from '../src/algoritmo/aptitud.ts'
 import { prepararIndice } from '../src/algoritmo/indice.ts'
-import { NOMBRES_REGLAS, REGLAS, REGLAS_BLANDAS, REGLAS_DURAS, esDura, esRegla, type Regla } from '../src/algoritmo/reglas.ts'
+import { NOMBRES_REGLAS, REGLAS, esDura, esRegla, type Regla } from '../src/algoritmo/reglas.ts'
 import type { Proyecto } from '../src/modelo/index.ts'
+import { imprimirDesglose } from './reporte.ts'
 
 const LIMITE_POR_REGLA = 10
 const CALENTAMIENTO = 3000
@@ -59,45 +60,11 @@ const inicioRapida = performance.now()
 for (let i = 0; i < REPETICIONES; i++) evaluar(indice, proyecto.horario)
 const microsegundos = ((performance.now() - inicioRapida) * 1000) / REPETICIONES
 
-function tabla(encabezado: string[], filas: (string | number)[][]) {
-  const anchos = encabezado.map((e, c) => Math.max(e.length, ...filas.map((f) => String(f[c]).length)))
-  const linea = (f: (string | number)[]) =>
-    f.map((v, c) => (typeof v === 'number' ? String(v).padStart(anchos[c]) : String(v).padEnd(anchos[c]))).join('  ')
-  console.log(linea(encabezado))
-  console.log(anchos.map((a) => '-'.repeat(a)).join('  '))
-  for (const f of filas) console.log(linea(f))
-}
-
-const pesos = proyecto.configuracion.pesos
-const filaDura = (r: Regla) => [r, NOMBRES_REGLAS[r], resultado.desglose[r].cantidad]
-const filaBlanda = (r: Regla) => [
-  r,
-  NOMBRES_REGLAS[r],
-  resultado.desglose[r].cantidad,
-  (pesos as unknown as Record<string, number>)[r] ?? 0,
-  resultado.desglose[r].penalizacion,
-]
-
 console.log(`Archivo: ${archivo}`)
 console.log(`Clases: ${proyecto.horario.length}`)
 console.log(`Tiempo: ${ms.toFixed(1)} ms con detalle (primera llamada); ${microsegundos.toFixed(1)} µs sin detalle (promedio de ${REPETICIONES})`)
 console.log()
-console.log('Reglas duras (horas en violación)')
-tabla(['regla', 'nombre', 'horas'], REGLAS_DURAS.filter((r) => !excluidas.has(r)).map(filaDura))
-console.log()
-console.log('Reglas blandas')
-tabla(['regla', 'nombre', 'cantidad', 'peso', 'penalización'], REGLAS_BLANDAS.filter((r) => !excluidas.has(r)).map(filaBlanda))
-console.log()
-if (excluidas.size) {
-  console.log('Excluidas (no suman a los totales)')
-  tabla(
-    ['regla', 'nombre', 'tipo', 'cantidad', 'penalización'],
-    resultado.excluidas.map((r) => [r, NOMBRES_REGLAS[r], esDura(r) ? 'dura' : 'blanda', resultado.desglose[r].cantidad, resultado.desglose[r].penalizacion]),
-  )
-  console.log()
-}
-console.log(`Total duras: ${resultado.duras} h`)
-console.log(`Total blandas: ${resultado.blandas}`)
+imprimirDesglose(resultado, proyecto.configuracion.pesos)
 console.log()
 
 console.log(todas ? 'Violaciones' : `Violaciones (hasta ${LIMITE_POR_REGLA} por regla; --todas para verlas completas)`)

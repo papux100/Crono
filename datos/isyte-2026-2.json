@@ -7,7 +7,7 @@
     "carrera": "ISyTE",
     "pesos": { "bloqueLargo": 50, "hueco": 10, "prefiereNo": 5, "restriccionPreferente": 5, "laboratorioAntesDeClase": 3, "cambioEdificio": 0, "fueraDeTurno": 10, "mismaMateriaMismoDia": 5, "cambioSalon": 2, "salaComputoSinLaboratorio": 1, "fragmentacion": 3, "horarioParejo": 3 },
     "formatoExportacion": "xlsx",
-    "algoritmo": { "tipo": "memetico", "poblacion": 80, "generaciones": 300, "cruza": 0.8, "mutacion": 0.15, "busquedaLocal": 0.25, "paroSinMejora": 50, "semilla": null, "respetarFijas": true }
+    "algoritmo": { "tipo": "memetico", "poblacion": 80, "generaciones": 40, "cruza": 0.8, "mutacion": 0.5, "busquedaLocal": 1, "pasosBusquedaLocal": 200, "paroSinMejora": 15, "semilla": null, "respetarFijas": true }
   },
   "materias": [
     { "id": "lenguaje-c", "nombre": "Lenguaje C", "semestre": 3, "hc": 1, "hl": 2, "ht": 2, "requiereComputo": true, "requiereProyector": true },

@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import {
   DIAS,
+  ALGORITMO_POR_DEFECTO,
   PESOS_POR_DEFECTO,
   alumnosPorBloque,
   salonCumple,
@@ -298,7 +299,12 @@ const clases: Clase[] = bloques.map((b) => {
   }
 })
 
-const configuracion = { ...base.configuracion, pesos: { ...PESOS_POR_DEFECTO, ...base.configuracion.pesos } }
+// Los parámetros del algoritmo son siempre los valores por defecto del modelo.
+const configuracion = {
+  ...base.configuracion,
+  pesos: { ...PESOS_POR_DEFECTO, ...base.configuracion.pesos },
+  algoritmo: { ...ALGORITMO_POR_DEFECTO },
+}
 const instancia: Proyecto = {
   configuracion,
   materias,

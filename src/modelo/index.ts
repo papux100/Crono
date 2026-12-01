@@ -116,10 +116,12 @@ export interface ParametrosAlgoritmo {
   generaciones: number
   /** Probabilidad de cruza (0 a 1). */
   cruza: number
-  /** Probabilidad de mutación (0 a 1). */
+  /** Probabilidad de mutación por hijo (0 a 1): aplica un movimiento de N1, N2 o N3. */
   mutacion: number
   /** Fracción de hijos que pasan por búsqueda local (0 a 1). Se ignora si tipo es 'genetico'. */
   busquedaLocal: number
+  /** Máximo de movimientos evaluados por la búsqueda local LS1 en cada individuo. */
+  pasosBusquedaLocal: number
   /** Se detiene tras este número de generaciones sin mejorar la mejor aptitud. */
   paroSinMejora: number
   /** Semilla del generador aleatorio; null = aleatoria en cada corrida. */
@@ -328,11 +330,12 @@ export const PESOS_POR_DEFECTO: Pesos = {
 export const ALGORITMO_POR_DEFECTO: ParametrosAlgoritmo = {
   tipo: 'memetico',
   poblacion: 80,
-  generaciones: 300,
+  generaciones: 40,
   cruza: 0.8,
-  mutacion: 0.15,
-  busquedaLocal: 0.25,
-  paroSinMejora: 50,
+  mutacion: 0.5,
+  busquedaLocal: 1,
+  pasosBusquedaLocal: 200,
+  paroSinMejora: 15,
   semilla: null,
   respetarFijas: true,
 }

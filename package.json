@@ -11,7 +11,8 @@
     "importar:real": "node scripts/importar-horario-real.ts",
     "generar:sintetico": "node scripts/generar-sintetico.ts",
     "test": "node scripts/pruebas.ts",
-    "evaluar": "node scripts/evaluar.ts"
+    "evaluar": "node scripts/evaluar.ts",
+    "correr": "node scripts/correr.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

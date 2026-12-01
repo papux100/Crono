@@ -109,7 +109,8 @@ Pesos = { bloqueLargo, hueco, prefiereNo, restriccionPreferente, laboratorioAnte
           fueraDeTurno, mismaMateriaMismoDia, cambioSalon, salaComputoSinLaboratorio, fragmentacion,
           horarioParejo }
 ParametrosAlgoritmo = { tipo: "memetico" | "genetico", poblacion, generaciones, cruza, mutacion,
-                        busquedaLocal, paroSinMejora, semilla: number | null, respetarFijas: boolean }
+                        busquedaLocal, pasosBusquedaLocal, paroSinMejora, semilla: number | null,
+                        respetarFijas: boolean }
 ```
 
 Decisiones tomadas (noviembre de 2026):
@@ -119,7 +120,7 @@ Decisiones tomadas (noviembre de 2026):
 - Pesos, formato de exportación y parámetros del algoritmo viven dentro de `configuracion`, para que se guarden en el JSON del proyecto.
 - Valores por defecto (`PESOS_POR_DEFECTO`, `ALGORITMO_POR_DEFECTO` y `proyectoVacio()` en `src/modelo/index.ts`):
   - Pesos: bloqueLargo 50, hueco 10, prefiereNo 5, restriccionPreferente 5, laboratorioAntesDeClase 3, cambioEdificio 0 (por definir; 0 lo desactiva), fueraDeTurno 10, mismaMateriaMismoDia 5, cambioSalon 2, salaComputoSinLaboratorio 1, fragmentacion 3, horarioParejo 3.
-  - Algoritmo: memético, población 80, 300 generaciones, cruza 0.8, mutación 0.15, búsqueda local en 25% de los hijos, paro tras 50 generaciones sin mejora, semilla aleatoria (`null`), respetar fijas.
+  - Algoritmo: memético, población 80, 40 generaciones, cruza 0.8, mutación 0.5, búsqueda local en todos los hijos (1.0) con 200 pasos de LS1, paro tras 15 generaciones sin mejora, semilla aleatoria (`null`), respetar fijas. Las 40 generaciones salen de medir: con 300, una corrida del sintético tardaba unos 6 minutos (ver sección 5).
   - Configuración: lunes a viernes, 7 a 21, periodo 2026-2, ISyTE, exportación xlsx.
 - `tipo: "genetico"` es el AG puro (sin búsqueda local) para el experimento AG contra memético. La semilla fija permite repetir corridas en los experimentos.
 - **Cómputo:** `requiereComputo` aplica solo al componente HL. En las materias reales vale `hl > 0`: 31 de 45. HC y HT nunca piden computadoras, pero pueden ir en una sala de cómputo donde quepan; cada hora así se penaliza con `salaComputoSinLaboratorio`.
@@ -146,19 +147,93 @@ Decisiones tomadas (noviembre de 2026):
 ## 5. Algoritmo memético
 
 Base de inspiración (citar en el artículo qué se tomó de cada uno):
-- Jat y Yang (2008), algoritmo memético para el UCTP: artículo base. Leerlo y anotar qué representación, operadores y búsquedas locales se tomaron.
+- Jat y Yang (2008), algoritmo memético para el UCTP: artículo base. Lo que se tomó y lo que se adaptó está al final de la descripción del algoritmo (pendiente de revisar contra el PDF).
 - Lewis (2008); Burke y Petrovic (2002): restricciones duras y blandas, evaluación por penalización.
 - Müller, Rudová y Barták (2005): reprogramación con perturbación mínima (clases fijas, modo reparar).
 - De Werra (1985): colocar primero lo más restringido.
 
-Diseño propuesto (pendiente de confirmar con el equipo):
-- Representación: cada gen es un bloque (grupo, materia, componente, profesor ya asignados) con día, hora de inicio y salón por decidir. En la primera versión, los bloques de cada componente salen de la partición preferida (`particion`); después se agregan los movimientos de partir y unir.
-- Población inicial: colocar primero los bloques más restringidos (laboratorios, profesores con poca disponibilidad), con algo de azar.
-- Aptitud jerárquica: primero número de violaciones duras; en empate, penalización blanda ponderada.
-- Selección por torneo; cruza por grupo (el hijo hereda el horario completo de cada grupo de uno de los padres); mutación: mover un bloque o intercambiar dos.
-- Búsqueda local en 20 a 30% de los hijos: mover bloques con choque a lugares libres, aceptar solo si mejora (primera mejora, intentos limitados). Lamarckiana: el hijo mejorado reemplaza al original.
-- Elitismo; paro por generaciones o sin mejora en N generaciones.
-- Parámetros iniciales: población 50 a 100, 200 a 500 generaciones, cruza 0.8, mutación 0.1 a 0.2.
+Algoritmo (implementado en `src/algoritmo/`, diciembre de 2026):
+- Archivos:
+  - `azar.ts`: generador mulberry32 con semilla (`crearAzar`). Todo el azar del algoritmo pasa por él. Con `semilla: null` se sortea una semilla con `Math.random` y el resultado la reporta para poder repetir la corrida.
+  - `representacion.ts`: genes, individuos, conversión a `Clase[]` y tablas de ocupación para estimar choques.
+  - `construccion.ts`: población inicial heurística.
+  - `operadores.ts`: torneo, cruza por grupo y los vecindarios N1, N2 y N3, con deshacer.
+  - `busqueda-local.ts`: LS1 y LS2.
+  - `memetico.ts`: `crearCorrida(proyecto, opciones)` (una generación por `paso()`, con `cancelar()` y `resultado()`) y `ejecutar(proyecto, { alProgreso, cancelado })`, el ciclo síncrono para Node y las pruebas.
+- Representación: cada gen es un bloque de una asignación (grupo, materia, componente, subgrupo y profesor ya decididos) con duración fija. El individuo guarda el día, la hora de inicio y el salón de cada gen. Los bloques salen de la partición preferida (`particion`) de las horas que faltan después de las clases fijas. En el sintético son 148 genes móviles y 1 fijo.
+  - Las clases fijas también son genes, pero inmóviles: ningún operador las toca. Con `respetarFijas: false` se ignoran y sus horas se programan como las demás. Las clases no fijas que ya trae el proyecto también se ignoran (el modo reparar queda pendiente).
+  - **Decisión de diseño: dominio filtrado.** Cada gen solo puede tomar días activos, horas de inicio donde el bloque cabe en el horario y salones no virtuales que cumplen capacidad y equipo (`salonCumple`).
+    - Por construcción, el algoritmo nunca viola fuera de horario, capacidad, computadoras ni proyector, ni deja horas sin cubrir.
+    - La búsqueda se concentra en choques, disponibilidad y reglas blandas.
+    - Si ningún salón cumple, el dominio son todos los salones físicos y la aptitud marca la violación.
+- Aptitud: siempre la de `evaluar()`, jerárquica (duras y luego blandas).
+  - El individuo se escribe sobre un mismo arreglo de `Clase` que se reutiliza, así que el caché de ids por posición de la aptitud sirve en cada evaluación.
+  - Las estimaciones de `representacion.ts` (`costoDuro`, `costoBlando`) solo guían dónde colocar o qué mover. Nunca deciden si se acepta un cambio.
+- Población inicial (De Werra, 1985):
+  - Orden: primero los genes con menos lugares válidos, es decir, día y hora sin bloqueo del grupo ni del profesor, por el número de salones de su dominio. En empate van los más largos y luego los de grupos más grandes. El orden lleva 30% de ruido para que cada individuo sea distinto.
+  - Colocación: cada gen revisa todo su dominio con la ocupación de lo ya colocado, se queda con los lugares de menor costo duro estimado y elige al azar entre los 3 de menor costo blando estimado.
+  - Con `tipo: "memetico"`, cada individuo inicial pasa por la búsqueda local.
+- Generación: los 2 mejores pasan sin cambios (elitismo) y el resto se llena con hijos. Para cada hijo:
+  1. Torneo de 2 para cada padre.
+  2. Cruza por grupo con probabilidad `cruza`; si no hay cruza, el hijo es una copia del primer padre.
+  3. Mutación con probabilidad `mutacion`: un movimiento al azar de N1, N2 o N3.
+  4. Búsqueda local con probabilidad `busquedaLocal`.
+- Vecindarios: N1 mueve un bloque a otro día, hora o salón de su dominio. N2 intercambia día y hora de dos bloques; cada uno conserva su salón. N3 rota día y hora entre tres bloques. Un movimiento que saca un bloque del horario se rechaza.
+- LS1 (hasta `pasosBusquedaLocal` movimientos evaluados, 200 por defecto):
+  - Fase dura: recorre en orden aleatorio los bloques con choque estimado y prueba N1, luego N2 y luego N3. Acepta el primer movimiento que baje las duras y se repite mientras haya mejora.
+  - Fase blanda: recorre todos los bloques y acepta el primer movimiento que mejore sin subir las duras. Con 0 duras, eso significa bajar las blandas sin crear duras.
+  - Muestreo de N1: recorre todo el dominio del bloque (unas 650 posiciones, revisadas con la ocupación, sin evaluar) y prueba los 8 lugares de menor costo estimado que no empeoran sus choques ("mover a lugares libres").
+  - Muestreo de N2 y N3: prueban 4 compañeros cada uno, la mitad de las veces del mismo grupo, porque así se arreglan los choques de grupo.
+- LS2:
+  1. Toma al azar el 20% de las casillas de día y hora.
+  2. Elige la más penalizada: choques estimados × 1000 más las blandas estimadas de sus bloques.
+  3. Mueve cada bloque de esa casilla al mejor de 5 lugares al azar.
+  4. Conserva los cambios solo si en conjunto mejoran.
+- Paro: al llegar a `generaciones`, tras `paroSinMejora` generaciones sin mejorar al mejor (en duras o en blandas) o al cancelar.
+- Resultado: el horario del mejor con las fijas, su aptitud con detalle, el historial por generación (mejor y promedio de duras y blandas, evaluaciones y milisegundos), la semilla, las evaluaciones y el motivo de paro.
+- Worker: la corrida avanza por pasos para que el Worker ceda el turno entre generaciones y pueda atender el mensaje de cancelar. Una cancelación conserva el mejor encontrado.
+- Tiempo (sintético, población 80, en Node):
+  - Cada evaluación cuesta de 65 a 80 µs y cada hijo hace unos 230 movimientos evaluados, así que cada generación tarda cerca de 1.2 s.
+  - Con 300 generaciones, una corrida tardaba unos 6 minutos. Por eso el valor por defecto bajó a 40 generaciones, con paro tras 15 sin mejora: cerca de 1 minuto.
+  - La evaluación por diferencias queda como mejora pendiente, por si hace falta más velocidad.
+- `npm run correr -- <proyecto.json> [--semilla N] [--tipo memetico|genetico] [--generaciones N] [--poblacion N] [--paro N] [--pasos N] [--cada N] [--salida ruta]` (`scripts/correr.ts`):
+  - Muestra el progreso y el desglose final.
+  - Guarda el proyecto con el horario en `resultados/<nombre>-<tipo>-s<semilla>.json`. La carpeta está en `.gitignore`.
+  - Ese archivo se puede revisar con `npm run evaluar`.
+- Pruebas (`npm test`):
+  - `src/algoritmo/memetico.test.ts`: azar, genes y dominio, operadores, misma semilla con el mismo resultado, elitismo que nunca empeora al mejor (en memético y en genético), fijas inmóviles, AG sin búsqueda local, cancelar y paro sin mejora.
+  - `scripts/algoritmo-datos.test.ts`: el ejemplo mini, desde cero, llega a 0 duras.
+
+Qué se tomó de Jat y Yang (2008) y qué se adaptó.
+
+> **PENDIENTE DE REVISAR CONTRA EL PDF ANTES DE CITAR.** Esta lista se escribió a partir de la descripción del equipo, no del texto del artículo. No se pudo descargar el PDF: el repositorio de Brunel rechazó la conexión y CORE y Academia negaron el acceso.
+> - Copia abierta: https://bura.brunel.ac.uk/bitstream/2438/5842/2/Fulltext.pdf
+> - Referencia: S. N. Jat y S. Yang, "A Memetic Algorithm for the University Course Timetabling Problem", 20th IEEE ICTAI, 2008, pp. 427–433, doi:10.1109/ICTAI.2008.126.
+
+- Tomado:
+  - Algoritmo genético con dos búsquedas locales, LS1 y LS2.
+  - Selección por torneo de tamaño 2.
+  - Cruza con probabilidad 0.8.
+  - Mutación con probabilidad 0.5, que aplica un movimiento de un vecindario elegido al azar.
+  - Vecindarios N1 (mover un evento), N2 (intercambiar dos) y N3 (permutar tres entre tres casillas).
+  - LS1:
+    - Para los eventos con violaciones duras, prueba N1, N2 y N3 en ese orden y acepta el primer movimiento que las reduzca.
+    - Sin duras, hace lo mismo con las blandas sin crear duras.
+    - Tope de 200 pasos.
+  - LS2: elige al azar el 20% de las casillas de tiempo, toma la más penalizada, intenta mover sus eventos y aplica los cambios solo si en conjunto mejoran.
+  - Búsqueda local a cada individuo inicial y a todos los hijos (fracción 1.0).
+- Adaptado:
+  - Esquema generacional con elitismo (los 2 mejores pasan); el artículo usa estado estacionario.
+  - Genes de duración variable (bloques de 1 a 2 h de la partición preferida) en lugar de eventos de una casilla; subgrupos y clases fijas.
+  - Dominio de salones filtrado por capacidad y equipo.
+  - Cruza por grupo: el hijo copia el horario completo de cada grupo de uno de los padres.
+  - Vecindarios muestreados:
+    - N1 con los 8 mejores lugares según una estimación de choques.
+    - N2 y N3 con 4 compañeros cada uno (la mitad del mismo grupo).
+    - El tope de pasos cuenta movimientos evaluados.
+  - LS2 mueve cada bloque al mejor de 5 lugares al azar.
+  - Aptitud jerárquica (duras y luego blandas) con las reglas de ISyTE.
+  - Paro por generaciones o por generaciones sin mejora.
 
 Función de aptitud (implementada en `src/algoritmo/`, noviembre de 2026):
 - Archivos:
@@ -249,6 +324,7 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
   - Conserva las clases fijas de la instancia y les pone el profesor asignado a su componente.
   - Un componente cubierto por completo con clases fijas que empiezan a las 14 o después se da solo a un profesor vespertino, y sus horas cuentan en la franja vespertina. Así la clase virtual del 931 (lunes de 21 a 23) queda con P02, que es vespertino.
   - Con las materias reales: 275 horas requeridas contra 528 disponibles (52%). Matutino: 116 contra 240 (48%). Vespertino: 159 contra 328 (48%).
+  - **El 952 no tiene solución.** Cada alumno del 952 lleva 36 horas a la semana (20 de clase y taller y 16 de laboratorio), y sus 6 profesores (P02, P04, P09, P15, P17 y P18) son vespertinos: entre todos solo cubren 34 casillas (de 14 a 21, menos el jueves de 16 a 17). Así que hay al menos 2 h de choque de grupo, y es lo que encuentra el memético en las 3 semillas. Los demás grupos tienen holgura (por ejemplo, 961: 38 h contra 67 casillas). Los topes del generador son por profesor; falta revisar que, por grupo, las horas por alumno quepan en la disponibilidad conjunta de sus profesores.
 - `datos/horario-real.json`: la misma instancia que `isyte-2026-2.json`, pero con las 127 clases publicadas en `horario`, sin profesor. Sirve para evaluar el horario real con la misma función de aptitud; las reglas de profesor se saltan porque `profesor` es `null`.
   - Solo la clase en salón virtual es fija; las demás tienen `fija: false`.
   - Sus asignaciones siguen la estructura publicada: `subgrupos: 2` solo en los 12 laboratorios que el CSV marca con "Grupo 1" o "Grupo 2". Los 13 que la instancia divide solo por capacidad van enteros, como se dieron, para que la aptitud marque como violación de capacidad o equipo lo que de verdad pasó (por ejemplo, laboratorios de 952 con 38 alumnos en E45-201).
@@ -283,3 +359,6 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
   - **Crítico: capacidad de `E45-201`.** Se usa 40 (por confirmar). Si fueran las 21 sillas de la lista oficial, la instancia no tendría solución. Los HC y HT de 941, 952 y 972 (36 a 38 alumnos) suman 71 horas-salón, y solo E45-301 (70 h a la semana) podría recibirlos.
   - Horarios de los subgrupos de laboratorio que no aparecen en las imágenes, para completar `datos/horario-real.json`.
   - Última hora de clase (20:00 o 21:00).
+- Por decidir con el equipo:
+  - Corregir `datos/sintetico.json` para que el 952 tenga solución, por ejemplo dando alguna de sus materias a un profesor de tiempo completo o agregando al generador la revisión por grupo (ver sección 8).
+  - Revisar contra el PDF la lista de lo que se tomó de Jat y Yang (2008) (sección 5).

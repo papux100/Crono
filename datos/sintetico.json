@@ -29,11 +29,12 @@
     "algoritmo": {
       "tipo": "memetico",
       "poblacion": 80,
-      "generaciones": 300,
+      "generaciones": 40,
       "cruza": 0.8,
-      "mutacion": 0.15,
-      "busquedaLocal": 0.25,
-      "paroSinMejora": 50,
+      "mutacion": 0.5,
+      "busquedaLocal": 1,
+      "pasosBusquedaLocal": 200,
+      "paroSinMejora": 15,
       "semilla": null,
       "respetarFijas": true
     }
