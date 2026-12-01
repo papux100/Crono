@@ -11,7 +11,7 @@
 // funciones `detalle*`, que solo se llaman con `detalle: true`. El recorrido es el mismo con y sin
 // detalle, así que el desglose es idéntico.
 
-import type { Clase, Componente, Dia, Proyecto } from '../modelo/index.ts'
+import { nombreClase, nombreMateriaGrupo, type Clase, type Componente, type Dia, type Proyecto } from '../modelo/index.ts'
 import {
   CASILLAS,
   COMP_HC,
@@ -88,7 +88,6 @@ export function evaluarProyecto(proyecto: Proyecto, opciones: OpcionesEvaluacion
 
 const R = Object.fromEntries(REGLAS.map((r, i) => [r, i])) as Record<Regla, number>
 const INFINITO = 1 << 30
-const LETRA_SUBGRUPO = ['', 'A', 'B']
 
 interface Memoria {
   cap: number
@@ -111,6 +110,10 @@ interface Memoria {
   parTocados: Int32Array
   // Por entidad
   gOcc: Int16Array
+  /** Bloques por asignación, subgrupo (A o B) y hora: [(a * 2 + subgrupo - 1) * CASILLAS + …]. */
+  aOcc: Int16Array
+  /** Pares A y B del mismo componente a la misma hora, por grupo: [g * CASILLAS + …]. */
+  gPares: Int16Array
   sOcc: Int16Array
   pOcc: Int16Array
   pDia: Int32Array
@@ -189,6 +192,8 @@ function memoria(ix: Indice, n: number): Memoria {
       gmTocados: new Int32Array(0),
       parTocados: new Int32Array(0),
       gOcc: new Int16Array(ix.nGrupos * 3 * CASILLAS),
+      aOcc: new Int16Array(Math.max(1, ix.nAsignaciones) * 2 * CASILLAS),
+      gPares: new Int16Array(ix.nGrupos * CASILLAS),
       sOcc: new Int16Array(ix.nSalones * CASILLAS),
       pOcc: new Int16Array(ix.nProfesores * CASILLAS),
       pDia: new Int32Array(ix.nProfesores * N_DIAS),
@@ -284,6 +289,8 @@ export function evaluar(ix: Indice, horario: readonly Clase[], opciones: Opcione
 
 function limpiar(mem: Memoria) {
   mem.gOcc.fill(0)
+  mem.aOcc.fill(0)
+  mem.gPares.fill(0)
   mem.sOcc.fill(0)
   mem.pOcc.fill(0)
   mem.pDia.fill(0)
@@ -418,7 +425,7 @@ function pasadaClases(ctx: Ctx) {
     }
     if (comp !== COMP_HL && ix.salonComputadoras[s] === 1) {
       cuenta[R.salaComputoSinLaboratorio] += dur
-      if (det) deClase(ctx, 'salaComputoSinLaboratorio', dur, c, `${c.componente} en sala de cómputo`)
+      if (det) deClase(ctx, 'salaComputoSinLaboratorio', dur, c, `${c.componente === 'HC' ? 'clase' : 'taller'} en sala de cómputo`)
     }
 
     // Tablas de ocupación
@@ -427,6 +434,18 @@ function pasadaClases(ctx: Ctx) {
     const gOcc = mem.gOcc
     const baseG = ((g * 3 + sub) * N_DIAS + d) * HORAS_DIA
     for (let h = lo; h < hi; h++) gOcc[baseG + h]++
+    // Pares A-B del mismo componente: el bloque forma pareja si su subgrupo hermano tiene más
+    // bloques a esa hora que el suyo (pares = mínimo de los dos conteos).
+    if (sub > 0 && a >= 0) {
+      const aOcc = mem.aOcc
+      const propio = ((a * 2 + sub - 1) * N_DIAS + d) * HORAS_DIA
+      const hermano = ((a * 2 + 2 - sub) * N_DIAS + d) * HORAS_DIA
+      const basePar = (g * N_DIAS + d) * HORAS_DIA
+      for (let h = lo; h < hi; h++) {
+        if (aOcc[propio + h] < aOcc[hermano + h]) mem.gPares[basePar + h]++
+        aOcc[propio + h]++
+      }
+    }
     if (!esVirtual) {
       const sOcc = mem.sOcc
       const baseS = (s * N_DIAS + d) * HORAS_DIA
@@ -485,21 +504,25 @@ function ocupacionProfesor(ctx: Ctx) {
   }
 }
 
-/** 3. Choques de grupo: por hora, alumnos con más de una clase. A y B no chocan entre sí. */
+/**
+ * 3. Choques de grupo (regla conservadora, por confirmar con la coordinación): por hora, todos los
+ * bloques del grupo chocan entre sí, salvo la A y la B del mismo componente, que pueden ir juntas.
+ * Exceso = bloques − pares A-B del mismo componente − 1.
+ */
 function choquesGrupo(ctx: Ctx) {
   const { ix, mem, cuenta, det } = ctx
   const gOcc = mem.gOcc
+  const gPares = mem.gPares
   const exceso = mem.exceso
   for (let g = 0; g < ix.nGrupos; g++) {
     for (let d = 0; d < N_DIAS; d++) {
       const b0 = (g * 3 * N_DIAS + d) * HORAS_DIA
       const b1 = ((g * 3 + 1) * N_DIAS + d) * HORAS_DIA
       const b2 = ((g * 3 + 2) * N_DIAS + d) * HORAS_DIA
+      const bp = (g * N_DIAS + d) * HORAS_DIA
       let total = 0
       for (let h = 0; h < HORAS_DIA; h++) {
-        const a = gOcc[b1 + h]
-        const b = gOcc[b2 + h]
-        const e = gOcc[b0 + h] + (a > b ? a : b) - 1
+        const e = gOcc[b0 + h] + gOcc[b1 + h] + gOcc[b2 + h] - gPares[bp + h] - 1
         const x = e > 0 ? e : 0
         exceso[h] = x
         total += x
@@ -909,7 +932,7 @@ function detalleAsignacionSlot(ctx: Ctx, regla: Regla, cantidad: number, a: numb
     componente: asig.componente,
     ...(sub ? { subgrupo: sub as 1 | 2 } : {}),
     clases,
-    mensaje: `${asig.grupo}${sub ? ' ' + LETRA_SUBGRUPO[sub] : ''} · ${materia.nombre} ${asig.componente}: ${texto}`,
+    mensaje: `${nombreClase(asig.grupo, materia.nombre, asig.componente, sub)}: ${texto}`,
   })
 }
 
@@ -936,7 +959,6 @@ function detalleMateriaDia(ctx: Ctx, regla: Regla, cantidad: number, gmd: number
   const grupo = ix.proyecto.grupos[g].id
   const materia = ix.proyecto.materias[m]
   const lista = clasesQueCubren(ctx, d, horas, (i) => mem.g[i] === g && mem.m[i] === m && (mem.sub[i] === 0 || mem.sub[i] === perfil))
-  const quien = `${grupo}${perfil ? ' ' + LETRA_SUBGRUPO[perfil] : ''}`
   const racha = regla === 'bloqueLargo' ? { hora: primerBit(horas), duracion: bits(horas) } : {}
   registrar(ctx, regla, cantidad, {
     grupo,
@@ -945,7 +967,7 @@ function detalleMateriaDia(ctx: Ctx, regla: Regla, cantidad: number, gmd: number
     dia: DIA[d],
     ...racha,
     clases: ids(ctx, lista),
-    mensaje: `${quien} · ${materia.nombre} · ${DIA[d]}${regla === 'bloqueLargo' ? ' ' : ': '}${texto}`,
+    mensaje: `${nombreMateriaGrupo(grupo, materia.nombre, perfil)} · ${DIA[d]}${regla === 'bloqueLargo' ? ' ' : ': '}${texto}`,
   })
 }
 
@@ -959,7 +981,7 @@ function detalleLaboratorio(ctx: Ctx, par: number, perfil: number, lab: number, 
     materia: materia.id,
     ...(perfil ? { subgrupo: perfil as 1 | 2 } : {}),
     clases: [],
-    mensaje: `${grupo}${perfil ? ' ' + LETRA_SUBGRUPO[perfil] : ''} · ${materia.nombre}: el primer laboratorio (${momento(lab)}) va antes que la primera clase (${momento(clase)})`,
+    mensaje: `${nombreMateriaGrupo(grupo, materia.nombre, perfil)}: el primer laboratorio (${momento(lab)}) va antes que la primera clase (${momento(clase)})`,
   })
 }
 
@@ -982,17 +1004,15 @@ function nombreMateria(ix: Indice, id: string): string {
   return m === undefined ? id : ix.proyecto.materias[m].nombre
 }
 
-/** "931 A · Lenguaje C HL · lun 8–10 · E45-LR · P03" */
+/** "931 · Lenguaje C L · A · lun 8–10 · E45-LR · P03" */
 export function etiquetaClase(ix: Indice, c: Clase): string {
-  const sub = c.subgrupo ? ' ' + LETRA_SUBGRUPO[c.subgrupo] : ''
   const prof = c.profesor ? ` · ${c.profesor}` : ''
-  return `${c.grupo}${sub} · ${nombreMateria(ix, c.materia)} ${c.componente} · ${c.dia} ${c.hora}–${c.hora + c.duracion} · ${c.salon}${prof}`
+  return `${etiquetaCorta(ix, c)} · ${c.dia} ${c.hora}–${c.hora + c.duracion} · ${c.salon}${prof}`
 }
 
-/** "931 A Lenguaje C HL" */
+/** "931 · Lenguaje C L · A" (ver `nombreClase`). */
 function etiquetaCorta(ix: Indice, c: Clase): string {
-  const sub = c.subgrupo ? ' ' + LETRA_SUBGRUPO[c.subgrupo] : ''
-  return `${c.grupo}${sub} ${nombreMateria(ix, c.materia)} ${c.componente}`
+  return nombreClase(c.grupo, nombreMateria(ix, c.materia), c.componente, c.subgrupo)
 }
 
 /** "8–10, 13–14" a partir de una máscara de horas. */

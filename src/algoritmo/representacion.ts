@@ -351,7 +351,8 @@ export function moverGen(pr: Problema, oc: Ocupacion | null, ind: Individuo, i: 
 /**
  * Horas de choque estimadas si el gen i se pone en (d, h, s), con el gen fuera de la ocupación:
  * grupo, profesor y salón ocupados, bloqueos (restricciones obligatorias, `ocupado`) y exceso de
- * `maxHorasDia`.
+ * `maxHorasDia`. Choque de grupo con la regla conservadora de la aptitud: el bloque choca con todos
+ * los del grupo salvo con el subgrupo hermano del mismo componente.
  */
 export function costoDuro(pr: Problema, oc: Ocupacion, i: number, d: number, h: number, s: number): number {
   const gen = pr.genes[i]
@@ -371,9 +372,10 @@ export function costoDuro(pr: Problema, oc: Ocupacion, i: number, d: number, h: 
     const w = oc.grupo[baseG + casilla]
     const a = oc.grupo[baseG + CASILLAS + casilla]
     const b = oc.grupo[baseG + 2 * CASILLAS + casilla]
-    costo += gen.subgrupo === 0 ? w + a + b : gen.subgrupo === 1 ? w + a : w + b
+    const delHermano = hermano >= 0 ? oc.asig[hermano + casilla] : 0
+    costo += w + a + b - delHermano
     if (p >= 0) {
-      const otros = oc.prof[p * CASILLAS + casilla] - (hermano >= 0 ? oc.asig[hermano + casilla] : 0)
+      const otros = oc.prof[p * CASILLAS + casilla] - delHermano
       if (otros > 0) costo += otros
     }
     if (!virtual) costo += oc.salon[s * CASILLAS + casilla]

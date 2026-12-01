@@ -128,7 +128,10 @@ Decisiones tomadas (noviembre de 2026):
   - Cada subgrupo es un bloque aparte, con la mitad de los alumnos redondeada hacia arriba (`alumnosPorBloque`), y en `horario` se marca con `subgrupo: 1 | 2`.
   - Los dos subgrupos siempre se programan, a la misma hora en salones distintos o en momentos distintos de la semana.
   - Reglas de choque para la aptitud:
-    - Dos subgrupos distintos del mismo grupo a la misma hora no chocan entre sí, pero ninguna otra clase del grupo puede encimarse con ninguno de los dos.
+    - **Regla conservadora (suposición pendiente de confirmar con la coordinación):** solo la A y la B del mismo componente pueden ir a la misma hora. Cualquier otro par de bloques del grupo choca, incluidos dos subgrupos de materias o componentes distintos aunque uno sea A y el otro B: no se sabe si la A de una materia y la A (o la B) de otra son los mismos alumnos.
+      - Por hora, las horas de choque de grupo son los bloques del grupo menos los pares A-B del mismo componente, menos 1. Ejemplos: A y B de Programación juntas, 0; más la A de Bases de Datos, 1; las A y B de las dos materias, 1.
+      - Antes se aceptaba cualquier A con cualquier B. El horario publicado no cambia (120 h duras), porque no tiene subgrupos de componentes distintos a la misma hora.
+      - La aplican la aptitud (`choquesGrupo`, con la tabla de pares A-B por asignación) y la estimación de choques del algoritmo (`costoDuro`).
     - El profesor puede estar en los dos subgrupos a la vez sin que cuente como choque.
   - **Regla automática** (`subgruposNecesarios`): si el grupo completo no cabe en ningún salón permitido (no virtual) que cumpla los requisitos del componente (`salonCumple`), ese componente se divide en 2. Si ni la mitad cabe, la instancia no tiene solución por capacidad.
   - En la instancia, un componente va en subgrupos si el horario real lo marca con "Grupo 1" o "Grupo 2", o si lo exige la regla automática.
@@ -271,6 +274,8 @@ Diseño general: menú izquierdo (Datos: Mapa curricular, Grupos y asignaciones,
 7. Horarios: por grupo, profesor o salón. Edición manual: elegir materia en el panel, arrastrar en la cuadrícula para cubrir horas, Supr o Retroceso borra. Choques marcados en vivo; clases colocadas a mano quedan fijas.
 8. Vista general: por día, columnas = salones y filas = horas (nada se encima); opción de semana completa.
 9. Ejecutar: guardar y validar con `validarFactibilidad` (errores bloquean, avisos no), progreso con generación y mejor aptitud, cancelar, resultado con las penalizaciones principales.
+
+Nombre de una clase (`nombreClase` en `src/modelo/index.ts`), igual en Detalles, Evaluación, los mensajes de las violaciones y la exportación: grupo, materia, letra del componente (C, L o T) y, si es subgrupo, su letra: "931 · Matemáticas Discretas L · A". Sin componente (misma materia, bloque largo, laboratorio antes que la clase): "931 · Matemáticas Discretas · A" (`nombreMateriaGrupo`). En la cuadrícula, el subgrupo es una etiqueta pequeña A o B en la esquina del bloque.
 
 Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámbar prefiere no, gris rayado restricción, azul clase, borde rojo choque, ícono de alfiler para clase fija.
 
@@ -423,6 +428,7 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
 ## 9. Pendientes
 
 - Por confirmar con la coordinación:
+  - Si dos subgrupos de materias distintas (por ejemplo, la A de una y la B de otra) pueden ir a la misma hora. Hoy la aptitud supone que no (regla conservadora, sección 4).
   - **Crítico: capacidad de `E45-201`.** Se usa 40 (por confirmar). Si fueran las 21 sillas de la lista oficial, la instancia no tendría solución. Los HC y HT de 941, 952 y 972 (36 a 38 alumnos) suman 71 horas-salón, y solo E45-301 (70 h a la semana) podría recibirlos.
   - Horarios de los subgrupos de laboratorio que no aparecen en las imágenes, para completar `datos/horario-real.json`.
   - Última hora de clase (20:00 o 21:00).

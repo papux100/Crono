@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useEvaluacion } from '@/lib/evaluacion'
-import { NOMBRE_COMPONENTE, NOMBRE_DIA, letraSubgrupo, numero, rangoHoras } from '@/lib/formato'
+import { NOMBRE_COMPONENTE, NOMBRE_DIA, letraSubgrupo, nombreClase, numero, rangoHoras } from '@/lib/formato'
 import { alumnosPorBloque } from '@/modelo'
 import { useInterfaz, type PestanaPanel } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
@@ -62,7 +62,9 @@ function Detalles() {
   return (
     <div className="space-y-4 pt-2">
       <div>
-        <h3 className="font-semibold leading-tight">{materia?.nombre ?? clase.materia}</h3>
+        <h3 className="font-semibold leading-tight">
+          {nombreClase(clase.grupo, materia?.nombre ?? clase.materia, clase.componente, clase.subgrupo)}
+        </h3>
         <div className="mt-1 flex flex-wrap gap-1">
           <Badge variant="secondary">{NOMBRE_COMPONENTE[clase.componente]}</Badge>
           {clase.subgrupo && <Badge variant="outline">Subgrupo {letraSubgrupo(clase.subgrupo)}</Badge>}

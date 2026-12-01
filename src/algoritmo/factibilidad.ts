@@ -13,7 +13,7 @@
 // - Las asignaciones sin profesor cuentan como un profesor disponible en todo el horario del grupo.
 // - Error si en algún subconjunto las horas no caben; aviso si caben con menos de MARGEN_DISPONIBILIDAD.
 
-import { alumnosPorBloque, salonCumple, type Proyecto } from '../modelo/index.ts'
+import { alumnosPorBloque, nombreClase, salonCumple, type Proyecto } from '../modelo/index.ts'
 import { COMPONENTES, N_DIAS, bits, prepararIndice } from './indice.ts'
 
 /** Holgura mínima: las casillas deben ser al menos (1 + margen) × las horas. */
@@ -170,7 +170,7 @@ export function validarFactibilidad(proyecto: Proyecto): Hallazgo[] {
         nivel: 'error',
         regla: 'salonQueCumpla',
         grupo: a.grupo,
-        mensaje: `${a.grupo} ${materia.nombre} ${a.componente}: ningún salón cumple capacidad (${alumnos} alumnos) y equipo.`,
+        mensaje: `${nombreClase(a.grupo, materia.nombre, a.componente)}: ningún salón cumple capacidad (${alumnos} alumnos) y equipo.`,
       })
     }
   }

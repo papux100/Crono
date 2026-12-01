@@ -201,8 +201,10 @@ export interface Asignacion {
    * siempre es HL. Reglas:
    * - Los dos subgrupos siempre se programan, a la misma hora en salones distintos o en momentos
    *   distintos de la semana.
-   * - Dos subgrupos distintos no chocan entre sí, pero ninguna otra clase del grupo puede encimarse con
-   *   ninguno de los dos.
+   * - Regla conservadora de choques (suposición pendiente de confirmar con la coordinación): solo la A
+   *   y la B del mismo componente pueden ir a la misma hora. Cualquier otro par de bloques del grupo
+   *   choca, incluidos subgrupos de materias o componentes distintos aunque uno sea A y el otro B (no se
+   *   sabe si la A de una materia y la A de otra son los mismos alumnos).
    * - El profesor puede estar en los dos subgrupos a la vez sin que cuente como choque.
    * Se divide si el horario publicado lo marca o si el grupo completo no cabe en ningún salón (ver
    * `subgruposNecesarios`). Si se omite, vale 1.
@@ -357,6 +359,29 @@ export function materiasDelSemestre(materias: Materia[], semestre: number): IdMa
 export const FRANJAS_TURNO: Record<Exclude<Turno, 'libre'>, readonly [Hora, Hora]> = {
   matutino: [7, 14],
   vespertino: [14, 21],
+}
+
+/** Letra del componente como en el horario publicado: C, L o T. */
+export const LETRA_COMPONENTE: Record<Componente, string> = { HC: 'C', HL: 'L', HT: 'T' }
+
+/** Letra del subgrupo: 1 = A, 2 = B; vacía si no hay subgrupo. */
+export function letraSubgrupo(subgrupo?: number | null): string {
+  return subgrupo === 1 ? 'A' : subgrupo === 2 ? 'B' : ''
+}
+
+/**
+ * Nombre de una clase o componente, igual en la interfaz, en los mensajes de la aptitud y en la
+ * exportación: "931 · Matemáticas Discretas L · A" (sin "· A" si no es subgrupo).
+ */
+export function nombreClase(grupo: IdGrupo, nombreMateria: string, componente: Componente, subgrupo?: number | null): string {
+  const letra = letraSubgrupo(subgrupo)
+  return `${grupo} · ${nombreMateria} ${LETRA_COMPONENTE[componente]}${letra ? ` · ${letra}` : ''}`
+}
+
+/** Nombre de la materia de un grupo o subgrupo, sin componente: "931 · Matemáticas Discretas · A". */
+export function nombreMateriaGrupo(grupo: IdGrupo, nombreMateria: string, subgrupo?: number | null): string {
+  const letra = letraSubgrupo(subgrupo)
+  return `${grupo} · ${nombreMateria}${letra ? ` · ${letra}` : ''}`
 }
 
 /** Alumnos que asisten a un bloque: la mitad (hacia arriba) si es un subgrupo. */

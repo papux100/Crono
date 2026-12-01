@@ -27,8 +27,12 @@ export interface BloqueCuadricula {
   carril: Carril
   color: ColorBloque
   titulo: string
-  /** Etiqueta corta, p. ej. "L · A". */
+  /** Nombre completo para el tooltip, p. ej. "931 · Matemáticas Discretas L · A". */
+  nombre: string
+  /** Letra del componente: C, L o T. */
   etiqueta: string
+  /** A o B en la esquina del bloque; vacío si no es subgrupo. */
+  subgrupo: string
   detalle: string
   choque: boolean
   fija: boolean
@@ -123,7 +127,7 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
                 key={b.id}
                 type="button"
                 onClick={() => onSeleccionar?.(b.id)}
-                title={`${b.titulo} (${b.etiqueta})\n${b.detalle}`}
+                title={`${b.nombre}\n${b.detalle}`}
                 className={cn(
                   'absolute overflow-hidden rounded-sm border-l-4 px-1 py-0.5 text-left leading-tight shadow-xs transition-shadow hover:shadow-md',
                   b.choque && 'ring-2 ring-red-600 ring-inset',
@@ -141,7 +145,14 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
               >
                 <div className="flex items-start gap-1">
                   <span className="line-clamp-2 font-medium">{b.titulo}</span>
-                  {b.fija && <Pin className="ml-auto size-3 shrink-0" />}
+                  <span className="ml-auto flex shrink-0 items-center gap-0.5">
+                    {b.fija && <Pin className="size-3" />}
+                    {b.subgrupo && (
+                      <span className="rounded-sm bg-white/80 px-1 text-[10px] font-bold leading-4" aria-label={`Subgrupo ${b.subgrupo}`}>
+                        {b.subgrupo}
+                      </span>
+                    )}
+                  </span>
                 </div>
                 <div className="truncate opacity-80">
                   {b.etiqueta} · {b.detalle}
@@ -173,7 +184,10 @@ export function LeyendaCuadricula({ tipos }: { tipos: readonly TipoSombra[] }) {
         <Pin className="size-3" />
         Fija
       </span>
-      <span>Subgrupos A y B a media columna</span>
+      <span className="flex items-center gap-1.5">
+        <span className="rounded-sm border bg-white px-1 text-[10px] font-bold leading-4">A</span>
+        Subgrupo (a media columna en la vista por grupo)
+      </span>
     </div>
   )
 }

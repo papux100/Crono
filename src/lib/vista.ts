@@ -2,7 +2,7 @@
 // color, y las casillas sombreadas (restricciones obligatorias que aplican, `ocupado` y "prefiere no").
 
 import type { BloqueCuadricula, SombraCuadricula } from '@/componentes/cuadricula/Cuadricula'
-import { LETRA_COMPONENTE, letraSubgrupo } from '@/lib/formato'
+import { LETRA_COMPONENTE, letraSubgrupo, nombreClase } from '@/lib/formato'
 import type { Proyecto, Restriccion } from '@/modelo'
 import type { TipoVista } from '@/store/interfaz'
 import { colorMateria } from './colores'
@@ -32,7 +32,7 @@ export function armarVista(proyecto: Proyecto, tipo: TipoVista, id: string | nul
 
   const clases = proyecto.horario.filter((c) => (tipo === 'grupo' ? c.grupo : tipo === 'profesor' ? c.profesor : c.salon) === id)
   const bloques: BloqueCuadricula[] = clases.map((c) => {
-    const sub = letraSubgrupo(c.subgrupo)
+    const materia = nombreMateria.get(c.materia) ?? c.materia
     const partes =
       tipo === 'grupo' ? [c.salon, c.profesor] : tipo === 'profesor' ? [c.grupo, c.salon] : [c.grupo, c.profesor]
     return {
@@ -43,8 +43,10 @@ export function armarVista(proyecto: Proyecto, tipo: TipoVista, id: string | nul
       // Solo en la vista por grupo se parte la columna en subgrupos.
       carril: tipo === 'grupo' && c.subgrupo ? (c.subgrupo === 1 ? 'A' : 'B') : 'completo',
       color: colorMateria(indiceMateria.get(c.materia) ?? 0),
-      titulo: nombreMateria.get(c.materia) ?? c.materia,
-      etiqueta: LETRA_COMPONENTE[c.componente] + (sub ? ` · ${sub}` : ''),
+      titulo: materia,
+      nombre: nombreClase(c.grupo, materia, c.componente, c.subgrupo),
+      etiqueta: LETRA_COMPONENTE[c.componente],
+      subgrupo: letraSubgrupo(c.subgrupo),
       detalle: partes.filter(Boolean).join(' · '),
       choque: conChoque.has(c.id),
       fija: c.fija,

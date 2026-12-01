@@ -122,14 +122,58 @@ describe('choques de grupo', () => {
     expect(cantidad(conGrupo, 'choqueGrupo')).toBe(1)
   })
 
-  test('A de una materia con A de otra chocan; A con B de otra no', () => {
+  // Regla conservadora (por confirmar con la coordinación): solo la A y la B del mismo componente
+  // pueden ir a la misma hora; dos bloques de subgrupo de materias o componentes distintos chocan
+  // aunque uno sea A y el otro B.
+  test('A de una materia con A o con B de otra chocan', () => {
     const r = evaluarCon([
       clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2 }),
       clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2, salon: 'LAB13' }),
       clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 2, dia: 'mar', hora: 7, duracion: 2 }),
       clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'mar', hora: 7, duracion: 2, salon: 'LAB13' }),
     ])
+    expect(cantidadDe(r, 'choqueGrupo', { grupo: '931' })).toBe(4)
+    expect(r.violaciones.filter((v) => v.regla === 'choqueGrupo').map((v) => v.dia)).toEqual(['lun', 'mar'])
+  })
+
+  test('A y B del mismo componente más un subgrupo de otra materia: 1 choque por hora', () => {
+    const r = evaluarCon([
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2 }),
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 7, duracion: 2, salon: 'LAB13' }),
+      clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 8, duracion: 1, salon: 'AULA' }),
+    ])
+    expect(cantidad(r, 'choqueGrupo')).toBe(1)
+  })
+
+  test('dos pares A-B de componentes distintos a la misma hora: 1 choque por hora', () => {
+    const r = evaluarCon([
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2 }),
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 7, duracion: 2, salon: 'LAB13' }),
+      clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2, salon: 'AULA' }),
+      clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 7, duracion: 2, salon: 'AULA2' }),
+    ])
     expect(cantidad(r, 'choqueGrupo')).toBe(2)
+  })
+
+  test('dos bloques del mismo subgrupo y componente encimados chocan', () => {
+    const r = evaluarCon([
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 1 }),
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 1, salon: 'LAB13' }),
+    ])
+    expect(cantidad(r, 'choqueGrupo')).toBe(1)
+  })
+})
+
+describe('nombres en los mensajes', () => {
+  test('"931 · Programación L · A" para un subgrupo y sin letra para el grupo completo', () => {
+    const r = evaluarCon([
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2, salon: 'AULA' }),
+      clase({ grupo: '931', materia: 'mat', componente: 'HC', dia: 'lun', hora: 7, duracion: 1, salon: 'LAB' }),
+    ])
+    const mensajes = r.violaciones.map((v) => v.mensaje)
+    expect(mensajes).toContain('931 · Programación L · A · lun 7–9 · AULA · P02: laboratorio en salón sin computadoras')
+    expect(mensajes.some((m) => m.includes('931 · Matemáticas C · lun 7–8 · LAB · P01'))).toBe(true)
+    expect(mensajes.some((m) => m.includes('931 · Programación L · A; 931 · Matemáticas C') || m.includes('931 · Matemáticas C; 931 · Programación L · A'))).toBe(true)
   })
 })
 
