@@ -1,0 +1,160 @@
+import { Cpu, Pin } from 'lucide-react'
+import { esDura } from '@/algoritmo/reglas'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useEvaluacion } from '@/lib/evaluacion'
+import { NOMBRE_COMPONENTE, NOMBRE_DIA, letraSubgrupo, numero, rangoHoras } from '@/lib/formato'
+import { alumnosPorBloque } from '@/modelo'
+import { useInterfaz, type PestanaPanel } from '@/store/interfaz'
+import { useProyecto } from '@/store/proyecto'
+
+export function PanelDerecho() {
+  const pestana = useInterfaz((e) => e.pestana)
+  const setPestana = useInterfaz((e) => e.setPestana)
+  return (
+    <aside className="flex min-h-0 flex-col border-l bg-background">
+      <Tabs value={pestana} onValueChange={(v) => setPestana(v as PestanaPanel)} className="flex min-h-0 flex-1 flex-col gap-0">
+        <TabsList className="m-2 grid w-auto grid-cols-2">
+          <TabsTrigger value="detalles">Detalles</TabsTrigger>
+          <TabsTrigger value="algoritmo">Algoritmo</TabsTrigger>
+        </TabsList>
+        <ScrollArea className="min-h-0 flex-1">
+          <TabsContent value="detalles" className="px-4 pb-4">
+            <Detalles />
+          </TabsContent>
+          <TabsContent value="algoritmo" className="px-4 pb-4">
+            <Algoritmo />
+          </TabsContent>
+        </ScrollArea>
+      </Tabs>
+    </aside>
+  )
+}
+
+function Fila({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
+  return (
+    <div className="flex justify-between gap-3 border-b py-1.5 text-sm last:border-0">
+      <span className="text-muted-foreground">{etiqueta}</span>
+      <span className="text-right">{children}</span>
+    </div>
+  )
+}
+
+function Detalles() {
+  const id = useInterfaz((e) => e.claseSeleccionada)
+  const proyecto = useProyecto((e) => e.proyecto)
+  const { resultado, excluidas } = useEvaluacion()
+  const clase = id ? proyecto.horario.find((c) => c.id === id) : undefined
+  if (!clase) {
+    return <p className="pt-2 text-sm text-muted-foreground">Haz clic en un bloque de la cuadrícula para ver sus detalles.</p>
+  }
+  const materia = proyecto.materias.find((m) => m.id === clase.materia)
+  const grupo = proyecto.grupos.find((g) => g.id === clase.grupo)
+  const salon = proyecto.salones.find((s) => s.id === clase.salon)
+  const asignacion = proyecto.asignaciones.find(
+    (a) => a.grupo === clase.grupo && a.materia === clase.materia && a.componente === clase.componente,
+  )
+  const alumnos = grupo ? alumnosPorBloque(grupo.alumnos, clase.subgrupo ? 2 : 1) : null
+  const violaciones = resultado.violaciones.filter((v) => v.clases.includes(clase.id))
+
+  return (
+    <div className="space-y-4 pt-2">
+      <div>
+        <h3 className="font-semibold leading-tight">{materia?.nombre ?? clase.materia}</h3>
+        <div className="mt-1 flex flex-wrap gap-1">
+          <Badge variant="secondary">{NOMBRE_COMPONENTE[clase.componente]}</Badge>
+          {clase.subgrupo && <Badge variant="outline">Subgrupo {letraSubgrupo(clase.subgrupo)}</Badge>}
+          {clase.fija && (
+            <Badge variant="outline">
+              <Pin /> Fija
+            </Badge>
+          )}
+        </div>
+      </div>
+      <div>
+        <Fila etiqueta="Grupo">
+          {clase.grupo}
+          {alumnos !== null && <span className="text-muted-foreground"> · {alumnos} alumnos</span>}
+        </Fila>
+        <Fila etiqueta="Profesor">{clase.profesor ?? <span className="text-muted-foreground">sin asignar</span>}</Fila>
+        <Fila etiqueta="Salón">
+          {clase.salon}
+          {salon && !salon.virtual && (
+            <span className="text-muted-foreground">
+              {' '}
+              · {salon.capacidad} lugares{salon.computadoras ? ' · cómputo' : ''}
+            </span>
+          )}
+          {salon?.virtual && <span className="text-muted-foreground"> · en línea</span>}
+        </Fila>
+        <Fila etiqueta="Día">{NOMBRE_DIA[clase.dia]}</Fila>
+        <Fila etiqueta="Hora">{rangoHoras(clase.hora, clase.duracion)}</Fila>
+        {materia && (
+          <Fila etiqueta="Horas del componente">
+            {materia[clase.componente === 'HC' ? 'hc' : clase.componente === 'HL' ? 'hl' : 'ht']} h por semana
+            {asignacion?.subgrupos === 2 ? ' por subgrupo' : ''}
+          </Fila>
+        )}
+      </div>
+      <div>
+        <h4 className="mb-1 text-sm font-medium">Violaciones en que participa</h4>
+        {violaciones.length === 0 && <p className="text-sm text-muted-foreground">Ninguna.</p>}
+        <ul className="space-y-2">
+          {violaciones.map((v, i) => {
+            const fuera = excluidas.includes(v.regla)
+            return (
+              <li key={i} className={fuera ? 'text-sm opacity-60' : 'text-sm'}>
+                <Badge variant={esDura(v.regla) && !fuera ? 'destructive' : 'outline'} className="mr-1">
+                  {esDura(v.regla) ? 'dura' : `+${numero(v.penalizacion)}`}
+                </Badge>
+                {v.mensaje}
+                {fuera && <span className="text-muted-foreground"> (excluida)</span>}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+function Algoritmo() {
+  const algoritmo = useProyecto((e) => e.proyecto.configuracion.algoritmo)
+  const corrida = useInterfaz((e) => e.corrida)
+  const irA = useInterfaz((e) => e.irA)
+  const ultimo = corrida.ultimo
+  return (
+    <div className="space-y-4 pt-2">
+      <div>
+        <Fila etiqueta="Tipo">{algoritmo.tipo === 'memetico' ? 'Memético' : 'Genético (sin búsqueda local)'}</Fila>
+        <Fila etiqueta="Población">{algoritmo.poblacion}</Fila>
+        <Fila etiqueta="Generaciones">{algoritmo.generaciones}</Fila>
+        <Fila etiqueta="Cruza / mutación">
+          {algoritmo.cruza} / {algoritmo.mutacion}
+        </Fila>
+        <Fila etiqueta="Búsqueda local">
+          {algoritmo.tipo === 'memetico' ? `${algoritmo.busquedaLocal * 100}% de los hijos, ${algoritmo.pasosBusquedaLocal} pasos` : 'no'}
+        </Fila>
+        <Fila etiqueta="Paro sin mejora">{algoritmo.paroSinMejora} generaciones</Fila>
+        <Fila etiqueta="Semilla">{algoritmo.semilla ?? 'aleatoria'}</Fila>
+      </div>
+      {ultimo && (
+        <div>
+          <h4 className="mb-1 text-sm font-medium">
+            {corrida.estado === 'corriendo' ? 'Corriendo' : corrida.estado === 'cancelando' ? 'Cancelando' : 'Última corrida'}
+          </h4>
+          <Fila etiqueta="Generación">{ultimo.generacion}</Fila>
+          <Fila etiqueta="Mejor">
+            {ultimo.mejor.duras} duras · {numero(ultimo.mejor.blandas)} blandas
+          </Fila>
+          <Fila etiqueta="Tiempo">{numero(ultimo.ms / 1000, 1)} s</Fila>
+        </div>
+      )}
+      <Button variant="outline" size="sm" className="w-full" onClick={() => irA('ejecutar')}>
+        <Cpu /> Ir a Ejecutar
+      </Button>
+    </div>
+  )
+}

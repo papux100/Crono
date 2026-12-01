@@ -1,17 +1,28 @@
-import { Button } from '@/components/ui/button'
-import { useProyecto } from '@/store/proyecto'
+import { BarraSuperior } from '@/componentes/BarraSuperior'
+import { MenuLateral } from '@/componentes/MenuLateral'
+import { PanelDerecho } from '@/componentes/PanelDerecho'
+import { Ejecutar } from '@/pantallas/Ejecutar'
+import { Evaluacion } from '@/pantallas/Evaluacion'
+import { Horarios } from '@/pantallas/Horarios'
+import { useInterfaz } from '@/store/interfaz'
 
+// Diseño general (docs/contexto.md, sección 6): barra superior, menú izquierdo, contenido al centro
+// y panel derecho con pestañas Detalles y Algoritmo. La pantalla activa vive en Zustand (sin router).
 function App() {
-  const configuracion = useProyecto((estado) => estado.proyecto.configuracion)
-
+  const pantalla = useInterfaz((e) => e.pantalla)
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-4">
-      <h1 className="text-3xl font-semibold">CRONO</h1>
-      <p className="text-muted-foreground">
-        {configuracion.carrera} · Periodo {configuracion.periodo}
-      </p>
-      <Button>Ejecutar</Button>
-    </main>
+    <div className="grid h-svh grid-rows-[auto_minmax(0,1fr)] bg-background text-foreground">
+      <BarraSuperior />
+      <div className="grid min-h-0 grid-cols-[13rem_minmax(0,1fr)_20rem]">
+        <MenuLateral />
+        <main className="min-h-0 overflow-auto p-4">
+          {pantalla === 'horarios' && <Horarios />}
+          {pantalla === 'evaluacion' && <Evaluacion />}
+          {pantalla === 'ejecutar' && <Ejecutar />}
+        </main>
+        <PanelDerecho />
+      </div>
+    </div>
   )
 }
 

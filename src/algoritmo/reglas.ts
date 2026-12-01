@@ -82,3 +82,18 @@ export const NOMBRES_REGLAS: Record<Regla, string> = {
   fragmentacion: 'Fragmentación',
   horarioParejo: 'Horario parejo',
 }
+
+/** Reglas de profesor: no aplican a las clases con `profesor: null`. */
+export const REGLAS_PROFESOR = ['choqueProfesor', 'disponibilidadProfesor', 'maxHorasDia', 'prefiereNo'] as const satisfies readonly Regla[]
+
+/**
+ * Reglas que se excluyen al evaluar el horario publicado (datos/horario-real.json) o al compararlo:
+ * no tiene profesores y faltan subgrupos de laboratorio que no se publicaron.
+ */
+export const EXCLUIR_HORARIO_PUBLICADO: readonly Regla[] = [...REGLAS_PROFESOR, 'horasSinCubrir']
+
+/** Por qué se excluyen esas reglas, para mostrarlo junto a la evaluación. */
+export const NOTA_HORARIO_PUBLICADO =
+  'El horario publicado no trae profesores, así que las reglas de profesor no se pueden medir. ' +
+  'Tampoco cuenta "horas sin cubrir": de 10 laboratorios solo se publicó un subgrupo (faltan 20 horas-salón), ' +
+  'y eso es falta de datos, no un error del horario.'

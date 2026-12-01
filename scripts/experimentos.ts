@@ -27,14 +27,14 @@ import path from 'node:path'
 import { compararAptitud, evaluarProyecto, type ResultadoAptitud } from '../src/algoritmo/aptitud.ts'
 import { validarFactibilidad } from '../src/algoritmo/factibilidad.ts'
 import { ejecutar, type ResultadoCorrida } from '../src/algoritmo/memetico.ts'
-import { NOMBRES_REGLAS, REGLAS, esDura, type Regla } from '../src/algoritmo/reglas.ts'
+import { EXCLUIR_HORARIO_PUBLICADO, NOMBRES_REGLAS, REGLAS, esDura, type Regla } from '../src/algoritmo/reglas.ts'
 import type { Proyecto, TipoAlgoritmo } from '../src/modelo/index.ts'
 import { welch } from './estadistica.ts'
 import { tabla } from './reporte.ts'
 
 const TIPOS: TipoAlgoritmo[] = ['memetico', 'genetico']
 /** Reglas que no se comparan con el horario real: no tiene profesores ni todos sus subgrupos. */
-const EXCLUIR_COMPARACION: Regla[] = ['choqueProfesor', 'disponibilidadProfesor', 'maxHorasDia', 'prefiereNo', 'horasSinCubrir']
+const EXCLUIR_COMPARACION = EXCLUIR_HORARIO_PUBLICADO
 
 function uso(mensaje: string): never {
   console.error(mensaje)
