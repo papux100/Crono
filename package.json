@@ -13,7 +13,8 @@
     "test": "node scripts/pruebas.ts",
     "evaluar": "node scripts/evaluar.ts",
     "correr": "node scripts/correr.ts",
-    "experimentos": "node scripts/experimentos.ts"
+    "experimentos": "node scripts/experimentos.ts",
+    "humo": "node scripts/humo-interfaz.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

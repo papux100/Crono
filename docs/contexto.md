@@ -274,6 +274,41 @@ Diseño general: menú izquierdo (Datos: Mapa curricular, Grupos y asignaciones,
 
 Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámbar prefiere no, gris rayado restricción, azul clase, borde rojo choque, ícono de alfiler para clase fija.
 
+Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega del jueves):
+- Estructura:
+  - `App.tsx`: barra superior, menú lateral, pantalla al centro y panel derecho.
+  - `useInterfaz` (`src/store/interfaz.ts`) guarda la pantalla activa (sin router), la vista de Horarios, la clase seleccionada, el origen del proyecto (`sintetico`, `publicado`, `archivo` o `corrida`) y la corrida.
+  - `useProyecto` sigue siendo la única fuente del proyecto.
+  - Los editores de datos y la Vista general aparecen en el menú desactivados ("pronto").
+- Al abrir, carga el respaldo de localStorage; si no hay, `datos/sintetico.json`. Arranca en Horarios con el grupo 931.
+- Barra superior:
+  - Abrir (`.json`, con revisión de la forma) y Guardar (descarga `crono-<periodo>.json`).
+  - Cargar ejemplo (sintético) y Cargar horario publicado (`datos/horario-real.json`). Los dos van incluidos en el build.
+  - Ejecutar.
+- Respaldo en localStorage medio segundo después de cada cambio del proyecto o de su origen. Va con try/catch, así que la app funciona aunque no haya almacenamiento.
+- Evaluación compartida (`src/lib/evaluacion.ts`): `evaluar` con detalle, una vez por proyecto y origen. Con el horario publicado excluye las reglas de profesor y `horasSinCubrir` (`EXCLUIR_HORARIO_PUBLICADO` en `reglas.ts`, la misma lista de `npm run experimentos`) y muestra la nota `NOTA_HORARIO_PUBLICADO` con el porqué.
+- `componentes/cuadricula/Cuadricula.tsx`: días y horas de la configuración. El rango se amplía si una clase queda fuera, como la virtual de 21 a 23.
+  - Acomodo (`acomodarBloques`, con pruebas): el grupo completo usa la columna entera; los subgrupos van a media columna (A a la izquierda, B a la derecha, como en EduPage); los bloques encimados se reparten en carriles.
+  - Color por materia: tono por ángulo dorado según el lugar de la materia en el proyecto.
+  - Sombreados: restricciones obligatorias rayadas, `ocupado` en rojo y "prefiere no" en ámbar.
+  - Marcas en los bloques: borde rojo si la clase participa en una violación dura que cuenta, y alfiler si es fija.
+- Horarios: selector de grupo, profesor o salón, horas-salón y número de clases con violación dura. El clic en un bloque muestra en el panel Detalles sus datos y las violaciones en que participa.
+- Evaluación (la pantalla 6 del alcance; se llama así porque "Resultados" es el grupo del menú):
+  - Totales y tablas de duras y blandas.
+  - Las excluidas aparte, con la nota.
+  - Violaciones por regla con filtros de regla y grupo. El clic abre el grupo en Horarios con la clase seleccionada.
+- Ejecutar:
+  - Validación previa: `validarFactibilidad`, más la tabla de disponibilidad por grupo. Los errores desactivan Correr; con el horario publicado salen 13 errores por los laboratorios dados con el grupo entero.
+  - Parámetros: tipo, población, generaciones y semilla se editan y se guardan en `configuracion.algoritmo`; los demás solo se muestran.
+  - Worker (`src/worker/algoritmo.worker.ts`):
+    - Corre `crearCorrida` una generación por paso y cede el turno con `setTimeout` cada ~50 ms para atender Cancelar; cuesta cerca de 9%. Con `MessageChannel`, en Node, los temporizadores se quedaban sin turno.
+    - Manda el progreso cada ~100 ms, solo con las generaciones en que mejora el mejor.
+  - Dos gráficas de Recharts, la mejor en duras y en blandas por generación, en escalones. Van separadas para no usar doble eje.
+  - Al terminar, el horario pasa al store (origen `corrida`). Si el proyecto cambió durante la corrida, no se aplica.
+- Pruebas:
+  - `npm run humo` (`scripts/humo-interfaz.ts`) renderiza la App con el SSR de Vite para los dos ejemplos, en cada pantalla, vista y panel, y revisa textos clave. No revisa el aspecto: eso se ve con `npm run dev`. En el servidor, Zustand usa el estado inicial del store; el script le copia el actual antes de cada render.
+  - El Worker compilado se probó en Node con un `self` simulado: corrida completa y cancelación.
+
 ## 7. Experimentos para el artículo
 
 - Horario real (reconstruido de los horarios de muestra) contra horario generado, con la misma función de aptitud. El horario real se compara sin `horasSinCubrir` (`npm run evaluar -- datos/horario-real.json --excluir horasSinCubrir`): esas 20 horas vienen de subgrupos que no se publicaron, no de errores del horario. Resultado actual: 120 h duras (capacidad 92, computadoras 28) y 1137 de blandas (bloque largo 550, fuera de turno 270, HC o HT en sala de cómputo 88, cambio de salón 72, misma materia 55, laboratorio antes que la clase 45, horario parejo 45, fragmentación 12).
