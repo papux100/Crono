@@ -192,7 +192,7 @@ Algoritmo (implementado en `src/algoritmo/`, diciembre de 2026):
   2. Elige la más penalizada: choques estimados × 1000 más las blandas estimadas de sus bloques.
   3. Mueve cada bloque de esa casilla al mejor de 5 lugares al azar.
   4. Conserva los cambios solo si en conjunto mejoran.
-- Paro: al llegar a `generaciones`, tras `paroSinMejora` generaciones sin mejorar al mejor (en duras o en blandas), al pasar el límite de tiempo (`limiteMs` en las opciones de la corrida; se revisa al terminar cada generación) o al cancelar.
+- Paro: al llegar a `generaciones`, tras `paroSinMejora` generaciones sin mejorar al mejor (en duras o en blandas), al pasar el límite de tiempo o de evaluaciones (`limiteMs` y `limiteEvaluaciones` en las opciones de la corrida; se revisan al terminar cada generación) o al cancelar.
 - Resultado: el horario del mejor con las fijas, su aptitud con detalle, el historial por generación (mejor y promedio de duras y blandas, evaluaciones y milisegundos), la semilla, las evaluaciones y el motivo de paro.
 - Validación de factibilidad previa (`factibilidad.ts`, `validarFactibilidad(proyecto)`): condiciones necesarias, no suficientes, para que exista un horario sin duras. Devuelve errores (en la pantalla Ejecutar bloquean) y avisos, con un mensaje legible. `npm run correr` y `npm run experimentos` la imprimen antes de correr.
   - **Disponibilidad por grupo** (`revisarDisponibilidadGrupos`): para cada subconjunto S de los profesores de un grupo, las horas por alumno que dan los de S en ese grupo deben caber en las casillas en que al menos uno de ellos está libre y el grupo no está bloqueado (condición de Hall). Revisar solo el total no basta: cinco vespertinos pueden no alcanzar aunque un sexto esté libre en la mañana.

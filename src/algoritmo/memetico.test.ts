@@ -191,7 +191,7 @@ describe('corrida', () => {
     const r = ejecutar(proyectoBase(), { parametros: p, limiteEvaluaciones: 100 })
     expect(r.motivo).toBe('evaluaciones')
     // Genético: población inicial + (población − élite) por generación.
-    const porGeneracion = p.poblacion - ELITE
+    const porGeneracion = p.poblacion! - ELITE
     expect(r.evaluaciones).toBeGreaterThanOrEqual(100)
     expect(r.evaluaciones).toBeLessThan(100 + porGeneracion)
   })
