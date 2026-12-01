@@ -16,6 +16,9 @@ dist-ssr
 # Imágenes de los horarios reales (fuente de datos/horarios-reales.csv; no se suben)
 docs/horarios-reales/
 
+# Artículos en PDF (derechos de autor; no se suben)
+docs/*.pdf
+
 # Entorno y despliegue
 .env
 .env.*

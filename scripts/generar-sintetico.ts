@@ -20,6 +20,7 @@ import {
   type Proyecto,
   type Turno,
 } from '../src/modelo/index.ts'
+import { MARGEN_DISPONIBILIDAD, revisarDisponibilidadGrupos } from '../src/algoritmo/factibilidad.ts'
 
 const SEMILLA = 20262
 const MAX_MATERIAS_POR_PROFESOR = 8
@@ -228,6 +229,8 @@ for (const c of proyecto.horario.filter((c) => c.fija)) {
 }
 
 const asignaciones: Asignacion[] = []
+/** Turno en que cuenta cada asignación, sus horas de carga y si tiene clases fijas. */
+const turnoDe = new Map<Asignacion, { turno: Turno; horas: number; fija: boolean }>()
 const requeridas: Record<Turno, number> = { matutino: 0, vespertino: 0, libre: 0 }
 
 for (const grupo of proyecto.grupos) {
@@ -271,15 +274,151 @@ for (const grupo of proyecto.grupos) {
       carga.porTurno[turno] += horas
       carga.cursos.add(curso)
       carga.materias.add(materia.id)
-      asignaciones.push({
+      const asignacion: Asignacion = {
         grupo: grupo.id,
         materia: materia.id,
         componente,
         profesor: mejor.id,
         ...(subgrupos === 2 ? { subgrupos } : {}),
-      })
+      }
+      asignaciones.push(asignacion)
+      turnoDe.set(asignacion, { turno, horas, fija: fijas !== undefined })
     }
   }
+}
+
+// Se conservan las clases fijas de la instancia (p. ej. la clase virtual del 931), con el profesor
+// que quedó asignado a su componente.
+function horarioFijo() {
+  const profesorDe = new Map(asignaciones.map((a) => [llaveAsignacion(a.grupo, a.materia, a.componente), a.profesor]))
+  return proyecto.horario
+    .filter((c) => c.fija)
+    .map((c) => ({ ...c, profesor: c.profesor ?? profesorDe.get(llaveAsignacion(c.grupo, c.materia, c.componente)) ?? null }))
+}
+const conAsignaciones = (): Proyecto => ({ ...proyecto, profesores, asignaciones, horario: horarioFijo() })
+
+// ---------------------------------------------------------------------------
+// Revisión por grupo (revisarDisponibilidadGrupos, la misma de la validación previa)
+// ---------------------------------------------------------------------------
+// Las horas por alumno de cada grupo deben caber, con margen, en la disponibilidad conjunta de sus
+// profesores. Los topes de carga son por profesor y no lo garantizan: en la primera versión, los 6
+// profesores del 952 eran vespertinos y daban 36 h en 34 casillas. Mientras un grupo tenga error o
+// aviso, se reasigna lo necesario, eligiendo la opción que deje al grupo con más margen:
+// 1. Mover una materia (o un componente suelto) del subconjunto de profesores más justo a otro profesor
+//    con carga libre, primero de tiempo completo.
+// 2. Si nadie tiene carga libre, intercambiar: un componente del grupo pasa a un profesor de otro grupo
+//    y ese profesor le cede un componente suyo, sin que nadie pase de sus topes.
+// Los componentes con clases fijas no se mueven. Ningún otro grupo tocado puede quedar con error o aviso.
+
+const MAX_REASIGNACIONES = 20
+const reasignaciones: string[] = []
+
+/** Recalcula la carga del profesor desde las asignaciones (exacto también al deshacer). */
+function recalcularCarga(id: string) {
+  const carga = cargas.get(id)!
+  carga.horas = 0
+  carga.porTurno = { matutino: 0, vespertino: 0, libre: 0 }
+  carga.cursos = new Set()
+  for (const a of asignaciones) {
+    if (a.profesor !== id) continue
+    const { turno, horas } = turnoDe.get(a)!
+    carga.horas += horas
+    carga.porTurno[turno] += horas
+    carga.cursos.add(`${a.grupo}/${a.materia}`)
+    carga.materias.add(a.materia)
+  }
+}
+
+const dentroDeTopes = (id: string) => {
+  const c = cargas.get(id)!
+  return (
+    c.horas <= c.limite &&
+    c.cursos.size <= MAX_MATERIAS_POR_PROFESOR &&
+    (['matutino', 'vespertino', 'libre'] as const).every((t) => c.porTurno[t] <= c.limitePorTurno[t])
+  )
+}
+
+interface CambioProfesor {
+  a: Asignacion
+  destino: string
+}
+
+/**
+ * Prueba los cambios y los deshace. Devuelve el margen del grupo, o null si algún profesor pasa de sus
+ * topes o algún otro grupo tocado queda con error o aviso.
+ */
+function probarCambios(grupo: string, cambios: CambioProfesor[]): number | null {
+  const previos = cambios.map((c) => c.a.profesor!)
+  const afectados = new Set([...previos, ...cambios.map((c) => c.destino)])
+  cambios.forEach((c) => (c.a.profesor = c.destino))
+  afectados.forEach(recalcularCarga)
+  let margen: number | null = null
+  if ([...afectados].every(dentroDeTopes)) {
+    const revision = revisarDisponibilidadGrupos(conAsignaciones())
+    const otros = new Set(cambios.map((c) => c.a.grupo).filter((g) => g !== grupo))
+    if (revision.every((r) => !otros.has(r.grupo) || r.nivel === 'ok')) margen = revision.find((r) => r.grupo === grupo)!.margen
+  }
+  cambios.forEach((c, i) => (c.a.profesor = previos[i]))
+  afectados.forEach(recalcularCarga)
+  return margen
+}
+
+const describir = (c: CambioProfesor) =>
+  `${c.a.grupo}/${c.a.materia} ${c.a.componente} (${turnoDe.get(c.a)!.horas} h): de ${c.a.profesor} (${perfilDe.get(c.a.profesor!)}) a ${c.destino} (${perfilDe.get(c.destino)})`
+
+for (let intento = 0; ; intento++) {
+  const pendiente = revisarDisponibilidadGrupos(conAsignaciones()).find((r) => r.nivel !== 'ok')
+  if (!pendiente) break
+  if (intento >= MAX_REASIGNACIONES) throw new Error(`No se pudo dar margen al grupo ${pendiente.grupo}: ${pendiente.mensaje}`)
+  const grupo = pendiente.grupo
+  const movibles = asignaciones.filter((a) => !turnoDe.get(a)!.fija)
+  const enSubconjunto = movibles.filter((a) => a.grupo === grupo && pendiente.profesores.includes(a.profesor!))
+
+  // Candidatos para mover: la materia completa (lo que da el subconjunto) o un componente suelto.
+  const paquetes: Asignacion[][] = []
+  for (const idMateria of new Set(enSubconjunto.map((a) => a.materia))) {
+    const componentes = enSubconjunto.filter((a) => a.materia === idMateria)
+    paquetes.push(componentes)
+    if (componentes.length > 1) for (const a of componentes) paquetes.push([a])
+  }
+
+  let mejor: { cambios: CambioProfesor[]; margen: number } | null = null
+  const considerar = (cambios: CambioProfesor[]) => {
+    const margen = probarCambios(grupo, cambios)
+    if (margen !== null && (!mejor || margen > mejor.margen)) mejor = { cambios, margen }
+  }
+
+  // 1. Mover, primero a tiempo completo.
+  for (const soloTiempoCompleto of [true, false]) {
+    if (mejor) break
+    for (const paquete of paquetes) {
+      for (const destino of profesores) {
+        if (pendiente.profesores.includes(destino.id)) continue
+        if (soloTiempoCompleto && perfilDe.get(destino.id) !== 'tiempoCompleto') continue
+        considerar(paquete.map((a) => ({ a, destino: destino.id })))
+      }
+    }
+  }
+
+  // 2. Intercambiar un componente del grupo con uno de otro grupo.
+  if (!mejor) {
+    for (const x of enSubconjunto) {
+      for (const y of movibles) {
+        if (y.grupo === grupo || pendiente.profesores.includes(y.profesor!) || y.profesor === x.profesor) continue
+        considerar([
+          { a: x, destino: y.profesor! },
+          { a: y, destino: x.profesor! },
+        ])
+      }
+    }
+  }
+
+  const elegido = mejor as { cambios: CambioProfesor[]; margen: number } | null
+  if (!elegido) throw new Error(`No hay reasignación posible para el grupo ${grupo}: ${pendiente.mensaje}`)
+  reasignaciones.push(elegido.cambios.map(describir).join('; intercambio con ') + ` → margen ${Math.round(elegido.margen * 100)}%`)
+  const afectados = new Set(elegido.cambios.flatMap((c) => [c.a.profesor!, c.destino]))
+  elegido.cambios.forEach((c) => (c.a.profesor = c.destino))
+  afectados.forEach(recalcularCarga)
 }
 
 // Verificación: ningún profesor pasa del tope de carga.
@@ -292,14 +431,7 @@ for (const p of profesores) {
 // Salida
 // ---------------------------------------------------------------------------
 
-// Se conservan las clases fijas de la instancia (p. ej. la clase virtual del 931), con el profesor
-// que quedó asignado a su componente.
-const profesorDe = new Map(asignaciones.map((a) => [llaveAsignacion(a.grupo, a.materia, a.componente), a.profesor]))
-const horario = proyecto.horario
-  .filter((c) => c.fija)
-  .map((c) => ({ ...c, profesor: c.profesor ?? profesorDe.get(llaveAsignacion(c.grupo, c.materia, c.componente)) ?? null }))
-
-const resultado: Proyecto = { ...proyecto, profesores, asignaciones, horario }
+const resultado: Proyecto = conAsignaciones()
 
 // Casillas en una sola línea (["lun", 7]) para que el archivo sea legible.
 const json = JSON.stringify(resultado, null, 2).replace(/\[\s+("\w+"),\s+(\d+)\s+\]/g, '[$1, $2]')
@@ -323,6 +455,25 @@ console.table([
   ...(requeridas.libre > 0 ? [fila('libre', requeridas.libre, suma((p) => horasDisponibles(p)))] : []),
   fila('total', requeridas.matutino + requeridas.vespertino + requeridas.libre, suma((p) => horasDisponibles(p))),
 ])
+
+console.log(
+  `Revisión por grupo: horas por alumno contra la disponibilidad conjunta de sus profesores (margen mínimo ${MARGEN_DISPONIBILIDAD * 100}%).`,
+)
+if (reasignaciones.length) {
+  console.log('Reasignaciones para dar margen:')
+  for (const r of reasignaciones) console.log(`  ${r}`)
+}
+console.table(
+  revisarDisponibilidadGrupos(resultado).map((r) => ({
+    grupo: r.grupo,
+    nivel: r.nivel,
+    'horas por alumno': r.horasPorAlumno,
+    'caso más justo': r.profesores.join(' '),
+    horas: r.horas,
+    casillas: r.casillas,
+    margen: `${Math.round(r.margen * 100)}%`,
+  })),
+)
 
 console.log('Carga por profesor:')
 console.table(

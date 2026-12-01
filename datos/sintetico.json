@@ -712,7 +712,7 @@
       "grupo": "932",
       "materia": "tecnologia-sociedad",
       "componente": "HT",
-      "profesor": "P13"
+      "profesor": "P04"
     },
     {
       "grupo": "932",
@@ -724,7 +724,7 @@
       "grupo": "932",
       "materia": "programacion-estructurada",
       "componente": "HL",
-      "profesor": "P16",
+      "profesor": "P15",
       "subgrupos": 2
     },
     {
@@ -794,7 +794,7 @@
       "grupo": "941",
       "materia": "paradigmas-programacion",
       "componente": "HC",
-      "profesor": "P05"
+      "profesor": "P16"
     },
     {
       "grupo": "941",
@@ -900,32 +900,32 @@
       "grupo": "952",
       "materia": "base-datos",
       "componente": "HC",
-      "profesor": "P15"
+      "profesor": "P06"
     },
     {
       "grupo": "952",
       "materia": "base-datos",
       "componente": "HL",
-      "profesor": "P15",
+      "profesor": "P16",
       "subgrupos": 2
     },
     {
       "grupo": "952",
       "materia": "analisis-algoritmos",
       "componente": "HC",
-      "profesor": "P04"
+      "profesor": "P13"
     },
     {
       "grupo": "952",
       "materia": "analisis-algoritmos",
       "componente": "HT",
-      "profesor": "P04"
+      "profesor": "P08"
     },
     {
       "grupo": "952",
       "materia": "analisis-algoritmos",
       "componente": "HL",
-      "profesor": "P04",
+      "profesor": "P10",
       "subgrupos": 2
     },
     {
@@ -1261,7 +1261,7 @@
       "grupo": "982",
       "materia": "topicos-selectos-investigacion",
       "componente": "HC",
-      "profesor": "P10"
+      "profesor": "P04"
     },
     {
       "grupo": "982",

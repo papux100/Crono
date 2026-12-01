@@ -189,8 +189,17 @@ Algoritmo (implementado en `src/algoritmo/`, diciembre de 2026):
   2. Elige la más penalizada: choques estimados × 1000 más las blandas estimadas de sus bloques.
   3. Mueve cada bloque de esa casilla al mejor de 5 lugares al azar.
   4. Conserva los cambios solo si en conjunto mejoran.
-- Paro: al llegar a `generaciones`, tras `paroSinMejora` generaciones sin mejorar al mejor (en duras o en blandas) o al cancelar.
+- Paro: al llegar a `generaciones`, tras `paroSinMejora` generaciones sin mejorar al mejor (en duras o en blandas), al pasar el límite de tiempo (`limiteMs` en las opciones de la corrida; se revisa al terminar cada generación) o al cancelar.
 - Resultado: el horario del mejor con las fijas, su aptitud con detalle, el historial por generación (mejor y promedio de duras y blandas, evaluaciones y milisegundos), la semilla, las evaluaciones y el motivo de paro.
+- Validación de factibilidad previa (`factibilidad.ts`, `validarFactibilidad(proyecto)`): condiciones necesarias, no suficientes, para que exista un horario sin duras. Devuelve errores (en la pantalla Ejecutar bloquean) y avisos, con un mensaje legible. `npm run correr` y `npm run experimentos` la imprimen antes de correr.
+  - **Disponibilidad por grupo** (`revisarDisponibilidadGrupos`): para cada subconjunto S de los profesores de un grupo, las horas por alumno que dan los de S en ese grupo deben caber en las casillas en que al menos uno de ellos está libre y el grupo no está bloqueado (condición de Hall). Revisar solo el total no basta: cinco vespertinos pueden no alcanzar aunque un sexto esté libre en la mañana.
+    - Horas por alumno: un componente en subgrupos cuenta una vez; las horas ya cubiertas por clases fijas no cuentan.
+    - Casillas por día: las libres de alguno de los profesores de S (sin `ocupado` ni restricciones obligatorias del profesor o del grupo), sin pasar de la suma de sus `maxHorasDia`.
+    - Las asignaciones sin profesor cuentan como un profesor libre en todo el horario del grupo.
+    - Error si en algún subconjunto las horas no caben; aviso si caben con menos de 20% de margen (`MARGEN_DISPONIBILIDAD`). El mensaje nombra el subconjunto más justo. Ejemplo (el sintético antes de corregirlo): "952: 36 h por alumno con todos sus profesores (P02, P04, P09, P15, P17 y P18), que juntos solo tienen 34 casillas libres para el grupo. Faltan 2 h: habrá choques sin importar el algoritmo."
+    - Con hasta 14 profesores por grupo se revisan todos los subconjuntos (en ISyTE son de 4 a 10); con más, solo los individuales y el total.
+  - Cada asignación tiene al menos un salón físico que cumple capacidad y equipo (error).
+  - Componentes sin profesor (aviso).
 - Worker: la corrida avanza por pasos para que el Worker ceda el turno entre generaciones y pueda atender el mensaje de cancelar. Una cancelación conserva el mejor encontrado.
 - Tiempo (sintético, población 80, en Node):
   - Cada evaluación cuesta de 65 a 80 µs y cada hijo hace unos 230 movimientos evaluados, así que cada generación tarda cerca de 1.2 s.
@@ -261,14 +270,29 @@ Diseño general: menú izquierdo (Datos: Mapa curricular, Grupos y asignaciones,
 6. Configuración: días activos, hora inicial y final (7 a 21 por defecto), periodo, formato de exportación.
 7. Horarios: por grupo, profesor o salón. Edición manual: elegir materia en el panel, arrastrar en la cuadrícula para cubrir horas, Supr o Retroceso borra. Choques marcados en vivo; clases colocadas a mano quedan fijas.
 8. Vista general: por día, columnas = salones y filas = horas (nada se encima); opción de semana completa.
-9. Ejecutar: guardar y validar (errores bloquean, avisos no), progreso con generación y mejor aptitud, cancelar, resultado con las penalizaciones principales.
+9. Ejecutar: guardar y validar con `validarFactibilidad` (errores bloquean, avisos no), progreso con generación y mejor aptitud, cancelar, resultado con las penalizaciones principales.
 
 Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámbar prefiere no, gris rayado restricción, azul clase, borde rojo choque, ícono de alfiler para clase fija.
 
 ## 7. Experimentos para el artículo
 
 - Horario real (reconstruido de los horarios de muestra) contra horario generado, con la misma función de aptitud. El horario real se compara sin `horasSinCubrir` (`npm run evaluar -- datos/horario-real.json --excluir horasSinCubrir`): esas 20 horas vienen de subgrupos que no se publicaron, no de errores del horario. Resultado actual: 120 h duras (capacidad 92, computadoras 28) y 1137 de blandas (bloque largo 550, fuera de turno 270, HC o HT en sala de cómputo 88, cambio de salón 72, misma materia 55, laboratorio antes que la clase 45, horario parejo 45, fragmentación 12).
-- AG puro contra memético: generaciones hasta cero choques y penalización final, varias corridas.
+- AG puro contra memético: `npm run experimentos` (`scripts/experimentos.ts`).
+  - Los dos con el mismo límite de tiempo (60 s por corrida) y 10 semillas cada uno (1 a 10), sobre `datos/sintetico.json`. Generaciones y paro sin mejora quedan sin límite práctico: solo para el tiempo. Los demás parámetros son los de `configuracion.algoritmo`.
+  - Opciones: `--tiempo S`, `--semillas N`, `--archivo`, `--real`, `--salida` (por defecto `resultados/experimentos`, ignorada por git).
+  - `corridas.csv`: una fila por corrida con duras, blandas, generaciones, evaluaciones, milisegundos, motivo de paro, generación, evaluaciones y milisegundos hasta llegar a 0 duras, la cantidad de cada regla y la penalización de cada blanda.
+  - `convergencia.csv`: la mejor aptitud (duras y blandas) y el promedio de la población contra las evaluaciones y el tiempo; una fila en la primera generación, cada vez que mejora el mejor y en la última.
+  - `comparacion.csv` y `mejor-horario.json`: el mejor horario de todas las corridas contra `datos/horario-real.json`, cada uno evaluado con su propio proyecto y sin las reglas de profesor ni `horasSinCubrir` (el real no tiene profesores ni todos sus subgrupos).
+  - Imprime la validación previa, una línea por corrida, el resumen por tipo (media ± desviación estándar) y la comparación con el real.
+  - Resultados del 1 de diciembre de 2026 (sintético corregido, 10 semillas, 60 s por corrida; media ± desviación estándar):
+
+    | Tipo | Duras (h) | Blandas | Corridas con 0 duras | Evaluaciones | Generaciones | Hasta 0 duras |
+    |---|---|---|---|---|---|---|
+    | Memético | 0.0 ± 0.0 | 446.9 ± 46.2 (mejor: 382) | 10 de 10 | 892 068 ± 34 701 | 49 ± 2 | 28 616 ± 9 042 evaluaciones, 2.4 ± 0.8 s (generación 0 o 1) |
+    | Genético | 1.7 ± 0.7 | 643.8 ± 86.8 | 0 de 10 | 908 109 ± 38 853 | 11 641 ± 498 | nunca |
+
+    Con casi las mismas evaluaciones, el memético llega a 0 duras en todas las corridas y con 31% menos penalización blanda; el AG puro se queda en 1 a 3 h de choque.
+  - Mejor horario (memético, semilla 1) contra el real, sin reglas de profesor ni `horasSinCubrir`: duras 0 contra 120 h (capacidad 92 y computadoras 28 en el real); blandas 367 contra 1137. El generado no tiene bloques de más de 2 h (real: 550), tiene menos fuera de turno (170 contra 270), misma materia (5 contra 55) y HC o HT en sala de cómputo (13 contra 88), y ninguna fragmentación (0 contra 12). Queda un poco peor en cambio de salón (80 contra 72) y laboratorio antes que la clase (57 contra 45). Ojo: el real se evalúa con sus propias asignaciones (12 laboratorios en subgrupos, los demás enteros) y el generado con las del sintético.
 - Sensibilidad a población y mutación.
 - Opcional: salones fijos contra salones libres; reprogramación ante la baja de un profesor.
 
@@ -324,7 +348,11 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
   - Conserva las clases fijas de la instancia y les pone el profesor asignado a su componente.
   - Un componente cubierto por completo con clases fijas que empiezan a las 14 o después se da solo a un profesor vespertino, y sus horas cuentan en la franja vespertina. Así la clase virtual del 931 (lunes de 21 a 23) queda con P02, que es vespertino.
   - Con las materias reales: 275 horas requeridas contra 528 disponibles (52%). Matutino: 116 contra 240 (48%). Vespertino: 159 contra 328 (48%).
-  - **El 952 no tiene solución.** Cada alumno del 952 lleva 36 horas a la semana (20 de clase y taller y 16 de laboratorio), y sus 6 profesores (P02, P04, P09, P15, P17 y P18) son vespertinos: entre todos solo cubren 34 casillas (de 14 a 21, menos el jueves de 16 a 17). Así que hay al menos 2 h de choque de grupo, y es lo que encuentra el memético en las 3 semillas. Los demás grupos tienen holgura (por ejemplo, 961: 38 h contra 67 casillas). Los topes del generador son por profesor; falta revisar que, por grupo, las horas por alumno quepan en la disponibilidad conjunta de sus profesores.
+  - **Revisión por grupo** (la misma `revisarDisponibilidadGrupos` de la validación previa). Los topes de carga son por profesor y no garantizan que cada grupo quepa: en la primera versión, los 6 profesores del 952 eran vespertinos y le daban 36 h por alumno en 34 casillas (de 14 a 21, menos el jueves de 16 a 17), así que había al menos 2 h de choque de grupo, que es justo lo que encontró el memético en 3 semillas. El 941 tenía un aviso: 29 h en 33 casillas con P03, P05, P11 y P12 (margen de 14%).
+    - Mientras un grupo tenga error o aviso, el generador reasigna lo que deje al grupo con más margen: primero mueve una materia (o un componente suelto) del subconjunto más justo a otro profesor con carga libre, de tiempo completo si se puede; si nadie tiene carga libre, intercambia un componente del grupo con uno de otro grupo, sin que nadie pase de sus topes. No mueve componentes con clases fijas y ningún otro grupo tocado puede quedar con error o aviso.
+    - Reasignaciones actuales (6): 941 Paradigmas HC de P05 (matutino) a P16 (tiempo completo); 952 Base de Datos HC de P15 a P06 (tiempo completo); 952 Análisis de Algoritmos HT de P04 a P08 (poca disponibilidad); y tres intercambios con profesores de tiempo completo: 952 Base de Datos HL (P15 ↔ P16, con 932 Programación Estructurada HL), 952 Análisis de Algoritmos HC (P04 ↔ P13, con 932 Tecnología y Sociedad HT) y 952 Análisis de Algoritmos HL (P04 ↔ P10, con 982 Tópicos Selectos de Investigación HC).
+    - Resultado: los 7 grupos sin error ni aviso. Los más justos: 941 (27 h en 33 casillas con P03, P05, P11 y P12; 22%), 972 (30 h en 37; 23%) y 952 (27 h en 34 con P02, P09, P15, P17 y P18; 26%).
+    - El script imprime las reasignaciones y una tabla por grupo: nivel, horas por alumno, subconjunto más justo, sus horas, casillas y margen.
 - `datos/horario-real.json`: la misma instancia que `isyte-2026-2.json`, pero con las 127 clases publicadas en `horario`, sin profesor. Sirve para evaluar el horario real con la misma función de aptitud; las reglas de profesor se saltan porque `profesor` es `null`.
   - Solo la clase en salón virtual es fija; las demás tienen `fija: false`.
   - Sus asignaciones siguen la estructura publicada: `subgrupos: 2` solo en los 12 laboratorios que el CSV marca con "Grupo 1" o "Grupo 2". Los 13 que la instancia divide solo por capacidad van enteros, como se dieron, para que la aptitud marque como violación de capacidad o equipo lo que de verdad pasó (por ejemplo, laboratorios de 952 con 38 alumnos en E45-201).
@@ -360,5 +388,4 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
   - Horarios de los subgrupos de laboratorio que no aparecen en las imágenes, para completar `datos/horario-real.json`.
   - Última hora de clase (20:00 o 21:00).
 - Por decidir con el equipo:
-  - Corregir `datos/sintetico.json` para que el 952 tenga solución, por ejemplo dando alguna de sus materias a un profesor de tiempo completo o agregando al generador la revisión por grupo (ver sección 8).
-  - Revisar contra el PDF la lista de lo que se tomó de Jat y Yang (2008) (sección 5).
+  - Revisar contra el PDF la lista de lo que se tomó de Jat y Yang (2008) (sección 5). El PDF va en `docs/` (los `docs/*.pdf` están en `.gitignore`); al 1 de diciembre de 2026 todavía no estaba ahí.

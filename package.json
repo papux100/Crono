@@ -12,7 +12,8 @@
     "generar:sintetico": "node scripts/generar-sintetico.ts",
     "test": "node scripts/pruebas.ts",
     "evaluar": "node scripts/evaluar.ts",
-    "correr": "node scripts/correr.ts"
+    "correr": "node scripts/correr.ts",
+    "experimentos": "node scripts/experimentos.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

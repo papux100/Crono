@@ -14,6 +14,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { validarFactibilidad } from '../src/algoritmo/factibilidad.ts'
 import { ejecutar, type Progreso } from '../src/algoritmo/memetico.ts'
 import type { ParametrosAlgoritmo, Proyecto } from '../src/modelo/index.ts'
 import { imprimirDesglose } from './reporte.ts'
@@ -77,6 +78,12 @@ for (let i = 0; i < args.length; i++) {
 if (!archivo) uso('Falta el archivo del proyecto.')
 
 const proyecto = JSON.parse(readFileSync(path.resolve(archivo), 'utf8')) as Proyecto
+
+// Validación previa: en la interfaz los errores bloquean; aquí solo se muestran.
+const hallazgos = validarFactibilidad(proyecto)
+console.log(hallazgos.length ? 'Validación previa:' : 'Validación previa: sin errores ni avisos.')
+for (const h of hallazgos) console.log(`  [${h.nivel}] ${h.mensaje}`)
+console.log()
 
 const fmt = (n: number, d = 1) => n.toFixed(d)
 const linea = (p: Progreso) =>

@@ -44,7 +44,7 @@ export interface Progreso {
   ms: number
 }
 
-export type MotivoParo = 'generaciones' | 'sinMejora' | 'cancelado'
+export type MotivoParo = 'generaciones' | 'sinMejora' | 'tiempo' | 'cancelado'
 
 export interface ResultadoCorrida {
   /** Horario del mejor individuo, con las clases fijas. */
@@ -65,6 +65,11 @@ export interface OpcionesCorrida {
   parametros?: Partial<ParametrosAlgoritmo>
   /** Reloj en milisegundos (por defecto `performance.now`). */
   reloj?: () => number
+  /**
+   * Límite de tiempo en milisegundos. Se revisa al terminar cada generación, así que la corrida puede
+   * pasarse por lo que tarda una generación.
+   */
+  limiteMs?: number
 }
 
 export interface Corrida {
@@ -169,6 +174,7 @@ export function crearCorrida(proyecto: Proyecto, opciones: OpcionesCorrida = {})
       const p = registrar()
       if (cancelado) motivo = 'cancelado'
       else if (generacion >= parametros.generaciones) motivo = 'generaciones'
+      else if (opciones.limiteMs !== undefined && p.ms >= opciones.limiteMs) motivo = 'tiempo'
       else if (sinMejora >= parametros.paroSinMejora) motivo = 'sinMejora'
       return p
     },

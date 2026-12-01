@@ -173,4 +173,16 @@ describe('corrida', () => {
     expect(r.motivo).toBe('sinMejora')
     expect(r.generaciones).toBeLessThan(500)
   })
+
+  test('límite de tiempo (reloj falso que avanza 50 ms por consulta)', () => {
+    let t = 0
+    const r = ejecutar(proyectoBase(), {
+      parametros: { ...RAPIDO, generaciones: 1000, paroSinMejora: 1000, semilla: 1 },
+      reloj: () => (t += 50),
+      limiteMs: 1000,
+    })
+    expect(r.motivo).toBe('tiempo')
+    expect(r.generaciones).toBeLessThan(1000)
+    expect(r.historial[r.historial.length - 1].ms).toBeGreaterThanOrEqual(1000)
+  })
 })
