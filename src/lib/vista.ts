@@ -1,0 +1,75 @@
+// Arma lo que muestra la cuadrícula para un grupo, un profesor o un salón: bloques con su texto y
+// color, y las casillas sombreadas (restricciones obligatorias que aplican, `ocupado` y "prefiere no").
+
+import type { BloqueCuadricula, SombraCuadricula } from '@/componentes/cuadricula/Cuadricula'
+import { LETRA_COMPONENTE, letraSubgrupo } from '@/lib/formato'
+import type { Proyecto, Restriccion } from '@/modelo'
+import type { TipoVista } from '@/store/interfaz'
+import { colorMateria } from './colores'
+
+export interface Vista {
+  bloques: BloqueCuadricula[]
+  sombras: SombraCuadricula[]
+  horas: number
+  conChoque: number
+}
+
+function aplica(r: Restriccion, proyecto: Proyecto, tipo: TipoVista, id: string): boolean {
+  const a = r.aplicaA
+  if (a.tipo === 'todos') return true
+  if (tipo === 'grupo') {
+    const grupo = proyecto.grupos.find((g) => g.id === id)
+    return (a.tipo === 'grupos' && a.ids.includes(id)) || (a.tipo === 'semestres' && !!grupo && a.ids.includes(grupo.semestre))
+  }
+  if (tipo === 'profesor') return a.tipo === 'profesores' && a.ids.includes(id)
+  return a.tipo === 'salones' && a.ids.includes(id)
+}
+
+export function armarVista(proyecto: Proyecto, tipo: TipoVista, id: string | null, conChoque: ReadonlySet<string>): Vista {
+  if (!id) return { bloques: [], sombras: [], horas: 0, conChoque: 0 }
+  const indiceMateria = new Map(proyecto.materias.map((m, i) => [m.id, i]))
+  const nombreMateria = new Map(proyecto.materias.map((m) => [m.id, m.nombre]))
+
+  const clases = proyecto.horario.filter((c) => (tipo === 'grupo' ? c.grupo : tipo === 'profesor' ? c.profesor : c.salon) === id)
+  const bloques: BloqueCuadricula[] = clases.map((c) => {
+    const sub = letraSubgrupo(c.subgrupo)
+    const partes =
+      tipo === 'grupo' ? [c.salon, c.profesor] : tipo === 'profesor' ? [c.grupo, c.salon] : [c.grupo, c.profesor]
+    return {
+      id: c.id,
+      dia: c.dia,
+      inicio: c.hora,
+      duracion: c.duracion,
+      // Solo en la vista por grupo se parte la columna en subgrupos.
+      carril: tipo === 'grupo' && c.subgrupo ? (c.subgrupo === 1 ? 'A' : 'B') : 'completo',
+      color: colorMateria(indiceMateria.get(c.materia) ?? 0),
+      titulo: nombreMateria.get(c.materia) ?? c.materia,
+      etiqueta: LETRA_COMPONENTE[c.componente] + (sub ? ` · ${sub}` : ''),
+      detalle: partes.filter(Boolean).join(' · '),
+      choque: conChoque.has(c.id),
+      fija: c.fija,
+    }
+  })
+
+  const sombras: SombraCuadricula[] = []
+  for (const r of proyecto.restricciones) {
+    if (r.tipo !== 'obligatoria' || !aplica(r, proyecto, tipo, id)) continue
+    for (const dia of r.dias) for (let h = r.desde; h < r.hasta; h++) sombras.push({ dia, hora: h, tipo: 'restriccion', titulo: r.nombre })
+  }
+  if (tipo === 'profesor') {
+    const p = proyecto.profesores.find((x) => x.id === id)
+    for (const [dia, h] of p?.ocupado ?? []) sombras.push({ dia, hora: h, tipo: 'ocupado', titulo: 'No disponible' })
+    for (const [dia, h] of p?.prefiereNo ?? []) sombras.push({ dia, hora: h, tipo: 'prefiereNo', titulo: 'Prefiere no' })
+  }
+  if (tipo === 'salon') {
+    const s = proyecto.salones.find((x) => x.id === id)
+    for (const [dia, h] of s?.ocupado ?? []) sombras.push({ dia, hora: h, tipo: 'ocupado', titulo: 'Ocupado por otro programa' })
+  }
+
+  return {
+    bloques,
+    sombras,
+    horas: clases.reduce((s, c) => s + c.duracion, 0),
+    conChoque: bloques.filter((b) => b.choque).length,
+  }
+}
