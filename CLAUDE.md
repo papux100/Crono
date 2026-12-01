@@ -38,6 +38,10 @@ scripts/
 - Textos de la interfaz y comentarios en español.
 - Profesores identificados por código (P01, P02...), nunca por nombre real.
 
+## Git
+
+- Trabajar solo en `main`: no crear ramas nuevas. Los commits van directo a `main`.
+
 ## Nombres
 
 - La aplicación se llama CRONO.
