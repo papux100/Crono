@@ -1,12 +1,12 @@
 import { create } from 'zustand'
 import type { Progreso, ResultadoCorrida } from '@/algoritmo/memetico'
-import type { Profesor } from '@/modelo'
+import type { Asignacion, Profesor } from '@/modelo'
 
 // Estado de la interfaz (no se guarda en el JSON del proyecto): pantalla activa, vista de Horarios,
 // clase seleccionada, origen del proyecto, la corrida del algoritmo y el profesor que se edita
 // con la copia de los profesores al abrir el proyecto (para Restablecer).
 
-export type Pantalla = 'horarios' | 'evaluacion' | 'ejecutar' | 'profesores'
+export type Pantalla = 'horarios' | 'evaluacion' | 'ejecutar' | 'profesores' | 'grupos'
 export type TipoVista = 'grupo' | 'profesor' | 'salon'
 export type PestanaPanel = 'detalles' | 'algoritmo'
 
@@ -46,6 +46,10 @@ interface EstadoInterfaz {
    * app). Restablecer vuelve a ella. No se guarda en el JSON ni en el respaldo.
    */
   profesoresAlAbrir: Profesor[]
+  /** Grupo seleccionado en la pantalla Grupos y asignaciones. */
+  grupoEditado: string | null
+  /** Copia de las asignaciones al abrir el proyecto, para marcar "(modificado)". */
+  asignacionesAlAbrir: Asignacion[]
   irA: (pantalla: Pantalla) => void
   verVista: (tipo: TipoVista, id: string | null) => void
   seleccionarClase: (id: string | null) => void
@@ -55,6 +59,8 @@ interface EstadoInterfaz {
   setRespaldo: (fecha: Date | null) => void
   verProfesor: (id: string | null) => void
   setProfesoresAlAbrir: (profesores: Profesor[]) => void
+  verGrupo: (id: string | null) => void
+  setAsignacionesAlAbrir: (asignaciones: Asignacion[]) => void
 }
 
 export const useInterfaz = create<EstadoInterfaz>()((set) => ({
@@ -67,6 +73,8 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   respaldo: null,
   profesorEditado: null,
   profesoresAlAbrir: [],
+  grupoEditado: null,
+  asignacionesAlAbrir: [],
   irA: (pantalla) => set({ pantalla }),
   verVista: (tipo, id) => set({ vista: { tipo, id } }),
   seleccionarClase: (id) => set(id ? { claseSeleccionada: id, pestana: 'detalles' } : { claseSeleccionada: null }),
@@ -76,4 +84,6 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   setRespaldo: (respaldo) => set({ respaldo }),
   verProfesor: (profesorEditado) => set({ profesorEditado }),
   setProfesoresAlAbrir: (profesoresAlAbrir) => set({ profesoresAlAbrir }),
+  verGrupo: (grupoEditado) => set({ grupoEditado }),
+  setAsignacionesAlAbrir: (asignacionesAlAbrir) => set({ asignacionesAlAbrir }),
 }))

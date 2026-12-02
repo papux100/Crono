@@ -12,11 +12,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Cuadricula, LeyendaCuadricula, type ColorBloque } from '@/componentes/cuadricula/Cuadricula'
+import { materiasAsignadas, puedeImpartir } from '@/lib/asignaciones'
 import { useEvaluacion } from '@/lib/evaluacion'
 import { aplicarPincel, mismaDisponibilidad, resumenAviso, violacionesDelProfesor, type Pincel, type ResumenAviso } from '@/lib/pincel'
 import { cn } from '@/lib/utils'
 import { armarVista } from '@/lib/vista'
-import type { Casilla, Profesor } from '@/modelo'
+import type { Casilla, Materia, Profesor, Proyecto } from '@/modelo'
 import { useInterfaz } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
 
@@ -71,10 +72,18 @@ export function Profesores() {
     cambiarProfesor(({ maxHorasDia: _anterior, ...resto }) => (max === null ? resto : { ...resto, maxHorasDia: max }))
   const restablecer = () =>
     previo &&
-    cambiarProfesor(({ maxHorasDia: _anterior, ...resto }) => {
+    cambiarProfesor(({ maxHorasDia: _max, materias: _materias, ...resto }) => {
       const copia = structuredClone(previo)
-      return { ...resto, ocupado: copia.ocupado, prefiereNo: copia.prefiereNo, ...(copia.maxHorasDia !== undefined ? { maxHorasDia: copia.maxHorasDia } : {}) }
+      return {
+        ...resto,
+        ocupado: copia.ocupado,
+        prefiereNo: copia.prefiereNo,
+        ...(copia.maxHorasDia !== undefined ? { maxHorasDia: copia.maxHorasDia } : {}),
+        ...(copia.materias !== undefined ? { materias: copia.materias } : {}),
+      }
     })
+  const ponerMaterias = (materias: string[] | null) =>
+    cambiarProfesor(({ materias: _anterior, ...resto }) => (materias === null ? resto : { ...resto, materias }))
 
   return (
     <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-4">
@@ -128,7 +137,7 @@ export function Profesores() {
             size="sm"
             className="ml-auto"
             disabled={corriendo || !previo || mismaDisponibilidad(profesor, previo)}
-            title={previo ? 'Regresa la disponibilidad y el máximo de horas a como estaban al abrir el proyecto' : 'Este profesor no estaba al abrir el proyecto'}
+            title={previo ? 'Regresa la disponibilidad, el máximo de horas y las materias a como estaban al abrir el proyecto' : 'Este profesor no estaba al abrir el proyecto'}
             onClick={restablecer}
           >
             <RotateCcw /> Restablecer
@@ -151,6 +160,8 @@ export function Profesores() {
         </p>
 
         {revision && <RevisionDelProfesor revision={revision} />}
+
+        <MateriasQuePuedeImpartir proyecto={proyecto} profesor={profesor} deshabilitado={corriendo} onCambiar={ponerMaterias} />
       </div>
     </div>
   )
@@ -286,5 +297,111 @@ function RevisionDelProfesor({ revision }: { revision: RevisionProfesor }) {
         <div className="text-muted-foreground">{revision.mensaje}</div>
       </div>
     </div>
+  )
+}
+
+/**
+ * Materias que puede impartir (`Profesor.materias`). Con el interruptor encendido no hay lista y puede
+ * impartir cualquiera; al apagarlo, la lista empieza con las materias que hoy tiene asignadas. Una
+ * lista vacía se conserva: no puede impartir ninguna.
+ */
+function MateriasQuePuedeImpartir({
+  proyecto,
+  profesor,
+  deshabilitado,
+  onCambiar,
+}: {
+  proyecto: Proyecto
+  profesor: Profesor
+  deshabilitado: boolean
+  onCambiar: (materias: string[] | null) => void
+}) {
+  const cualquiera = profesor.materias === undefined
+  const asignadas = new Set(materiasAsignadas(proyecto, profesor.id))
+  const marcadas = new Set(profesor.materias ?? [])
+  // Se guarda en el orden de proyecto.materias.
+  const guardar = (nuevas: Set<string>) => onCambiar(proyecto.materias.filter((m) => nuevas.has(m.id)).map((m) => m.id))
+  const conjunto = (cambio: (s: Set<string>) => void) => {
+    const s = new Set(marcadas)
+    cambio(s)
+    guardar(s)
+  }
+  const porSemestre = new Map<number, Materia[]>()
+  for (const m of proyecto.materias) porSemestre.set(m.semestre, [...(porSemestre.get(m.semestre) ?? []), m])
+  const semestres = [...porSemestre.keys()].sort((a, b) => a - b)
+  const noPermitidas = [...asignadas].filter((m) => !puedeImpartir(profesor, m)).length
+
+  return (
+    <section className="space-y-3 rounded-md border p-3" aria-label="Materias que puede impartir">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-base font-semibold">Materias que puede impartir</h2>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={cualquiera}
+          disabled={deshabilitado}
+          onClick={() => onCambiar(cualquiera ? materiasAsignadas(proyecto, profesor.id) : null)}
+          className="flex items-center gap-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <span className={cn('relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors', cualquiera ? 'bg-primary' : 'bg-input')}>
+            <span className={cn('absolute top-0.5 size-4 rounded-full bg-background shadow transition-transform', cualquiera ? 'translate-x-4' : 'translate-x-0.5')} />
+          </span>
+          Puede impartir cualquier materia
+        </button>
+        {!cualquiera && (
+          <span className="text-sm text-muted-foreground">
+            {plural(marcadas.size, 'materia marcada', 'materias marcadas')}
+            {noPermitidas > 0 && <span className="text-destructive"> · {plural(noPermitidas, 'asignada no permitida', 'asignadas no permitidas')}</span>}
+          </span>
+        )}
+      </div>
+
+      {!cualquiera && (
+        <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+          {semestres.map((semestre) => {
+            const materias = porSemestre.get(semestre)!
+            return (
+              <fieldset key={semestre} className="space-y-1" disabled={deshabilitado}>
+                <legend className="flex w-full items-center gap-2 text-sm font-medium">
+                  {semestre}.º semestre
+                  <span className="ml-auto flex gap-1 text-xs font-normal">
+                    <button type="button" className="underline disabled:no-underline" onClick={() => conjunto((s) => materias.forEach((m) => s.add(m.id)))}>
+                      Todas
+                    </button>
+                    <span className="text-muted-foreground">·</span>
+                    <button type="button" className="underline disabled:no-underline" onClick={() => conjunto((s) => materias.forEach((m) => s.delete(m.id)))}>
+                      Ninguna
+                    </button>
+                  </span>
+                </legend>
+                {materias.map((m) => {
+                  const asignada = asignadas.has(m.id)
+                  return (
+                    <label key={m.id} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-primary"
+                        checked={marcadas.has(m.id)}
+                        onChange={(e) => conjunto((s) => (e.target.checked ? s.add(m.id) : s.delete(m.id)))}
+                      />
+                      <span className="truncate">{m.nombre}</span>
+                      {m.optativa && <span className="text-xs text-muted-foreground">optativa</span>}
+                      {asignada && (
+                        <span
+                          className={cn('ml-auto shrink-0 rounded-sm px-1 text-[10px] font-medium', marcadas.has(m.id) ? 'bg-muted text-muted-foreground' : 'bg-destructive/15 text-destructive')}
+                          title={marcadas.has(m.id) ? 'La imparte hoy en algún grupo' : 'La imparte hoy pero no está permitida: error en la validación previa'}
+                        >
+                          asignada
+                        </span>
+                      )}
+                    </label>
+                  )
+                })}
+              </fieldset>
+            )
+          })}
+        </div>
+      )}
+    </section>
   )
 }

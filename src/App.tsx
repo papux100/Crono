@@ -3,6 +3,7 @@ import { MenuLateral } from '@/componentes/MenuLateral'
 import { PanelDerecho } from '@/componentes/PanelDerecho'
 import { Ejecutar } from '@/pantallas/Ejecutar'
 import { Evaluacion } from '@/pantallas/Evaluacion'
+import { Grupos } from '@/pantallas/Grupos'
 import { Horarios } from '@/pantallas/Horarios'
 import { Profesores } from '@/pantallas/Profesores'
 import { useInterfaz } from '@/store/interfaz'
@@ -21,6 +22,7 @@ function App() {
           {pantalla === 'evaluacion' && <Evaluacion />}
           {pantalla === 'ejecutar' && <Ejecutar />}
           {pantalla === 'profesores' && <Profesores />}
+          {pantalla === 'grupos' && <Grupos />}
         </main>
         <PanelDerecho />
       </div>

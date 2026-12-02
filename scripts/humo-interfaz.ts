@@ -1,7 +1,9 @@
 // Prueba de humo de la interfaz sin navegador: carga App con el SSR de Vite y la renderiza a texto
 // con los dos ejemplos, en cada pantalla y en las tres vistas de Horarios. Falla si algún render
 // lanza un error. No revisa el aspecto visual. En Profesores también edita la disponibilidad (con la
-// función pura del pincel) y revisa el aviso, la marca "(modificado)" y la edición desactivada.
+// función pura del pincel) y revisa el aviso, la marca "(modificado)" y la edición desactivada. En
+// Grupos y asignaciones cambia profesores y revisa el error de Ejecutar, el aviso de choque, Horarios
+// y el JSON que se guardaría.
 //
 // Uso: npm run humo
 
@@ -46,7 +48,7 @@ try {
   for (const ejemplo of ['sintetico', 'publicado'] as const) {
     archivo.cargarEjemplo(ejemplo)
     const ui = useInterfaz.getState()
-    for (const pantalla of ['horarios', 'evaluacion', 'ejecutar', 'profesores'] as const) {
+    for (const pantalla of ['horarios', 'evaluacion', 'ejecutar', 'profesores', 'grupos'] as const) {
       ui.irA(pantalla)
       const html = render(`${ejemplo} · ${pantalla}`)
       if (ejemplo === 'publicado' && pantalla === 'evaluacion') {
@@ -64,6 +66,20 @@ try {
         noDebeContener(html, '(modificado)', 'sintético · profesores sin editar')
       }
       if (ejemplo === 'publicado' && pantalla === 'profesores') debeContener(html, 'no tiene profesores', 'publicado · profesores')
+      if (ejemplo === 'sintetico' && pantalla === 'profesores') {
+        debeContener(html, 'Materias que puede impartir', 'sintético · profesores')
+        debeContener(html, 'role="switch" aria-checked="true"', 'sintético · profesores (cualquier materia)')
+      }
+      if (ejemplo === 'sintetico' && pantalla === 'grupos') {
+        debeContener(html, 'Grupo <!-- -->931', 'sintético · grupos')
+        debeContener(html, 'Metodología de la Investigación', 'sintético · grupos')
+        noDebeContener(html, 'no puede impartir', 'sintético · grupos sin errores')
+      }
+      if (ejemplo === 'publicado' && pantalla === 'grupos') {
+        debeContener(html, 'Este proyecto no tiene profesores', 'publicado · grupos')
+        noDebeContener(html, 'Sin profesor.', 'publicado · grupos sin marcas por sin profesor')
+        noDebeContener(html, 'aria-label="Sin profesor"', 'publicado · grupos sin marcas por sin profesor')
+      }
     }
     ui.irA('horarios')
     const p = useProyecto.getState().proyecto
@@ -123,6 +139,74 @@ try {
   useInterfaz.getState().setCorrida({ estado: 'corriendo' })
   debeContener(render('sintético · profesores con el algoritmo corriendo'), 'El algoritmo está corriendo; la edición se reactiva al terminar.', 'profesores · corriendo')
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
+
+  // Materias que puede impartir y Grupos y asignaciones, sobre el ejemplo recién cargado con el horario
+  // de la corrida (sin las ediciones de disponibilidad de arriba).
+  const asig = await servidor.ssrLoadModule('/src/lib/asignaciones.ts')
+  const { nombreClase } = await servidor.ssrLoadModule('/src/modelo/index.ts')
+  archivo.cargarEjemplo('sintetico')
+  useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
+  const correrDesactivado = (html: string) => /<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Correr<\/button>/.test(html)
+  noDebeContener(render('sintético · grupos sin cambios'), '(modificado)', 'grupos · barra sin cambios')
+
+  // Un profesor con lista vacía: no puede impartir nada de lo que tiene asignado.
+  const conProfesor = proyectoActual().asignaciones.find((a) => a.profesor)!
+  const idVacio = conProfesor.profesor!
+  cambiarProfesor(idVacio, (p) => ({ ...p, materias: [] }))
+  useInterfaz.getState().irA('ejecutar')
+  let html2 = render(`sintético · ejecutar con ${idVacio} sin materias`)
+  debeContener(html2, `${idVacio} no puede impartir`, 'ejecutar · error profesorNoImparte')
+  if (correrDesactivado(html2)) console.log('ok     ejecutar · Correr desactivado con el error')
+  else (fallas++, console.log('FALLA  ejecutar · Correr no está desactivado con el error'))
+  useInterfaz.getState().irA('grupos')
+  useInterfaz.getState().verGrupo(conProfesor.grupo)
+  html2 = render(`sintético · grupos ${conProfesor.grupo} con ${idVacio} sin materias`)
+  debeContener(html2, 'no puede impartir esta materia', 'grupos · fila en rojo')
+  debeContener(html2, '(modificado)', 'grupos · barra con materias cambiadas')
+  useInterfaz.getState().irA('profesores')
+  useInterfaz.getState().verProfesor(idVacio)
+  html2 = render(`sintético · profesores ${idVacio} sin materias`)
+  debeContener(html2, 'role="switch" aria-checked="false"', 'profesores · interruptor apagado')
+  debeContener(html2, 'asignadas no permitidas', 'profesores · asignadas no permitidas')
+  cambiarProfesor(idVacio, ({ materias: _m, ...resto }) => resto)
+  useInterfaz.getState().irA('ejecutar')
+  html2 = render('sintético · ejecutar con todas las materias permitidas')
+  noDebeContener(html2, 'no puede impartir', 'ejecutar · sin error profesorNoImparte')
+  if (!correrDesactivado(html2)) console.log('ok     ejecutar · Correr activo sin errores')
+  else (fallas++, console.log('FALLA  ejecutar · Correr desactivado sin errores'))
+
+  // Cambiar el profesor de una clase al de otra clase a la misma hora (de otro grupo): choque.
+  const h = proyectoActual().horario
+  const solapan = (a: (typeof h)[number], b: (typeof h)[number]) => a.dia === b.dia && a.hora < b.hora + b.duracion && b.hora < a.hora + a.duracion
+  const par = h.flatMap((a) => h.filter((b) => b.grupo !== a.grupo && a.profesor && b.profesor && a.profesor !== b.profesor && solapan(a, b)).map((b) => [a, b] as const))[0]
+  const [c1, c2] = par
+  const nuevo = c1.profesor!
+  const nombreMateria = proyectoActual().materias.find((m) => m.id === c2.materia)!.nombre
+  const titulo = nombreClase(c2.grupo, nombreMateria, c2.componente, c2.subgrupo)
+  useProyecto.getState().actualizar((p: Proyecto) => asig.cambiarProfesorAsignacion(p, { grupo: c2.grupo, materia: c2.materia, componente: c2.componente }, nuevo))
+  useInterfaz.getState().irA('grupos')
+  useInterfaz.getState().verGrupo(c2.grupo)
+  html2 = render(`sintético · grupos ${c2.grupo} con ${titulo} pasada a ${nuevo}`)
+  debeContener(html2, 'El horario actual queda con choques de profesor', 'grupos · aviso de choque')
+  debeContener(html2, 'Ir a Ejecutar', 'grupos · aviso de choque')
+  noDebeContener(html2, 'Estas clases son fijas', 'grupos · aviso sin clases fijas')
+  debeContener(html2, '(modificado)', 'grupos · barra con asignación cambiada')
+  useInterfaz.getState().irA('horarios')
+  useInterfaz.getState().verVista('grupo', c2.grupo)
+  debeContener(render(`sintético · horarios del grupo ${c2.grupo}`), `${titulo}\n${c2.salon} · ${nuevo}`, 'horarios por grupo · profesor nuevo')
+  useInterfaz.getState().verVista('profesor', nuevo)
+  debeContener(render(`sintético · horarios de ${nuevo}`), `title="${titulo}\n`, 'horarios por profesor · clase con el profesor nuevo')
+  const guardado = JSON.parse(JSON.stringify(proyectoActual())) as Proyecto
+  const ok =
+    guardado.horario.filter((c) => c.grupo === c2.grupo && c.materia === c2.materia && c.componente === c2.componente).every((c) => c.profesor === nuevo) &&
+    guardado.asignaciones.find((a) => a.grupo === c2.grupo && a.materia === c2.materia && a.componente === c2.componente)?.profesor === nuevo
+  if (ok) console.log('ok     guardar · el JSON lleva el profesor nuevo en la asignación y sus clases')
+  else (fallas++, console.log('FALLA  guardar · el JSON no lleva el profesor nuevo'))
+
+  // Si todas las clases del choque son fijas, el aviso lo dice.
+  useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: p.horario.map((c) => ({ ...c, fija: true })) }))
+  useInterfaz.getState().irA('grupos')
+  debeContener(render(`sintético · grupos ${c2.grupo} con el choque entre clases fijas`), 'Estas clases son fijas; volver a ejecutar no lo resuelve.', 'grupos · nota de clases fijas')
 
   // Volver a cargar el ejemplo quita la marca.
   archivo.cargarEjemplo('sintetico')

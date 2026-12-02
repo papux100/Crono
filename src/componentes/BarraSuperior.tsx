@@ -3,6 +3,7 @@ import { CalendarDays, FileJson, FolderOpen, Landmark, Play, Save } from 'lucide
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cargar, cargarEjemplo, descargar, leerArchivo } from '@/lib/archivo'
+import { asignacionesModificadas } from '@/lib/asignaciones'
 import { disponibilidadModificada } from '@/lib/pincel'
 import { useInterfaz, type Origen } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
@@ -19,7 +20,13 @@ export function BarraSuperior() {
   const origen = useInterfaz((e) => e.origen)
   const profesores = useProyecto((e) => e.proyecto.profesores)
   const alAbrir = useInterfaz((e) => e.profesoresAlAbrir)
-  const modificado = disponibilidadModificada(profesores, alAbrir)
+  const asignaciones = useProyecto((e) => e.proyecto.asignaciones)
+  const asignacionesAlAbrir = useInterfaz((e) => e.asignacionesAlAbrir)
+  const cambios = [
+    disponibilidadModificada(profesores, alAbrir) && 'la disponibilidad o las materias de algún profesor',
+    asignacionesModificadas(asignaciones, asignacionesAlAbrir) && 'el profesor de alguna asignación',
+  ].filter(Boolean)
+  const modificado = cambios.length > 0
   const respaldo = useInterfaz((e) => e.respaldo)
   const corriendo = useInterfaz((e) => e.corrida.estado === 'corriendo' || e.corrida.estado === 'cancelando')
   const irA = useInterfaz((e) => e.irA)
@@ -44,7 +51,7 @@ export function BarraSuperior() {
         <span className="text-sm text-muted-foreground">
           {configuracion.carrera} · {configuracion.periodo}
         </span>
-        <Badge variant="secondary" title={modificado ? 'La disponibilidad de algún profesor cambió desde que se abrió el proyecto' : undefined}>
+        <Badge variant="secondary" title={modificado ? `Cambió ${cambios.join(' y ')} desde que se abrió el proyecto` : undefined}>
           {NOMBRE_ORIGEN[origen]}
           {modificado && ' (modificado)'}
         </Badge>

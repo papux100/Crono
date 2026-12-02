@@ -14,6 +14,7 @@ import { GraficaConvergencia } from '@/componentes/GraficaConvergencia'
 import { cancelar, correr } from '@/lib/corrida'
 import { numero } from '@/lib/formato'
 import { cargarEjemplo } from '@/lib/archivo'
+import { revisarAsignaciones } from '@/lib/asignaciones'
 import { ALGORITMO_POR_DEFECTO, type ParametrosAlgoritmo, type TipoAlgoritmo } from '@/modelo'
 import { useInterfaz } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
@@ -31,7 +32,9 @@ export function Ejecutar() {
   const actualizar = useProyecto((e) => e.actualizar)
   const corrida = useInterfaz((e) => e.corrida)
   const irA = useInterfaz((e) => e.irA)
-  const hallazgos = useMemo(() => validarFactibilidad(proyecto), [proyecto])
+  // Con el proyecto actual: cada edición crea un proyecto nuevo y se vuelve a validar. Incluye las
+  // asignaciones con un profesor que no puede impartir la materia (`Profesor.materias`).
+  const hallazgos = useMemo(() => [...revisarAsignaciones(proyecto), ...validarFactibilidad(proyecto)], [proyecto])
   const grupos = useMemo(() => revisarDisponibilidadGrupos(proyecto), [proyecto])
   const errores = hallazgos.filter((h) => h.nivel === 'error')
   const ocupado = corrida.estado === 'corriendo' || corrida.estado === 'cancelando'
