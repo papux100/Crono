@@ -36,6 +36,9 @@ export function cargar(proyecto: Proyecto, origen: Origen) {
   const ui = useInterfaz.getState()
   ui.setOrigen(origen)
   ui.seleccionarClase(null)
+  // Copia para Restablecer y para marcar "(modificado)" en la barra superior.
+  ui.setProfesoresAlAbrir(structuredClone(proyecto.profesores))
+  if (!proyecto.profesores.some((p) => p.id === ui.profesorEditado)) ui.verProfesor(proyecto.profesores[0]?.id ?? null)
   const { tipo, id } = ui.vista
   const ids =
     tipo === 'grupo' ? proyecto.grupos.map((g) => g.id) : tipo === 'profesor' ? proyecto.profesores.map((p) => p.id) : proyecto.salones.map((s) => s.id)

@@ -1,16 +1,17 @@
 // Cuadrícula semanal reutilizable: columnas por día, filas por hora. Recibe los bloques ya armados
 // (texto, color, carril) y las casillas sombreadas, así sirve para las vistas por grupo, profesor y
-// salón, y después para la edición manual.
+// salón, y para pintar la disponibilidad en la pantalla Profesores (prop `pintar`).
 //
 // Colores (docs/contexto.md, sección 6): blanco disponible, gris rayado restricción, rojo no
 // disponible u ocupado, ámbar prefiere no, color de la materia en las clases, borde rojo si la
 // clase tiene una violación dura y alfiler si es fija.
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pin } from 'lucide-react'
 import { NOMBRE_DIA, hora } from '@/lib/formato'
+import { casillasColumna, casillasFila, casillasRectangulo } from '@/lib/pincel'
 import { cn } from '@/lib/utils'
-import type { Dia } from '@/modelo'
+import type { Casilla, Dia } from '@/modelo'
 import { acomodarBloques, type Carril } from './acomodo'
 
 export interface ColorBloque {
@@ -47,6 +48,24 @@ export interface SombraCuadricula {
   titulo: string
 }
 
+/**
+ * Modo de pintar (pantalla Profesores): clic o arrastre en rectángulo sobre las casillas del horario
+ * configurado, y clic en el encabezado de un día o en una hora para la columna o la fila completa.
+ * Los bloques de clase se ven encima pero no reciben eventos, así se puede pintar debajo.
+ */
+export interface PintarCuadricula {
+  /** Se llama una vez por clic, arrastre o encabezado, con las casillas que tocó. */
+  onPintar: (casillas: Casilla[]) => void
+  /** Color de la vista previa mientras se arrastra. */
+  colorVista: string
+  deshabilitado?: boolean
+}
+
+interface Arrastre {
+  desde: Casilla
+  hasta: Casilla
+}
+
 interface Props {
   dias: readonly Dia[]
   horaInicio: number
@@ -55,6 +74,7 @@ interface Props {
   sombras?: readonly SombraCuadricula[]
   seleccionado?: string | null
   onSeleccionar?: (id: string) => void
+  pintar?: PintarCuadricula
 }
 
 const ALTO_HORA = 56
@@ -68,7 +88,7 @@ const ESTILO_SOMBRA: Record<TipoSombra, React.CSSProperties> = {
   prefiereNo: { backgroundColor: 'rgb(245 158 11 / 0.2)' },
 }
 
-export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], seleccionado, onSeleccionar }: Props) {
+export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], seleccionado, onSeleccionar, pintar }: Props) {
   // El rango se amplía si hay bloques fuera del horario (p. ej. la clase virtual fija de 21 a 23).
   const desde = Math.min(horaInicio, ...bloques.map((b) => b.inicio))
   const hasta = Math.max(horaFin, ...bloques.map((b) => b.inicio + b.duracion))
@@ -81,29 +101,83 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
     ).map((a) => ({ ...a, bloque: porId.get(a.id)! }))
   }, [bloques, dias])
 
+  // Arrastre para pintar. Los listeners de window se ponen solo mientras se arrastra y se quitan al
+  // soltar, al cancelar el puntero o al desmontar. Leen las props más recientes desde una referencia.
+  const activo = !!pintar && !pintar.deshabilitado
+  const [arrastre, setArrastre] = useState<Arrastre | null>(null)
+  const ultimo = useRef({ arrastre, pintar, dias, horaInicio, horaFin })
+  useEffect(() => {
+    ultimo.current = { arrastre, pintar, dias, horaInicio, horaFin }
+  })
+  const arrastrando = arrastre !== null
+  useEffect(() => {
+    if (!arrastrando) return
+    const terminar = (e: PointerEvent) => {
+      const u = ultimo.current
+      setArrastre(null)
+      if (e.type !== 'pointerup' || !u.arrastre || !u.pintar || u.pintar.deshabilitado) return
+      const casillas = casillasRectangulo(u.dias, u.horaInicio, u.horaFin, u.arrastre.desde, u.arrastre.hasta)
+      if (casillas.length) u.pintar.onPintar(casillas)
+    }
+    window.addEventListener('pointerup', terminar)
+    window.addEventListener('pointercancel', terminar)
+    return () => {
+      window.removeEventListener('pointerup', terminar)
+      window.removeEventListener('pointercancel', terminar)
+    }
+  }, [arrastrando])
+  const vistaPrevia = useMemo(() => {
+    if (!activo || !arrastre) return new Set<string>()
+    return new Set(casillasRectangulo(dias, horaInicio, horaFin, arrastre.desde, arrastre.hasta).map(([d, h]) => `${d}:${h}`))
+  }, [activo, arrastre, dias, horaInicio, horaFin])
+
   return (
     <div
       className="grid min-w-[44rem] rounded-md border text-xs"
       style={{ gridTemplateColumns: `3.5rem repeat(${dias.length}, minmax(0, 1fr))` }}
     >
       <div className="border-b bg-muted/40" />
-      {dias.map((d) => (
-        <div key={d} className="border-b border-l bg-muted/40 py-1.5 text-center font-medium">
-          {NOMBRE_DIA[d]}
-        </div>
-      ))}
+      {dias.map((d) =>
+        pintar ? (
+          <button
+            key={d}
+            type="button"
+            disabled={!activo}
+            onClick={() => pintar.onPintar(casillasColumna(d, horaInicio, horaFin))}
+            title={activo ? `Pintar todo el ${NOMBRE_DIA[d].toLowerCase()}` : undefined}
+            className="border-b border-l bg-muted/40 py-1.5 text-center font-medium enabled:hover:bg-accent disabled:cursor-default"
+          >
+            {NOMBRE_DIA[d]}
+          </button>
+        ) : (
+          <div key={d} className="border-b border-l bg-muted/40 py-1.5 text-center font-medium">
+            {NOMBRE_DIA[d]}
+          </div>
+        ),
+      )}
 
       {/* Columna de horas */}
       <div className="relative" style={{ height: horas.length * ALTO_HORA }}>
-        {horas.map((h, i) => (
-          <div
-            key={h}
-            className={cn('absolute right-1 -translate-y-0 text-muted-foreground', (h < horaInicio || h >= horaFin) && 'opacity-50')}
-            style={{ top: i * ALTO_HORA + 2 }}
-          >
-            {hora(h)}
-          </div>
-        ))}
+        {horas.map((h, i) => {
+          const fuera = h < horaInicio || h >= horaFin
+          return pintar && !fuera ? (
+            <button
+              key={h}
+              type="button"
+              disabled={!activo}
+              onClick={() => pintar.onPintar(casillasFila(dias, h))}
+              title={activo ? `Pintar las ${hora(h)} en todos los días` : undefined}
+              className="absolute inset-x-0 pt-0.5 pr-1 text-right text-muted-foreground enabled:hover:bg-accent disabled:cursor-default"
+              style={{ top: i * ALTO_HORA, height: ALTO_HORA }}
+            >
+              <span className="block">{hora(h)}</span>
+            </button>
+          ) : (
+            <div key={h} className={cn('absolute right-1 -translate-y-0 text-muted-foreground', fuera && 'opacity-50')} style={{ top: i * ALTO_HORA + 2 }}>
+              {hora(h)}
+            </div>
+          )
+        })}
       </div>
 
       {dias.map((d, columna) => (
@@ -111,13 +185,31 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
           {horas.map((h, i) => {
             const sombra = sombras.filter((s) => s.dia === d && s.hora === h)
             const fuera = h < horaInicio || h >= horaFin
+            const pintable = activo && !fuera
             return (
               <div
                 key={h}
-                className={cn('absolute inset-x-0 border-b border-dashed', fuera && 'bg-muted/60')}
+                className={cn('absolute inset-x-0 border-b border-dashed', fuera && 'bg-muted/60', pintable && 'cursor-crosshair select-none')}
                 style={{ top: i * ALTO_HORA, height: ALTO_HORA, ...(sombra[0] ? ESTILO_SOMBRA[sombra[0].tipo] : {}) }}
                 title={sombra.map((s) => s.titulo).join('\n') || undefined}
-              />
+                onPointerDown={
+                  pintable
+                    ? (e) => {
+                        if (e.button !== 0) return
+                        e.preventDefault()
+                        setArrastre({ desde: [d, h], hasta: [d, h] })
+                      }
+                    : undefined
+                }
+                onPointerEnter={pintable && arrastre ? () => setArrastre({ desde: arrastre.desde, hasta: [d, h] }) : undefined}
+              >
+                {vistaPrevia.has(`${d}:${h}`) && (
+                  <div
+                    className="pointer-events-none absolute inset-0.5 rounded-sm opacity-70 ring-2 ring-inset ring-foreground/40"
+                    style={{ backgroundColor: pintar?.colorVista }}
+                  />
+                )}
+              </div>
             )
           })}
           {acomodados
@@ -128,8 +220,10 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
                 type="button"
                 onClick={() => onSeleccionar?.(b.id)}
                 title={`${b.nombre}\n${b.detalle}`}
+                tabIndex={pintar ? -1 : undefined}
                 className={cn(
                   'absolute overflow-hidden rounded-sm border-l-4 px-1 py-0.5 text-left leading-tight shadow-xs transition-shadow hover:shadow-md',
+                  pintar && 'pointer-events-none opacity-85',
                   b.choque && 'ring-2 ring-red-600 ring-inset',
                   seleccionado === b.id && 'outline-2 outline-offset-1 outline-primary',
                 )}

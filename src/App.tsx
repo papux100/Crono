@@ -4,6 +4,7 @@ import { PanelDerecho } from '@/componentes/PanelDerecho'
 import { Ejecutar } from '@/pantallas/Ejecutar'
 import { Evaluacion } from '@/pantallas/Evaluacion'
 import { Horarios } from '@/pantallas/Horarios'
+import { Profesores } from '@/pantallas/Profesores'
 import { useInterfaz } from '@/store/interfaz'
 
 // Diseño general (docs/contexto.md, sección 6): barra superior, menú izquierdo, contenido al centro
@@ -19,6 +20,7 @@ function App() {
           {pantalla === 'horarios' && <Horarios />}
           {pantalla === 'evaluacion' && <Evaluacion />}
           {pantalla === 'ejecutar' && <Ejecutar />}
+          {pantalla === 'profesores' && <Profesores />}
         </main>
         <PanelDerecho />
       </div>
