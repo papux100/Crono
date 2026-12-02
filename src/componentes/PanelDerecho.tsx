@@ -57,7 +57,10 @@ function Detalles() {
     (a) => a.grupo === clase.grupo && a.materia === clase.materia && a.componente === clase.componente,
   )
   const alumnos = grupo ? alumnosPorBloque(grupo.alumnos, clase.subgrupo ? 2 : 1) : null
-  const violaciones = resultado.violaciones.filter((v) => v.clases.includes(clase.id))
+  // Las blandas con peso 0 (p. ej. cambio de edificio, por definir) están desactivadas: no se muestran.
+  const violaciones = resultado.violaciones.filter(
+    (v) => v.clases.includes(clase.id) && (esDura(v.regla) || v.penalizacion !== 0),
+  )
 
   return (
     <div className="space-y-4 pt-2">

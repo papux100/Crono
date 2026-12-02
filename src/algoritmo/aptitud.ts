@@ -479,28 +479,21 @@ function pasadaClases(ctx: Ctx) {
   }
 }
 
-/** 2. Ocupación del profesor. Los dos subgrupos de la misma asignación a la vez cuentan una vez. */
+/**
+ * 2. Ocupación del profesor: cada bloque cuenta, también la A y la B del mismo componente. La
+ * excepción de A y B a la misma hora es solo para el grupo (choqueGrupo); un profesor no puede dar
+ * los dos subgrupos a la vez.
+ */
 function ocupacionProfesor(ctx: Ctx) {
   const { n, mem } = ctx
-  const { valida, p: P, d: D, a: A, sub: SUB, hora: HORA, fin: FIN, mask: MASK, cabezaAsig, sigAsig, pOcc } = mem
+  const { valida, p: P, d: D, hora: HORA, fin: FIN, pOcc } = mem
   for (let i = 0; i < n; i++) {
     const p = P[i]
     if (valida[i] === 0 || p < 0) continue
-    const d = D[i]
-    const base = (p * N_DIAS + d) * HORAS_DIA
+    const base = (p * N_DIAS + D[i]) * HORAS_DIA
     const lo = HORA[i] < 0 ? 0 : HORA[i]
     const hi = FIN[i] > HORAS_DIA ? HORAS_DIA : FIN[i]
-    // Horas que ya cubre el subgrupo A de la misma asignación con el mismo profesor.
-    let cubiertas = 0
-    if (SUB[i] === 2 && A[i] >= 0) {
-      for (let j = cabezaAsig[A[i]]; j >= 0; j = sigAsig[j]) {
-        if (SUB[j] === 1 && P[j] === p && D[j] === d) cubiertas |= MASK[j]
-      }
-    }
-    for (let h = lo; h < hi; h++) {
-      if ((cubiertas >> h) & 1) continue
-      pOcc[base + h]++
-    }
+    for (let h = lo; h < hi; h++) pOcc[base + h]++
   }
 }
 

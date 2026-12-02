@@ -84,7 +84,7 @@ export function Ejecutar() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Grupo</TableHead>
-                    <TableHead className="text-right">Horas por alumno</TableHead>
+                    <TableHead className="text-right">Horas de clase</TableHead>
                     <TableHead>Caso más justo</TableHead>
                     <TableHead className="text-right">Horas / casillas</TableHead>
                     <TableHead className="text-right">Margen</TableHead>
@@ -97,7 +97,7 @@ export function Ejecutar() {
                         {g.grupo}{' '}
                         {g.nivel !== 'ok' && <Badge variant={g.nivel === 'error' ? 'destructive' : 'secondary'}>{g.nivel}</Badge>}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{g.horasPorAlumno}</TableCell>
+                      <TableCell className="text-right tabular-nums">{g.horasGrupo}</TableCell>
                       <TableCell className="max-w-48 truncate" title={g.profesores.join(', ')}>
                         {g.profesores.join(', ')}
                       </TableCell>

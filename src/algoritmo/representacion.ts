@@ -295,7 +295,7 @@ export interface Ocupacion {
   grupo: Int16Array
   prof: Int16Array
   salon: Int16Array
-  /** Por asignación y subgrupo, para que A y B del mismo profesor no cuenten como choque. */
+  /** Por asignación y subgrupo, para que la A y la B del mismo componente no choquen como grupo. */
   asig: Int16Array
   /** Horas de la materia por grupo y día: [(g * nMaterias + m) * 6 + día]. */
   materiaDia: Int16Array
@@ -352,7 +352,8 @@ export function moverGen(pr: Problema, oc: Ocupacion | null, ind: Individuo, i: 
  * Horas de choque estimadas si el gen i se pone en (d, h, s), con el gen fuera de la ocupación:
  * grupo, profesor y salón ocupados, bloqueos (restricciones obligatorias, `ocupado`) y exceso de
  * `maxHorasDia`. Choque de grupo con la regla conservadora de la aptitud: el bloque choca con todos
- * los del grupo salvo con el subgrupo hermano del mismo componente.
+ * los del grupo salvo con el subgrupo hermano del mismo componente. Esa excepción es solo de grupo:
+ * el profesor y el salón chocan con cualquier otro bloque, también con el hermano.
  */
 export function costoDuro(pr: Problema, oc: Ocupacion, i: number, d: number, h: number, s: number): number {
   const gen = pr.genes[i]
@@ -374,10 +375,8 @@ export function costoDuro(pr: Problema, oc: Ocupacion, i: number, d: number, h: 
     const b = oc.grupo[baseG + 2 * CASILLAS + casilla]
     const delHermano = hermano >= 0 ? oc.asig[hermano + casilla] : 0
     costo += w + a + b - delHermano
-    if (p >= 0) {
-      const otros = oc.prof[p * CASILLAS + casilla] - delHermano
-      if (otros > 0) costo += otros
-    }
+    // El profesor choca con cualquier otro bloque suyo, también con el subgrupo hermano.
+    if (p >= 0) costo += oc.prof[p * CASILLAS + casilla]
     if (!virtual) costo += oc.salon[s * CASILLAS + casilla]
   }
   if (p >= 0) {

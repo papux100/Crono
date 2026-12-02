@@ -625,19 +625,19 @@
       "grupo": "931",
       "materia": "taller-sistema-operativo-unix",
       "componente": "HT",
-      "profesor": "P06"
+      "profesor": "P05"
     },
     {
       "grupo": "931",
       "materia": "organizacion-computadoras",
       "componente": "HC",
-      "profesor": "P06"
+      "profesor": "P03"
     },
     {
       "grupo": "931",
       "materia": "organizacion-computadoras",
       "componente": "HL",
-      "profesor": "P06",
+      "profesor": "P12",
       "subgrupos": 2
     },
     {
@@ -706,19 +706,19 @@
       "grupo": "932",
       "materia": "tecnologia-sociedad",
       "componente": "HC",
-      "profesor": "P13"
+      "profesor": "P17"
     },
     {
       "grupo": "932",
       "materia": "tecnologia-sociedad",
       "componente": "HT",
-      "profesor": "P04"
+      "profesor": "P15"
     },
     {
       "grupo": "932",
       "materia": "programacion-estructurada",
       "componente": "HT",
-      "profesor": "P16"
+      "profesor": "P17"
     },
     {
       "grupo": "932",
@@ -768,7 +768,7 @@
       "grupo": "932",
       "materia": "lenguaje-c",
       "componente": "HL",
-      "profesor": "P10",
+      "profesor": "P02",
       "subgrupos": 2
     },
     {
@@ -806,7 +806,7 @@
       "grupo": "941",
       "materia": "paradigmas-programacion",
       "componente": "HL",
-      "profesor": "P05",
+      "profesor": "P06",
       "subgrupos": 2
     },
     {
@@ -849,7 +849,7 @@
       "grupo": "941",
       "materia": "estructuras-datos",
       "componente": "HL",
-      "profesor": "P12",
+      "profesor": "P06",
       "subgrupos": 2
     },
     {
@@ -900,7 +900,7 @@
       "grupo": "952",
       "materia": "base-datos",
       "componente": "HC",
-      "profesor": "P06"
+      "profesor": "P13"
     },
     {
       "grupo": "952",
@@ -913,13 +913,13 @@
       "grupo": "952",
       "materia": "analisis-algoritmos",
       "componente": "HC",
-      "profesor": "P13"
+      "profesor": "P10"
     },
     {
       "grupo": "952",
       "materia": "analisis-algoritmos",
       "componente": "HT",
-      "profesor": "P08"
+      "profesor": "P01"
     },
     {
       "grupo": "952",
@@ -932,13 +932,13 @@
       "grupo": "952",
       "materia": "patrones-software",
       "componente": "HC",
-      "profesor": "P17"
+      "profesor": "P16"
     },
     {
       "grupo": "952",
       "materia": "patrones-software",
       "componente": "HT",
-      "profesor": "P17"
+      "profesor": "P13"
     },
     {
       "grupo": "952",
@@ -951,20 +951,20 @@
       "grupo": "952",
       "materia": "java-programming-language-workshop",
       "componente": "HT",
-      "profesor": "P02"
+      "profesor": "P10"
     },
     {
       "grupo": "952",
       "materia": "java-programming-language-workshop",
       "componente": "HL",
-      "profesor": "P02",
+      "profesor": "P10",
       "subgrupos": 2
     },
     {
       "grupo": "952",
       "materia": "ingenieria-procesos",
       "componente": "HC",
-      "profesor": "P09"
+      "profesor": "P06"
     },
     {
       "grupo": "952",
@@ -1028,19 +1028,19 @@
       "grupo": "961",
       "materia": "aplicaciones-web",
       "componente": "HC",
-      "profesor": "P13"
+      "profesor": "P05"
     },
     {
       "grupo": "961",
       "materia": "aplicaciones-web",
       "componente": "HT",
-      "profesor": "P13"
+      "profesor": "P05"
     },
     {
       "grupo": "961",
       "materia": "aplicaciones-web",
       "componente": "HL",
-      "profesor": "P13"
+      "profesor": "P05"
     },
     {
       "grupo": "961",
@@ -1148,19 +1148,19 @@
       "grupo": "972",
       "materia": "emprendimiento-negocios-software",
       "componente": "HC",
-      "profesor": "P04"
+      "profesor": "P13"
     },
     {
       "grupo": "972",
       "materia": "emprendimiento-negocios-software",
       "componente": "HT",
-      "profesor": "P04"
+      "profesor": "P13"
     },
     {
       "grupo": "972",
       "materia": "aplicaciones-moviles",
       "componente": "HC",
-      "profesor": "P02"
+      "profesor": "P13"
     },
     {
       "grupo": "972",
@@ -1179,7 +1179,7 @@
       "grupo": "972",
       "materia": "inteligencia-artificial",
       "componente": "HC",
-      "profesor": "P07"
+      "profesor": "P08"
     },
     {
       "grupo": "972",
@@ -1198,7 +1198,7 @@
       "grupo": "972",
       "materia": "ciencia-datos",
       "componente": "HC",
-      "profesor": "P01"
+      "profesor": "P06"
     },
     {
       "grupo": "972",
@@ -1315,7 +1315,7 @@
       "grupo": "982",
       "materia": "taller-evaluacion-formativa",
       "componente": "HC",
-      "profesor": "P10"
+      "profesor": "P02"
     }
   ],
   "profesores": [

@@ -8,7 +8,7 @@ import { useProyecto } from '@/store/proyecto'
 
 const NOMBRE_ORIGEN: Record<Origen, string> = {
   sintetico: 'Ejemplo sintético',
-  publicado: 'Horario publicado 2026-2',
+  publicado: 'Horario publicado',
   archivo: 'Archivo abierto',
   corrida: 'Horario generado',
 }

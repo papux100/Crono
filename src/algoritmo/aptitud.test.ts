@@ -186,12 +186,36 @@ describe('choques de profesor', () => {
     expect(cantidad(r, 'choqueProfesor')).toBe(1)
   })
 
-  test('el profesor puede dar A y B de la misma asignación a la vez, pero no dos asignaciones', () => {
+  test('A y B del mismo componente con el mismo profesor a la vez: choque de profesor, no de grupo', () => {
+    // Caso del sintético: 972 Aplicaciones Móviles L A y B, P02, jueves 19–21, en E40-DIBB y E45-LR.
     const mismo = evaluarCon([
       clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2 }),
       clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 7, duracion: 2, salon: 'LAB13' }),
     ])
-    expect(cantidad(mismo, 'choqueProfesor')).toBe(0)
+    expect(cantidad(mismo, 'choqueProfesor')).toBe(2)
+    expect(cantidad(mismo, 'choqueGrupo')).toBe(0)
+    expect(cantidad(mismo, 'choqueSalon')).toBe(0)
+    const v = mismo.violaciones.find((x) => x.regla === 'choqueProfesor')!
+    expect(v.profesor).toBe('P02')
+    expect(v.clases).toHaveLength(2)
+    // A y B a horas distintas: sin choques.
+    const separados = evaluarCon([
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2 }),
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 9, duracion: 2, salon: 'LAB13' }),
+    ])
+    expect(cantidad(separados, 'choqueProfesor')).toBe(0)
+  })
+
+  test('A y B del mismo componente en el mismo salón a la vez: choque de salón', () => {
+    const r = evaluarCon([
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2 }),
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 7, duracion: 2 }),
+    ])
+    expect(cantidad(r, 'choqueSalon')).toBe(2)
+    expect(cantidad(r, 'choqueGrupo')).toBe(0)
+  })
+
+  test('el mismo profesor en dos asignaciones a la vez', () => {
     const distintas = evaluarCon([
       clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2 }),
       clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 7, duracion: 2, salon: 'LAB13' }),
@@ -225,7 +249,7 @@ describe('disponibilidad y máximo por día del profesor', () => {
     expect(cantidad(r, 'disponibilidadProfesor')).toBe(1)
   })
 
-  test('más horas que el máximo; A y B a la vez cuentan una vez', () => {
+  test('más horas que el máximo; cuenta horas distintas del día (A y B a la vez ya son choque de profesor)', () => {
     const p01 = evaluarCon([
       clase({ grupo: '931', materia: 'mat', componente: 'HC', dia: 'lun', hora: 7, duracion: 2 }),
       clase({ grupo: '931', materia: 'red', componente: 'HC', dia: 'lun', hora: 9, duracion: 2 }),
@@ -237,6 +261,13 @@ describe('disponibilidad y máximo por día del profesor', () => {
       clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 7, duracion: 2, salon: 'LAB13' }),
     ])
     expect(cantidad(p02, 'maxHorasDia')).toBe(0)
+    expect(cantidad(p02, 'choqueProfesor')).toBe(2)
+    // A y B a horas distintas: 4 h de P02 ese día, que tiene máximo 2.
+    const separados = evaluarCon([
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2 }),
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 9, duracion: 2, salon: 'LAB13' }),
+    ])
+    expect(cantidad(separados, 'maxHorasDia')).toBe(2)
   })
 })
 
@@ -595,7 +626,7 @@ function horarioCompleto() {
     clase({ grupo: '931', materia: 'mat', componente: 'HT', dia: 'mar', hora: 9, duracion: 1 }),
     clase({ grupo: '931', materia: 'prog', componente: 'HC', dia: 'lun', hora: 9, duracion: 2 }),
     clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'mar', hora: 10, duracion: 2 }),
-    clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 2, dia: 'mar', hora: 10, duracion: 2, salon: 'LAB13' }),
+    clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 2, dia: 'vie', hora: 10, duracion: 2, salon: 'LAB13' }),
     clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 1, dia: 'mie', hora: 7, duracion: 2 }),
     clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 2, dia: 'jue', hora: 7, duracion: 2 }),
     clase({ grupo: '931', materia: 'tres', componente: 'HC', dia: 'mie', hora: 9, duracion: 2 }),

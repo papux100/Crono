@@ -22,6 +22,38 @@ test('ejemplo-mini.json no tiene violaciones duras', () => {
   )
 })
 
+test('sintetico.json: 972 Aplicaciones Móviles L A y B con P02 a la misma hora es choque de profesor', () => {
+  // Caso encontrado en una corrida: A en E40-DIBB y B en E45-LR, jueves de 19 a 21, los dos con P02.
+  // La excepción de A y B a la misma hora es solo de grupo.
+  const p = cargar('sintetico.json')
+  const asignacion = p.asignaciones.find((a) => a.grupo === '972' && a.materia === 'aplicaciones-moviles' && a.componente === 'HL')!
+  assert.equal(asignacion.profesor, 'P02')
+  assert.equal(asignacion.subgrupos, 2)
+  const bloque = (subgrupo: 1 | 2, salon: string) => ({
+    id: `moviles-${subgrupo}`,
+    grupo: '972',
+    materia: 'aplicaciones-moviles',
+    componente: 'HL' as const,
+    subgrupo,
+    profesor: 'P02',
+    salon,
+    dia: 'jue' as const,
+    hora: 19,
+    duracion: 2,
+    fija: false,
+  })
+  const juntos = evaluarProyecto({ ...p, horario: [bloque(1, 'E40-DIBB'), bloque(2, 'E45-LR')] }, { detalle: true })
+  assert.equal(juntos.desglose.choqueProfesor.cantidad, 2)
+  assert.equal(juntos.desglose.choqueGrupo.cantidad, 0)
+  assert.equal(juntos.desglose.choqueSalon.cantidad, 0)
+  const v = juntos.violaciones.find((x) => x.regla === 'choqueProfesor')!
+  assert.equal(v.profesor, 'P02')
+  assert.equal(v.clases.length, 2)
+  // La B a otra hora del mismo día: sin choque de profesor.
+  const separados = evaluarProyecto({ ...p, horario: [bloque(1, 'E40-DIBB'), { ...bloque(2, 'E45-LR'), hora: 17 }] })
+  assert.equal(separados.desglose.choqueProfesor.cantidad, 0)
+})
+
 test('horario-real.json: 20 horas sin cubrir por los subgrupos no publicados', () => {
   const real = cargar('horario-real.json')
   const r = evaluarProyecto(real, { detalle: true })

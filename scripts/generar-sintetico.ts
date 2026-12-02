@@ -20,7 +20,7 @@ import {
   type Proyecto,
   type Turno,
 } from '../src/modelo/index.ts'
-import { MARGEN_DISPONIBILIDAD, revisarDisponibilidadGrupos } from '../src/algoritmo/factibilidad.ts'
+import { MARGEN_DISPONIBILIDAD, revisarDisponibilidadGrupos, revisarDisponibilidadProfesores } from '../src/algoritmo/factibilidad.ts'
 
 const SEMILLA = 20262
 const MAX_MATERIAS_POR_PROFESOR = 8
@@ -310,7 +310,7 @@ const conAsignaciones = (): Proyecto => ({ ...proyecto, profesores, asignaciones
 //    y ese profesor le cede un componente suyo, sin que nadie pase de sus topes.
 // Los componentes con clases fijas no se mueven. Ningún otro grupo tocado puede quedar con error o aviso.
 
-const MAX_REASIGNACIONES = 20
+const MAX_REASIGNACIONES = 40
 const reasignaciones: string[] = []
 
 /** Recalcula la carga del profesor desde las asignaciones (exacto también al deshacer). */
@@ -369,7 +369,9 @@ const describir = (c: CambioProfesor) =>
 for (let intento = 0; ; intento++) {
   const pendiente = revisarDisponibilidadGrupos(conAsignaciones()).find((r) => r.nivel !== 'ok')
   if (!pendiente) break
-  if (intento >= MAX_REASIGNACIONES) throw new Error(`No se pudo dar margen al grupo ${pendiente.grupo}: ${pendiente.mensaje}`)
+  if (intento >= MAX_REASIGNACIONES) {
+    throw new Error(`No se pudo dar margen al grupo ${pendiente.grupo}: ${pendiente.mensaje}\nReasignaciones:\n  ${reasignaciones.join('\n  ')}`)
+  }
   const grupo = pendiente.grupo
   const movibles = asignaciones.filter((a) => !turnoDe.get(a)!.fija)
   const enSubconjunto = movibles.filter((a) => a.grupo === grupo && pendiente.profesores.includes(a.profesor!))
@@ -385,7 +387,8 @@ for (let intento = 0; ; intento++) {
   let mejor: { cambios: CambioProfesor[]; margen: number } | null = null
   const considerar = (cambios: CambioProfesor[]) => {
     const margen = probarCambios(grupo, cambios)
-    if (margen !== null && (!mejor || margen > mejor.margen)) mejor = { cambios, margen }
+    // Solo cuenta si mejora el margen actual del grupo (si no, da vueltas entre opciones iguales).
+    if (margen !== null && margen > pendiente.margen && (!mejor || margen > mejor.margen)) mejor = { cambios, margen }
   }
 
   // 1. Mover, primero a tiempo completo.
@@ -413,9 +416,38 @@ for (let intento = 0; ; intento++) {
     }
   }
 
+  // 3. Cadena: x pasa a un profesor de tiempo completo T fuera del subconjunto, y T cede uno de sus
+  //    componentes (de otro grupo) a cualquier profesor Q con espacio. Primero se descarta por topes,
+  //    que es barato, y solo después se revisa la factibilidad.
+  if (!mejor) {
+    for (const x of enSubconjunto) {
+      for (const t of profesores) {
+        if (perfilDe.get(t.id) !== 'tiempoCompleto' || pendiente.profesores.includes(t.id)) continue
+        for (const y of movibles) {
+          if (y.profesor !== t.id || y.grupo === grupo) continue
+          for (const q of profesores) {
+            if (q.id === t.id || pendiente.profesores.includes(q.id)) continue
+            const cambios = [
+              { a: x, destino: t.id },
+              { a: y, destino: q.id },
+            ]
+            const previos = cambios.map((c) => c.a.profesor!)
+            const afectados = new Set([...previos, t.id, q.id])
+            cambios.forEach((c) => (c.a.profesor = c.destino))
+            afectados.forEach(recalcularCarga)
+            const cabe = [...afectados].every(dentroDeTopes)
+            cambios.forEach((c, i) => (c.a.profesor = previos[i]))
+            afectados.forEach(recalcularCarga)
+            if (cabe) considerar(cambios)
+          }
+        }
+      }
+    }
+  }
+
   const elegido = mejor as { cambios: CambioProfesor[]; margen: number } | null
   if (!elegido) throw new Error(`No hay reasignación posible para el grupo ${grupo}: ${pendiente.mensaje}`)
-  reasignaciones.push(elegido.cambios.map(describir).join('; intercambio con ') + ` → margen ${Math.round(elegido.margen * 100)}%`)
+  reasignaciones.push(elegido.cambios.map(describir).join('; y ') + ` → margen ${Math.round(elegido.margen * 100)}%`)
   const afectados = new Set(elegido.cambios.flatMap((c) => [c.a.profesor!, c.destino]))
   elegido.cambios.forEach((c) => (c.a.profesor = c.destino))
   afectados.forEach(recalcularCarga)
@@ -457,7 +489,7 @@ console.table([
 ])
 
 console.log(
-  `Revisión por grupo: horas por alumno contra la disponibilidad conjunta de sus profesores (margen mínimo ${MARGEN_DISPONIBILIDAD * 100}%).`,
+  `Revisión por grupo: horas de clase (subgrupos con profesor por separado) contra la disponibilidad conjunta de sus profesores (margen mínimo ${MARGEN_DISPONIBILIDAD * 100}%).`,
 )
 if (reasignaciones.length) {
   console.log('Reasignaciones para dar margen:')
@@ -467,12 +499,23 @@ console.table(
   revisarDisponibilidadGrupos(resultado).map((r) => ({
     grupo: r.grupo,
     nivel: r.nivel,
-    'horas por alumno': r.horasPorAlumno,
+    'horas de clase': r.horasGrupo,
     'caso más justo': r.profesores.join(' '),
     horas: r.horas,
     casillas: r.casillas,
     margen: `${Math.round(r.margen * 100)}%`,
   })),
+)
+
+// Revisión por profesor (la de la validación previa): no debe fallar, porque los topes de carga
+// (FRACCION_CARGA) ya cuentan los subgrupos por separado.
+const porProfesor = revisarDisponibilidadProfesores(resultado)
+const malos = porProfesor.filter((r) => r.nivel !== 'ok')
+if (malos.length) throw new Error(`Profesores sin margen: ${malos.map((r) => r.mensaje).join(' ')}`)
+console.log(
+  `Revisión por profesor (subgrupos por separado): todos con margen; el más justo es ${
+    [...porProfesor].sort((a, b) => a.margen - b.margen)[0]?.mensaje ?? '-'
+  }`,
 )
 
 console.log('Carga por profesor:')
