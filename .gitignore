@@ -42,4 +42,4 @@ desktop.ini
 *.njsproj
 *.sln
 *.sw?
-resultados/
+/resultados/

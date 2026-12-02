@@ -330,20 +330,22 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
   - `comparacion.csv` y `mejor-horario.json`: el mejor horario de todas las corridas contra `datos/horario-real.json`, cada uno evaluado con su propio proyecto y sin las reglas de profesor ni `horasSinCubrir` (el real no tiene profesores ni todos sus subgrupos).
   - Imprime la validación previa, una línea por corrida, el resumen por tipo (media ± desviación estándar), una prueba t de Welch sobre las blandas finales (memético contra genético, dos colas) y la comparación con el real.
   - Prueba de Welch (`scripts/estadistica.ts`, sin dependencias): t con varianzas distintas, grados de libertad de Welch–Satterthwaite y valor p con la beta incompleta regularizada. `scripts/estadistica.test.ts` la compara con valores de tablas de la t, la forma cerrada con 1 grado de libertad y el ejemplo clásico 1:5 contra 2, 4, …, 10 (t = −1.897, gl = 5.88, p = 0.108).
-  - Resultados del 1 de diciembre de 2026, con la regla conservadora de choques entre subgrupos (sintético corregido, 10 semillas, 900 000 evaluaciones por corrida; media ± desviación estándar):
+  - Resultados del 1 de diciembre de 2026, con la regla conservadora de choques entre subgrupos y el choque de profesor entre la A y la B del mismo componente (sintético regenerado, 10 semillas, 900 000 evaluaciones por corrida; media ± desviación estándar):
 
     | Tipo | Duras (h) | Blandas | Corridas con 0 duras | Evaluaciones | Generaciones | Hasta 0 duras |
     |---|---|---|---|---|---|---|
-    | Memético | 0.0 ± 0.0 | 459.3 ± 41.3 (mejor: 410) | 10 de 10 | 908 070 ± 3 727 | 50 | 21 693 ± 7 457 evaluaciones, 2.1 ± 1.1 s (generación 0 o 1) |
-    | Genético | 2.1 ± 1.2 | 712.4 ± 108.3 | 1 de 10 | 900 044 | 11 538 | la única que llegó, a las 414 650 evaluaciones (27 s) |
+    | Memético | 0.0 ± 0.0 | 930.0 ± 24.6 (mejor: 898) | 10 de 10 | 913 562 ± 4 883 | 51 | 88 268 ± 14 270 evaluaciones, 6.5 ± 1.0 s (generación 3 a 5) |
+    | Genético | 4.1 ± 1.2 | 972.4 ± 64.3 | 0 de 10 | 900 044 | 11 538 | ninguna llegó |
 
-    Con el mismo presupuesto, el memético llega a 0 duras en todas las corridas, casi desde la población inicial, y con 36% menos penalización blanda; el AG puro llega a 0 duras en 1 de 10 corridas y las demás se quedan con 1 a 4 h de choque. Cada corrida tarda cerca de 1 minuto con el equipo libre.
-    Prueba t de Welch sobre las blandas finales: t = −6.905, gl = 11.56, p = 2.0 × 10⁻⁵ (dos colas): la diferencia es significativa con α = 0.05. Ojo al citarla: 9 de las 10 corridas del genético terminaron con duras, así que sus blandas son de horarios con choques; la comparación principal es la de duras (10 de 10 contra 1 de 10).
-    Datos en `docs/resultados/`. Un experimento anterior, con la regla de subgrupos anterior y 60 s por corrida, dio resultados parecidos (memético 446.9 ± 46.2 blandas y 10 de 10 con 0 duras; genético 643.8 ± 86.8 y 0 de 10).
-  - Mejor horario (memético, semilla 10) contra el real, sin reglas de profesor ni `horasSinCubrir`: duras 0 contra 120 h (capacidad 92 y computadoras 28 en el real); blandas 390 contra 1137.
-    - El generado es mejor en: bloques de más de 2 h (0 contra 550), fuera de turno (180 contra 270), HC o HT en sala de cómputo (21 contra 88), cambio de salón (58 contra 72), misma materia (10 contra 55), laboratorio antes que la clase (30 contra 45) y fragmentación (0 contra 12).
-    - Es peor en: huecos (40 contra 0) y horario parejo (51 contra 45).
-    - Ojo: el real se evalúa con sus propias asignaciones (12 laboratorios en subgrupos, los demás enteros) y el generado con las del sintético.
+    - Con el mismo presupuesto, el memético llega a 0 duras en todas las corridas, en la generación 3 a 5; el AG puro no llega en ninguna y se queda con 2 a 6 h de choque. Cada corrida tarda cerca de 1 minuto con el equipo libre.
+    - Prueba t de Welch sobre las blandas finales: t = −1.949, gl = 11.58, p = 0.076 (dos colas): sin diferencia significativa con α = 0.05. No sirve como comparación: las 10 corridas del genético terminaron con duras, así que sus blandas son de horarios con choques. La comparación principal es la de duras (10 de 10 contra 0 de 10).
+    - **Fuera de turno domina las blandas (568 de 930 en el memético) y casi todo es forzoso.** Con la regla conservadora, un bloque del grupo solo podía compartir hora con su subgrupo hermano, y el hermano ya no puede porque tiene el mismo profesor. Así, cada grupo ocupa tantas horas distintas como horas de clase tiene (931: 37, 932: 36, 941: 41, 952: 52, 961: 38, 972: 46, 982: 23), y la franja de su turno tiene 33 casillas (matutino) o 34 (vespertino). Quedan fuera por fuerza 4 + 2 + 8 + 18 + 5 + 12 + 0 = 49 h, es decir, 490 de penalización mínima. El memético deja 56.8 h. Si la coordinación confirma que la A de una materia puede ir con la B de otra (sección 9), esa cota baja mucho.
+    - Datos en `docs/resultados/` (hasta este experimento no se versionaban: la regla `resultados/` del `.gitignore` también ignoraba `docs/resultados/`; ahora es `/resultados/`).
+    - Experimentos anteriores, antes del choque de profesor entre la A y la B: con 900 000 evaluaciones, memético 459.3 ± 41.3 blandas (10 de 10 con 0 duras) contra genético 712.4 ± 108.3 (1 de 10), Welch p = 2.0 × 10⁻⁵; con 60 s por corrida y la regla de subgrupos anterior, memético 446.9 ± 46.2 y genético 643.8 ± 86.8 (0 de 10). No son comparables con los actuales: el profesor daba la A y la B a la vez.
+  - Mejor horario (memético, semilla 6) contra el real, sin reglas de profesor ni `horasSinCubrir`: duras 0 contra 120 h (capacidad 92 y computadoras 28 en el real); blandas 878 contra 1137.
+    - El generado es mejor en: bloques de más de 2 h (0 contra 550), HC o HT en sala de cómputo (22 contra 88), misma materia (10 contra 55) y fragmentación (0 contra 12).
+    - Es peor en: fuera de turno (560 contra 270), horario parejo (102 contra 45), huecos (50 contra 0), cambio de salón (80 contra 72) y laboratorio antes que la clase (54 contra 45).
+    - Ojo: la comparación no es pareja. El real se evalúa con sus propias asignaciones (12 laboratorios en subgrupos, los demás enteros), sin profesores y con 20 horas de subgrupos sin publicar, así que sus subgrupos no se separan por profesor y ocupa menos horas distintas por grupo. El generado lleva 25 laboratorios en subgrupos, cada uno con su profesor, y por eso tiene la cota de 490 de fuera de turno. Sin fuera de turno: 318 contra 867.
 - Sensibilidad a población y mutación.
 - Opcional: salones fijos contra salones libres; reprogramación ante la baja de un profesor.
 
@@ -440,7 +442,7 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
 ## 9. Pendientes
 
 - Por confirmar con la coordinación:
-  - Si dos subgrupos de materias distintas (por ejemplo, la A de una y la B de otra) pueden ir a la misma hora. Hoy la aptitud supone que no (regla conservadora, sección 4).
+  - Si dos subgrupos de materias distintas (por ejemplo, la A de una y la B de otra) pueden ir a la misma hora. Hoy la aptitud supone que no (regla conservadora, sección 4). Pesa mucho: como la A y la B del mismo componente ya no comparten hora (mismo profesor), con la regla conservadora cada grupo ocupa todas sus horas de clase por separado y quedan al menos 49 h fuera de turno en el sintético (sección 7).
   - **Crítico: capacidad de `E45-201`.** Se usa 40 (por confirmar). Si fueran las 21 sillas de la lista oficial, la instancia no tendría solución. Los HC y HT de 941, 952 y 972 (36 a 38 alumnos) suman 71 horas-salón, y solo E45-301 (70 h a la semana) podría recibirlos.
   - Horarios de los subgrupos de laboratorio que no aparecen en las imágenes, para completar `datos/horario-real.json`.
   - Última hora de clase (20:00 o 21:00).
