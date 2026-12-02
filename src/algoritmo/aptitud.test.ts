@@ -122,18 +122,42 @@ describe('choques de grupo', () => {
     expect(cantidad(conGrupo, 'choqueGrupo')).toBe(1)
   })
 
-  // Regla conservadora (por confirmar con la coordinación): solo la A y la B del mismo componente
-  // pueden ir a la misma hora; dos bloques de subgrupo de materias o componentes distintos chocan
-  // aunque uno sea A y el otro B.
-  test('A de una materia con A o con B de otra chocan', () => {
+  // Subgrupos fijos (FIAD): la A son los mismos alumnos en todas las materias, y la B también. Un
+  // bloque de la A choca con la A y con el grupo completo, nunca con la B.
+  test('A de una materia y B de otra a la misma hora, con distinto profesor y salón, no chocan', () => {
+    const r = evaluarCon(
+      [
+        clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2 }),
+        clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 7, duracion: 2, salon: 'LAB13', profesor: 'P01' }),
+      ],
+      (p) => {
+        p.asignaciones.find((a) => a.grupo === '931' && a.materia === 'bd')!.profesor = 'P01'
+      },
+    )
+    expect(cantidad(r, 'choqueGrupo')).toBe(0)
+    expect(cantidad(r, 'choqueProfesor')).toBe(0)
+    expect(cantidad(r, 'choqueSalon')).toBe(0)
+    expect(cantidad(r, 'claseSinAsignacion')).toBe(0)
+  })
+
+  test('A de una materia y A de otra sí chocan', () => {
     const r = evaluarCon([
       clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2 }),
       clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2, salon: 'LAB13' }),
-      clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 2, dia: 'mar', hora: 7, duracion: 2 }),
-      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'mar', hora: 7, duracion: 2, salon: 'LAB13' }),
+      clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 2, dia: 'mar', hora: 7, duracion: 1 }),
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 2, dia: 'mar', hora: 7, duracion: 1, salon: 'LAB13' }),
     ])
-    expect(cantidadDe(r, 'choqueGrupo', { grupo: '931' })).toBe(4)
+    expect(cantidadDe(r, 'choqueGrupo', { grupo: '931' })).toBe(2 + 1)
     expect(r.violaciones.filter((v) => v.regla === 'choqueGrupo').map((v) => v.dia)).toEqual(['lun', 'mar'])
+  })
+
+  test('grupo completo con A y B a la vez: 1 choque por hora (basta quitar el completo)', () => {
+    const r = evaluarCon([
+      clase({ grupo: '931', materia: 'mat', componente: 'HC', dia: 'lun', hora: 7, duracion: 2, salon: 'AULA' }),
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2 }),
+      clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 7, duracion: 2, salon: 'LAB13' }),
+    ])
+    expect(cantidad(r, 'choqueGrupo')).toBe(2)
   })
 
   test('A y B del mismo componente más un subgrupo de otra materia: 1 choque por hora', () => {
@@ -145,14 +169,14 @@ describe('choques de grupo', () => {
     expect(cantidad(r, 'choqueGrupo')).toBe(1)
   })
 
-  test('dos pares A-B de componentes distintos a la misma hora: 1 choque por hora', () => {
+  test('dos A y dos B a la misma hora: 2 choques por hora', () => {
     const r = evaluarCon([
       clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2 }),
       clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 7, duracion: 2, salon: 'LAB13' }),
       clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 7, duracion: 2, salon: 'AULA' }),
       clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 7, duracion: 2, salon: 'AULA2' }),
     ])
-    expect(cantidad(r, 'choqueGrupo')).toBe(2)
+    expect(cantidad(r, 'choqueGrupo')).toBe(4)
   })
 
   test('dos bloques del mismo subgrupo y componente encimados chocan', () => {
@@ -372,6 +396,36 @@ describe('hueco', () => {
     expect(cantidad(r, 'hueco')).toBe(0)
   })
 
+  test('un hueco que solo tiene una mitad cuenta', () => {
+    // Clase 7–9; la A tiene laboratorio de 11 a 13 y la B de 9 a 11 (con otro profesor). La unión no
+    // tiene huecos, pero la A queda libre de 9 a 11.
+    const r = evaluarCon(
+      [
+        clase({ grupo: '931', materia: 'prog', componente: 'HC', dia: 'lun', hora: 7, duracion: 2 }),
+        clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 11, duracion: 2 }),
+        clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 9, duracion: 2, salon: 'LAB13', profesor: 'P01' }),
+      ],
+      (p) => {
+        p.asignaciones.find((a) => a.grupo === '931' && a.materia === 'bd')!.profesor = 'P01'
+      },
+    )
+    expect(cantidad(r, 'hueco')).toBe(2)
+    const v = r.violaciones.find((x) => x.regla === 'hueco')!
+    expect(v.subgrupo).toBe(1)
+    expect(v.mensaje).toBe('931 · A · lun: 2 h de hueco (9–11)')
+  })
+
+  test('huecos en las dos mitades a la vez: cuenta el peor perfil, no la suma', () => {
+    // Clase 7–9 y 13–14; A de 9 a 11 y B de 11 a 13: cada mitad tiene 2 h de hueco.
+    const r = evaluarCon([
+      clase({ grupo: '931', materia: 'prog', componente: 'HC', dia: 'lun', hora: 7, duracion: 2 }),
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 9, duracion: 2 }),
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 11, duracion: 2, salon: 'LAB13' }),
+      clase({ grupo: '931', materia: 'mat', componente: 'HC', dia: 'lun', hora: 13, duracion: 1 }),
+    ])
+    expect(cantidad(r, 'hueco')).toBe(2)
+  })
+
   test('las horas de una restricción obligatoria del grupo no cuentan', () => {
     // Jueves de 9 a 10 y de 13 a 14: vacías 10, 11 y 12; la 11 es la hora universitaria.
     const r = evaluarCon([
@@ -409,6 +463,14 @@ describe('fuera de turno', () => {
     expect(cantidad(r, 'fueraDeTurno')).toBe(3)
   })
 
+  test('por perfil: la A de 14 a 16 y la B de 16 a 18 cuentan 2 h, no 4', () => {
+    const r = evaluarCon([
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 14, duracion: 2 }),
+      clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 16, duracion: 2, salon: 'LAB13' }),
+    ])
+    expect(cantidad(r, 'fueraDeTurno')).toBe(2)
+  })
+
   test('turno libre no se penaliza; el bloque virtual no cuenta', () => {
     const libre = evaluarCon([clase({ grupo: '931', materia: 'mat', componente: 'HC', dia: 'lun', hora: 18, duracion: 2 })], (p) => {
       p.grupos[0].turno = 'libre'
@@ -436,14 +498,15 @@ describe('misma materia el mismo día', () => {
     expect(tres.desglose.mismaMateriaMismoDia.penalizacion).toBe(5)
   })
 
-  test('C de 2 h + L A de 1 h + L B de 1 h cobra 1 hora por A y 1 por B', () => {
+  test('C de 2 h + L A de 1 h + L B de 1 h cobra el peor perfil: 1 hora', () => {
     const r = evaluarCon([
       clase({ grupo: '931', materia: 'prog', componente: 'HC', dia: 'lun', hora: 7, duracion: 2 }),
       clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 10, duracion: 1 }),
       clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 2, dia: 'lun', hora: 12, duracion: 1 }),
     ])
-    expect(cantidad(r, 'mismaMateriaMismoDia')).toBe(2)
-    expect(r.desglose.mismaMateriaMismoDia.penalizacion).toBe(10)
+    // Perfil A: C 2 h + L A 1 h = 3 h (1 de más); perfil B: lo mismo. No se suman: se toma el peor.
+    expect(cantidad(r, 'mismaMateriaMismoDia')).toBe(1)
+    expect(r.desglose.mismaMateriaMismoDia.penalizacion).toBe(5)
   })
 
   test('el bloque virtual sí cuenta', () => {
@@ -466,7 +529,7 @@ describe('cambio de salón y de edificio', () => {
     expect(cantidad(r, 'cambioEdificio')).toBe(0)
   })
 
-  test('una clase seguida de A y B en dos salas cuenta dos; A seguido de B no cuenta', () => {
+  test('una clase seguida de A y B en dos salas cuenta una (peor perfil); A seguido de B no cuenta', () => {
     const r = evaluarCon([
       clase({ grupo: '931', materia: 'prog', componente: 'HC', dia: 'lun', hora: 7, duracion: 2, salon: 'AULA' }),
       clase({ grupo: '931', materia: 'prog', componente: 'HL', subgrupo: 1, dia: 'lun', hora: 9, duracion: 2, salon: 'LAB' }),
@@ -474,7 +537,8 @@ describe('cambio de salón y de edificio', () => {
       clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 2, dia: 'mar', hora: 7, duracion: 2, salon: 'LAB' }),
       clase({ grupo: '931', materia: 'bd', componente: 'HL', subgrupo: 1, dia: 'mar', hora: 9, duracion: 2, salon: 'LAB13' }),
     ])
-    expect(cantidad(r, 'cambioSalon')).toBe(2)
+    // Lunes: el perfil A cambia de AULA a LAB y el B de AULA a LAB13; cuenta el peor, 1.
+    expect(cantidad(r, 'cambioSalon')).toBe(1)
   })
 
   test('el bloque virtual no cuenta', () => {

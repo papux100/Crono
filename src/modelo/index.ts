@@ -41,20 +41,24 @@ export type IdClase = string
  *   `laboratorioAntesDeClase` y `cambioSalon` se miden por alumno: solo cuentan bloques con alumnos
  *   en común.
  * - Los bloques en salón virtual no participan en `hueco`, `fueraDeTurno`, `cambioSalon` ni
- *   `horarioParejo`: se excluyen de la unión de bloques y de los pares seguidos. Sí cuentan en los
+ *   `horarioParejo`: se excluyen de los perfiles de alumno y de los pares seguidos. Sí cuentan en los
  *   choques de grupo y de profesor y en `mismaMateriaMismoDia`.
  */
 export interface Pesos {
+  // Perfiles de alumno: en un grupo con subgrupos, el perfil A son el grupo completo y el subgrupo A, y
+  // el B igual (los subgrupos son mitades fijas). Hueco, fuera de turno, horario parejo, bloque largo,
+  // misma materia y cambio de salón se miden en los dos perfiles y se toma el peor por grupo y día (por
+  // grupo en la semana, en horario parejo). Sin subgrupos, los dos perfiles son el grupo completo.
   /**
    * Por cada hora que pase de 2 en una racha de horas seguidas de la misma materia (3 h = 1, 4 h = 2),
-   * por grupo y día, medido por alumno como `mismaMateriaMismoDia`. Dos bloques seguidos de la misma
-   * materia forman una racha.
+   * por grupo y día, por perfil de alumno (el peor). Dos bloques seguidos de la misma materia forman
+   * una racha; un laboratorio A seguido del B no.
    */
   bloqueLargo: number
   /**
-   * Por cada hora vacía en el día de un grupo: sobre la unión de todos sus bloques (incluidos los dos
-   * subgrupos), las horas sin clase entre la primera y la última. No cuentan las horas bloqueadas
-   * por una restricción obligatoria que aplica al grupo (a todos, por semestre o por grupo).
+   * Por cada hora vacía en el día de un grupo, por perfil de alumno (el peor): las horas sin clase
+   * entre la primera y la última. Un hueco que solo tiene una mitad cuenta. No cuentan las horas
+   * bloqueadas por una restricción obligatoria que aplica al grupo (a todos, por semestre o por grupo).
    */
   hueco: number
   /** Clase en una hora que el profesor marcó como "prefiere no". */
@@ -69,20 +73,21 @@ export interface Pesos {
   /** Cambio de edificio entre clases seguidas (peso por definir; 0 lo desactiva). */
   cambioEdificio: number
   /**
-   * Por cada hora fuera de la franja del turno del grupo (ver `FRANJAS_TURNO`), sobre la unión de sus
-   * bloques. Los grupos con turno 'libre' no se penalizan.
+   * Por cada hora fuera de la franja del turno del grupo (ver `FRANJAS_TURNO`), por perfil de alumno
+   * (el peor). Los grupos con turno 'libre' no se penalizan.
    */
   fueraDeTurno: number
   /**
    * Por cada hora que pase de 2 horas de una misma materia en el día, por grupo, sumando todos sus
-   * componentes. Se mide por alumno: si la materia tiene bloques en subgrupos ese día, se cuenta aparte
-   * para el subgrupo A (bloques del grupo completo + bloques A) y para el B, y se suman. Ejemplos: C de
-   * 1 h + T de 1 h no se penaliza; C de 2 h + L de 2 h cobra 2 horas.
+   * componentes. Por perfil de alumno: se suman las materias del perfil A (bloques del grupo completo +
+   * bloques A) y las del B, y se toma el peor. Ejemplos: C de 1 h + T de 1 h no se penaliza; C de 2 h
+   * + L de 2 h cobra 2 horas; C de 2 h + L A de 1 h + L B de 1 h cobra 1.
    */
   mismaMateriaMismoDia: number
   /**
-   * Por cada par de bloques seguidos (uno termina cuando empieza el otro) con alumnos en común y salón
-   * distinto. Una clase del grupo seguida de los dos subgrupos en otras salas cuenta dos cambios.
+   * Por cada par de bloques seguidos (uno termina cuando empieza el otro) del mismo perfil de alumno y
+   * salón distinto, por grupo y día (el peor perfil). Una clase del grupo seguida de los dos subgrupos
+   * en otras salas cuenta un cambio; un bloque A seguido de uno B no cuenta.
    */
   cambioSalon: number
   /**
@@ -97,8 +102,8 @@ export interface Pesos {
   fragmentacion: number
   /**
    * Por cada hora de diferencia entre la entrada más temprana y la más tardía del grupo en la semana, y
-   * lo mismo para la salida. La entrada y la salida de cada día salen de la unión de sus bloques
-   * (incluidos los subgrupos); los días sin clase no cuentan.
+   * lo mismo para la salida, por perfil de alumno (el perfil con más diferencia). La entrada y la salida
+   * de cada día salen de los bloques del perfil; los días sin clase del perfil no cuentan.
    */
   horarioParejo: number
 }
@@ -200,13 +205,14 @@ export interface Asignacion {
    * `alumnosPorBloque` alumnos y con sus propios bloques. Puede ser cualquier componente, aunque casi
    * siempre es HL. Reglas:
    * - Los dos subgrupos siempre se programan.
-   * - Regla conservadora de choques de grupo (suposición pendiente de confirmar con la coordinación):
-   *   solo la A y la B del mismo componente pueden ir a la misma hora. Cualquier otro par de bloques del
-   *   grupo choca, incluidos subgrupos de materias o componentes distintos aunque uno sea A y el otro B
-   *   (no se sabe si la A de una materia y la A de otra son los mismos alumnos).
-   * - Esa excepción es solo del grupo: el profesor no puede dar la A y la B a la vez (`choqueProfesor`),
-   *   ni dos bloques compartir salón (`choqueSalon`). Como la asignación tiene un solo profesor, en la
-   *   práctica la A y la B van a horas distintas, y el profesor da las horas del componente dos veces.
+   * - Subgrupos fijos: en FIAD el grupo se divide en dos mitades fijas, así que la A son los mismos
+   *   alumnos en todas las materias del grupo, y la B también (se observa en horarios publicados de la
+   *   facultad: mientras la A toma el laboratorio de una materia, la B toma el de otra).
+   * - Choque de grupo: un bloque del grupo completo choca con cualquier otro bloque del grupo; uno de la
+   *   A choca con la A y con el grupo completo, nunca con la B (de la misma materia o de otra), y al revés.
+   * - El profesor no puede dar la A y la B a la vez (`choqueProfesor`), ni dos bloques compartir salón
+   *   (`choqueSalon`). Como la asignación tiene un solo profesor, su A y su B van a horas distintas, y el
+   *   profesor da las horas del componente dos veces; la A de una materia sí puede ir con la B de otra.
    * En la instancia se divide solo si el grupo completo no cabe en ningún salón que cumpla (ver
    * `subgruposNecesarios`). En el horario publicado, solo donde aparecen los dos subgrupos. Si se omite,
    * vale 1.

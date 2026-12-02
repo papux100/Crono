@@ -81,6 +81,16 @@ describe('disponibilidad por grupo', () => {
     expect(de(p, '931').horasGrupo).toBe(21)
   })
 
+  test('horas del grupo: completo + máx(A, B); la A y la B de un mismo profesor no se encima', () => {
+    // 931: completo = mat 3 + prog HC 2 + tres 3 + red 4 + cinco 5 = 17; A = prog 2 + bd 2; B igual.
+    // Con P02 en los dos laboratorios, sus A + B son 8 h que no pueden coincidir: 17 + 8 = 25.
+    expect(de(proyectoBase(), '931').horasGrupo).toBe(25)
+    // bd HL con P01: la A de prog puede ir con la B de bd; cada profesor da 4 h en subgrupos: 17 + 4 = 21.
+    const p = proyectoBase()
+    p.asignaciones.find((a) => a.grupo === '931' && a.materia === 'bd')!.profesor = 'P01'
+    expect(de(p, '931').horasGrupo).toBe(21)
+  })
+
   test('las restricciones obligatorias del grupo quitan casillas', () => {
     // 932 (vespertino) con su único profesor libre solo el jueves de 11 a 12, que es hora universitaria.
     const p = proyectoBase()

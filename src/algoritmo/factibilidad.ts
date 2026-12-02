@@ -1,18 +1,21 @@
 // Validación de factibilidad previa: revisiones rápidas, antes de correr el algoritmo, de condiciones
 // necesarias (no suficientes) para que exista un horario sin violaciones duras.
 //
-// Horas de una asignación (las que debe ocupar el grupo y, si tiene profesor, el profesor):
-// - Con profesor, un componente en subgrupos cuenta sus horas dos veces: el mismo profesor no puede
-//   dar la A y la B a la vez, así que van en casillas distintas (un L de 2 h dividido son 4 h).
-// - Sin profesor, la A y la B pueden ir a la misma hora (solo el grupo tiene la excepción): cuenta una
-//   vez, la del subgrupo al que más le falte.
-// - Las horas ya cubiertas por clases fijas no cuentan.
+// Subgrupos fijos: la A son los mismos alumnos en todas las materias del grupo, y la B también. En una
+// casilla el grupo puede tener un bloque del grupo completo, o uno de la A y uno de la B (de materias
+// distintas o de la misma, con distinto profesor y salón).
+// - Horas que ocupa un grupo: las del grupo completo más el máximo entre las de la A y las de la B.
+//   Si un mismo profesor da la A y la B de un componente, esas horas no pueden coincidir (choque de
+//   profesor), así que también cuenta el máximo de lo que cada profesor da a la A y la B juntas.
+// - Horas de un profesor: cada subgrupo por separado (un L de 2 h dividido son 4 h).
+// - Las horas ya cubiertas por clases fijas no cuentan, por subgrupo.
 //
-// Disponibilidad por grupo: para cada subconjunto S de los profesores de un grupo, las horas que dan
-// los profesores de S en ese grupo deben caber en las casillas en que al menos uno de ellos está
-// libre y el grupo no está bloqueado. Es la condición de Hall de un emparejamiento entre horas de
-// clase y casillas. Revisar solo el total no basta: cinco profesores vespertinos pueden no alcanzar
-// aunque un sexto esté libre en la mañana.
+// Disponibilidad por grupo: para cada subconjunto S de los profesores de un grupo, las horas que ocupan
+// en el grupo los bloques de S (completo_S + máx(A_S, B_S, A_P + B_P de cada profesor P de S)) deben
+// caber en las casillas en que al menos uno de ellos está libre y el grupo no está bloqueado. Es una
+// condición de Hall: ningún bloque de S puede ir fuera de esas casillas, y en cada casilla caben un
+// bloque completo o una A y una B. Revisar solo el total no basta: cinco profesores vespertinos pueden
+// no alcanzar aunque un sexto esté libre en la mañana.
 // - Casillas de un subconjunto, por día: las libres de alguno de sus profesores, sin pasar de la suma
 //   de sus `maxHorasDia`.
 // - Las asignaciones sin profesor cuentan como un profesor disponible en todo el horario del grupo.
@@ -35,7 +38,7 @@ export type Nivel = 'ok' | 'aviso' | 'error'
 export interface RevisionGrupo {
   grupo: string
   nivel: Nivel
-  /** Horas de clase que debe ocupar el grupo (ver el encabezado: subgrupos con profesor cuentan doble). */
+  /** Horas que ocupa el grupo: completo + máx(A, B, A + B de un mismo profesor) (ver el encabezado). */
   horasGrupo: number
   /** Subconjunto más justo (menor proporción de casillas entre horas). */
   profesores: string[]
@@ -86,14 +89,19 @@ function bloqueosProfesor(ix: Indice): Int32Array {
   return bloqueado
 }
 
-/** Horas por programar de una asignación (ver el encabezado), sin las cubiertas por clases fijas. */
-function horasAsignacion(proyecto: Proyecto, a: Asignacion, fijas: Map<string, number>): number {
+/** Horas por programar de una asignación por parte [completo, A, B], sin las cubiertas por clases fijas. */
+function horasPorParte(proyecto: Proyecto, a: Asignacion, fijas: Map<string, number>): [number, number, number] {
   const materia = proyecto.materias.find((m) => m.id === a.materia)
-  if (!materia) return 0
+  if (!materia) return [0, 0, 0]
   const horas = materia[a.componente === 'HC' ? 'hc' : a.componente === 'HL' ? 'hl' : 'ht']
-  const subs = (a.subgrupos ?? 1) === 2 ? [1, 2] : [0]
-  const faltan = subs.map((s) => Math.max(0, horas - (fijas.get(`${a.grupo}|${a.materia}|${a.componente}|${s}`) ?? 0)))
-  return a.profesor !== null ? faltan.reduce((s, h) => s + h, 0) : Math.max(...faltan)
+  const falta = (s: number) => Math.max(0, horas - (fijas.get(`${a.grupo}|${a.materia}|${a.componente}|${s}`) ?? 0))
+  return (a.subgrupos ?? 1) === 2 ? [0, falta(1), falta(2)] : [falta(0), 0, 0]
+}
+
+/** Horas que da el profesor de la asignación: cada subgrupo por separado. */
+function horasAsignacion(proyecto: Proyecto, a: Asignacion, fijas: Map<string, number>): number {
+  const [w, sa, sb] = horasPorParte(proyecto, a, fijas)
+  return w + sa + sb
 }
 
 function horasFijas(proyecto: Proyecto): Map<string, number> {
@@ -113,17 +121,35 @@ export function revisarDisponibilidadGrupos(proyecto: Proyecto): RevisionGrupo[]
   const fijas = horasFijas(proyecto)
 
   return proyecto.grupos.map((grupo, g) => {
-    // Horas de cada profesor en el grupo.
-    const horasDe = new Map<string, number>()
+    // Horas de cada profesor en el grupo, por parte: [completo, A, B].
+    const horasDe = new Map<string, [number, number, number]>()
     for (const a of proyecto.asignaciones) {
       if (a.grupo !== grupo.id) continue
-      const horas = horasAsignacion(proyecto, a, fijas)
-      if (horas <= 0) continue
+      const partes = horasPorParte(proyecto, a, fijas)
+      if (partes[0] + partes[1] + partes[2] <= 0) continue
       const id = a.profesor ?? SIN_PROFESOR
-      horasDe.set(id, (horasDe.get(id) ?? 0) + horas)
+      const previo = horasDe.get(id) ?? [0, 0, 0]
+      horasDe.set(id, [previo[0] + partes[0], previo[1] + partes[1], previo[2] + partes[2]])
     }
     const ids = [...horasDe.keys()].sort()
-    const horasGrupo = [...horasDe.values()].reduce((s, h) => s + h, 0)
+    /** Horas que ocupan en el grupo los bloques del subconjunto (máscara de bits sobre `ids`). */
+    const horasDeSubconjunto = (s: number) => {
+      let w = 0
+      let sa = 0
+      let sb = 0
+      let mismoProfesor = 0
+      for (let i = 0; i < ids.length; i++) {
+        if (!(s & (1 << i))) continue
+        const [pw, pa, pb] = horasDe.get(ids[i])!
+        w += pw
+        sa += pa
+        sb += pb
+        // Sin profesor, la A y la B sí pueden coincidir.
+        if (ids[i] !== SIN_PROFESOR && pa + pb > mismoProfesor) mismoProfesor = pa + pb
+      }
+      return w + Math.max(sa, sb, mismoProfesor)
+    }
+    const horasGrupo = horasDeSubconjunto((1 << ids.length) - 1)
 
     // Casillas libres por profesor y día, dentro del horario del grupo.
     const libre: Int32Array[] = []
@@ -147,8 +173,7 @@ export function revisarDisponibilidadGrupos(proyecto: Proyecto): RevisionGrupo[]
 
     let peor = { s: 0, horas: 0, casillas: 0, proporcion: Infinity }
     for (const s of subconjuntos) {
-      let horas = 0
-      for (let i = 0; i < n; i++) if (s & (1 << i)) horas += horasDe.get(ids[i])!
+      const horas = horasDeSubconjunto(s)
       let casillas = 0
       for (let d = 0; d < N_DIAS; d++) {
         let union = 0

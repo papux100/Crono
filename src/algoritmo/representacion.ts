@@ -295,9 +295,7 @@ export interface Ocupacion {
   grupo: Int16Array
   prof: Int16Array
   salon: Int16Array
-  /** Por asignación y subgrupo, para que la A y la B del mismo componente no choquen como grupo. */
-  asig: Int16Array
-  /** Horas de la materia por grupo y día: [(g * nMaterias + m) * 6 + día]. */
+  /** Horas de la materia por grupo, parte (0 completo, 1 = A, 2 = B) y día: [((g * nMaterias + m) * 3 + parte) * 6 + día]. */
   materiaDia: Int16Array
 }
 
@@ -307,8 +305,7 @@ export function crearOcupacion(pr: Problema): Ocupacion {
     grupo: new Int16Array(ix.nGrupos * 3 * CASILLAS),
     prof: new Int16Array(ix.nProfesores * CASILLAS),
     salon: new Int16Array(ix.nSalones * CASILLAS),
-    asig: new Int16Array(Math.max(1, ix.nAsignaciones * 3) * CASILLAS),
-    materiaDia: new Int16Array(ix.nGrupos * ix.nMaterias * N_DIAS),
+    materiaDia: new Int16Array(ix.nGrupos * ix.nMaterias * 3 * N_DIAS),
   }
 }
 
@@ -324,9 +321,8 @@ export function marcar(pr: Problema, oc: Ocupacion, i: number, d: number, h: num
     oc.grupo[(gen.grupo * 3 + gen.subgrupo) * CASILLAS + casilla] += signo
     if (gen.profesor >= 0) oc.prof[gen.profesor * CASILLAS + casilla] += signo
     if (!virtual) oc.salon[s * CASILLAS + casilla] += signo
-    if (gen.asignacion >= 0) oc.asig[(gen.asignacion * 3 + gen.subgrupo) * CASILLAS + casilla] += signo
   }
-  if (gen.materia >= 0) oc.materiaDia[(gen.grupo * ix.nMaterias + gen.materia) * N_DIAS + d] += signo * gen.duracion
+  if (gen.materia >= 0) oc.materiaDia[((gen.grupo * ix.nMaterias + gen.materia) * 3 + gen.subgrupo) * N_DIAS + d] += signo * gen.duracion
 }
 
 /** Llena la ocupación con todos los genes del individuo. */
@@ -334,7 +330,6 @@ export function llenarOcupacion(pr: Problema, oc: Ocupacion, ind: Individuo) {
   oc.grupo.fill(0)
   oc.prof.fill(0)
   oc.salon.fill(0)
-  oc.asig.fill(0)
   oc.materiaDia.fill(0)
   for (let i = 0; i < pr.genes.length; i++) marcar(pr, oc, i, ind.dia[i], ind.hora[i], ind.salon[i], 1)
 }
@@ -351,9 +346,10 @@ export function moverGen(pr: Problema, oc: Ocupacion | null, ind: Individuo, i: 
 /**
  * Horas de choque estimadas si el gen i se pone en (d, h, s), con el gen fuera de la ocupación:
  * grupo, profesor y salón ocupados, bloqueos (restricciones obligatorias, `ocupado`) y exceso de
- * `maxHorasDia`. Choque de grupo con la regla conservadora de la aptitud: el bloque choca con todos
- * los del grupo salvo con el subgrupo hermano del mismo componente. Esa excepción es solo de grupo:
- * el profesor y el salón chocan con cualquier otro bloque, también con el hermano.
+ * `maxHorasDia`. Choque de grupo con la misma regla de la aptitud (subgrupos fijos): un bloque del
+ * grupo completo choca con todos los del grupo; uno de la A, con los del grupo completo y los de la A
+ * (nunca con la B), y al revés. El profesor y el salón chocan con cualquier otro bloque, también con
+ * el subgrupo hermano del mismo componente.
  */
 export function costoDuro(pr: Problema, oc: Ocupacion, i: number, d: number, h: number, s: number): number {
   const gen = pr.genes[i]
@@ -367,14 +363,13 @@ export function costoDuro(pr: Problema, oc: Ocupacion, i: number, d: number, h: 
   let costo = bits(mask & bloqueo)
   const virtual = ix.salonVirtual[s] === 1
   const baseG = g * 3 * CASILLAS
-  const hermano = gen.asignacion >= 0 && gen.subgrupo > 0 ? (gen.asignacion * 3 + 3 - gen.subgrupo) * CASILLAS : -1
+  const sub = gen.subgrupo
   for (let t = h; t < h + dur; t++) {
     const casilla = d * HORAS_DIA + t
     const w = oc.grupo[baseG + casilla]
     const a = oc.grupo[baseG + CASILLAS + casilla]
     const b = oc.grupo[baseG + 2 * CASILLAS + casilla]
-    const delHermano = hermano >= 0 ? oc.asig[hermano + casilla] : 0
-    costo += w + a + b - delHermano
+    costo += sub === 0 ? w + a + b : sub === 1 ? w + a : w + b
     // El profesor choca con cualquier otro bloque suyo, también con el subgrupo hermano.
     if (p >= 0) costo += oc.prof[p * CASILLAS + casilla]
     if (!virtual) costo += oc.salon[s * CASILLAS + casilla]
@@ -393,7 +388,8 @@ export function costoDuro(pr: Problema, oc: Ocupacion, i: number, d: number, h: 
 
 /**
  * Penalización blanda estimada del gen en (d, h, s): fuera de turno, "prefiere no", restricción
- * preferente, HC o HT en sala de cómputo y horas de la misma materia ese día.
+ * preferente, HC o HT en sala de cómputo y horas de la misma materia ese día que ya tienen sus alumnos
+ * (grupo completo más su subgrupo; para un bloque del grupo completo, el subgrupo con más horas).
  */
 export function costoBlando(pr: Problema, oc: Ocupacion, i: number, d: number, h: number, s: number): number {
   const gen = pr.genes[i]
@@ -408,7 +404,14 @@ export function costoBlando(pr: Problema, oc: Ocupacion, i: number, d: number, h
   }
   costo += pesos.restriccionPreferente * bits(mask & preferente)
   if (gen.comp !== COMP_HL && ix.salonComputadoras[s]) costo += pesos.salaComputoSinLaboratorio * gen.duracion
-  if (gen.materia >= 0) costo += pesos.mismaMateriaMismoDia * oc.materiaDia[(gen.grupo * ix.nMaterias + gen.materia) * N_DIAS + d]
+  if (gen.materia >= 0) {
+    const base = (gen.grupo * ix.nMaterias + gen.materia) * 3 * N_DIAS + d
+    const completo = oc.materiaDia[base]
+    const a = oc.materiaDia[base + N_DIAS]
+    const b = oc.materiaDia[base + 2 * N_DIAS]
+    const propias = gen.subgrupo === 1 ? a : gen.subgrupo === 2 ? b : a > b ? a : b
+    costo += pesos.mismaMateriaMismoDia * (completo + propias)
+  }
   return costo
 }
 

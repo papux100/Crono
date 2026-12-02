@@ -109,15 +109,16 @@ interface Memoria {
   gmTocados: Int32Array
   parTocados: Int32Array
   // Por entidad
+  /** Bloques por grupo, parte (0 completo, 1 = A, 2 = B) y hora: [(g * 3 + parte) * CASILLAS + …]. */
   gOcc: Int16Array
-  /** Bloques por asignación, subgrupo (A o B) y hora: [(a * 2 + subgrupo - 1) * CASILLAS + …]. */
-  aOcc: Int16Array
-  /** Pares A y B del mismo componente a la misma hora, por grupo: [g * CASILLAS + …]. */
-  gPares: Int16Array
   sOcc: Int16Array
   pOcc: Int16Array
   pDia: Int32Array
+  /** Horas con clase (sin virtuales) por grupo, parte y día: [(g * 3 + parte) * 6 + día]. */
   gDia: Int32Array
+  /** Exceso de misma materia y de bloque largo por grupo, día y perfil (A o B): [(g * 6 + día) * 2 + perfil - 1]. */
+  perfilMateria: Int32Array
+  perfilRacha: Int32Array
   gm: Int32Array
   gmVisto: Int32Array
   parVisto: Int32Array
@@ -192,12 +193,12 @@ function memoria(ix: Indice, n: number): Memoria {
       gmTocados: new Int32Array(0),
       parTocados: new Int32Array(0),
       gOcc: new Int16Array(ix.nGrupos * 3 * CASILLAS),
-      aOcc: new Int16Array(Math.max(1, ix.nAsignaciones) * 2 * CASILLAS),
-      gPares: new Int16Array(ix.nGrupos * CASILLAS),
       sOcc: new Int16Array(ix.nSalones * CASILLAS),
       pOcc: new Int16Array(ix.nProfesores * CASILLAS),
       pDia: new Int32Array(ix.nProfesores * N_DIAS),
-      gDia: new Int32Array(ix.nGrupos * N_DIAS),
+      gDia: new Int32Array(ix.nGrupos * 3 * N_DIAS),
+      perfilMateria: new Int32Array(ix.nGrupos * N_DIAS * 2),
+      perfilRacha: new Int32Array(ix.nGrupos * N_DIAS * 2),
       gm: new Int32Array(gm * N_DIAS * 3),
       gmVisto: new Int32Array(gm * N_DIAS),
       parVisto: new Int32Array(gm),
@@ -289,12 +290,12 @@ export function evaluar(ix: Indice, horario: readonly Clase[], opciones: Opcione
 
 function limpiar(mem: Memoria) {
   mem.gOcc.fill(0)
-  mem.aOcc.fill(0)
-  mem.gPares.fill(0)
   mem.sOcc.fill(0)
   mem.pOcc.fill(0)
   mem.pDia.fill(0)
   mem.gDia.fill(0)
+  mem.perfilMateria.fill(0)
+  mem.perfilRacha.fill(0)
   mem.gm.fill(0)
   mem.primero.fill(INFINITO)
   mem.slotHoras.fill(0)
@@ -434,24 +435,12 @@ function pasadaClases(ctx: Ctx) {
     const gOcc = mem.gOcc
     const baseG = ((g * 3 + sub) * N_DIAS + d) * HORAS_DIA
     for (let h = lo; h < hi; h++) gOcc[baseG + h]++
-    // Pares A-B del mismo componente: el bloque forma pareja si su subgrupo hermano tiene más
-    // bloques a esa hora que el suyo (pares = mínimo de los dos conteos).
-    if (sub > 0 && a >= 0) {
-      const aOcc = mem.aOcc
-      const propio = ((a * 2 + sub - 1) * N_DIAS + d) * HORAS_DIA
-      const hermano = ((a * 2 + 2 - sub) * N_DIAS + d) * HORAS_DIA
-      const basePar = (g * N_DIAS + d) * HORAS_DIA
-      for (let h = lo; h < hi; h++) {
-        if (aOcc[propio + h] < aOcc[hermano + h]) mem.gPares[basePar + h]++
-        aOcc[propio + h]++
-      }
-    }
     if (!esVirtual) {
       const sOcc = mem.sOcc
       const baseS = (s * N_DIAS + d) * HORAS_DIA
       for (let h = lo; h < hi; h++) sOcc[baseS + h]++
       const gd = g * N_DIAS + d
-      mem.gDia[gd] |= mask
+      mem.gDia[(g * 3 + sub) * N_DIAS + d] |= mask
       mem.sigGD[i] = mem.cabezaGD[gd]
       mem.cabezaGD[gd] = i
     }
@@ -498,25 +487,30 @@ function ocupacionProfesor(ctx: Ctx) {
 }
 
 /**
- * 3. Choques de grupo (regla conservadora, por confirmar con la coordinación): por hora, todos los
- * bloques del grupo chocan entre sí, salvo la A y la B del mismo componente, que pueden ir juntas.
- * Exceso = bloques − pares A-B del mismo componente − 1.
+ * 3. Choques de grupo con subgrupos fijos (en FIAD el grupo se divide en dos mitades fijas: la A son
+ * los mismos alumnos en todas las materias, y la B también). Un bloque del grupo completo choca con
+ * cualquier otro bloque del grupo; uno de la A choca con la A y con el grupo completo, pero nunca con
+ * la B (de la misma materia o de otra), y al revés.
+ * Exceso por hora = bloques − el mayor conjunto que puede convivir (un bloque completo, o una A y una
+ * B), es decir, el mínimo de bloques que habría que quitar para que no quede choque.
  */
 function choquesGrupo(ctx: Ctx) {
   const { ix, mem, cuenta, det } = ctx
   const gOcc = mem.gOcc
-  const gPares = mem.gPares
   const exceso = mem.exceso
   for (let g = 0; g < ix.nGrupos; g++) {
     for (let d = 0; d < N_DIAS; d++) {
       const b0 = (g * 3 * N_DIAS + d) * HORAS_DIA
       const b1 = ((g * 3 + 1) * N_DIAS + d) * HORAS_DIA
       const b2 = ((g * 3 + 2) * N_DIAS + d) * HORAS_DIA
-      const bp = (g * N_DIAS + d) * HORAS_DIA
       let total = 0
       for (let h = 0; h < HORAS_DIA; h++) {
-        const e = gOcc[b0 + h] + gOcc[b1 + h] + gOcc[b2 + h] - gPares[bp + h] - 1
-        const x = e > 0 ? e : 0
+        const w = gOcc[b0 + h]
+        const a = gOcc[b1 + h]
+        const b = gOcc[b2 + h]
+        const juntos = (a > 0 ? 1 : 0) + (b > 0 ? 1 : 0)
+        const conviven = w > 0 && juntos === 0 ? 1 : juntos
+        const x = w + a + b - conviven
         exceso[h] = x
         total += x
       }
@@ -628,55 +622,114 @@ function cobertura(ctx: Ctx) {
   }
 }
 
-/** 7. Por grupo y día, sobre la unión de sus bloques no virtuales: huecos, turno y horario parejo. */
+/** Horas vacías entre la primera y la última clase del día, sin las bloqueadas para el grupo. */
+function vaciasDe(horas: number, bloqueado: number): number {
+  return horas === 0 ? 0 : rango(primerBit(horas), ultimoBit(horas) + 1) & ~horas & ~bloqueado
+}
+
+/**
+ * 7. Por grupo y día, sin bloques virtuales: huecos, fuera de turno y horario parejo, por perfil de
+ * alumno. Perfil A = grupo completo + subgrupo A; perfil B = grupo completo + subgrupo B. Por grupo y
+ * día se toma el peor de los dos perfiles: así una hora en que la A y la B están en clases distintas
+ * no cuenta doble, y un hueco que solo tiene una mitad sí cuenta. Horario parejo es semanal: se toma el
+ * perfil con más diferencia en la semana. Sin subgrupos, los dos perfiles son iguales.
+ */
 function porGrupoDia(ctx: Ctx) {
   const { ix, mem, cuenta, det } = ctx
   const gDia = mem.gDia
+  const minE = [INFINITO, INFINITO]
+  const maxE = [-1, -1]
+  const minS = [INFINITO, INFINITO]
+  const maxS = [-1, -1]
   for (let g = 0; g < ix.nGrupos; g++) {
-    let minE = INFINITO
-    let maxE = -1
-    let minS = INFINITO
-    let maxS = -1
+    minE[0] = minE[1] = minS[0] = minS[1] = INFINITO
+    maxE[0] = maxE[1] = maxS[0] = maxS[1] = -1
+    let conSubgrupos = false
     const fueraTurno = ix.grupoFueraTurno[g]
     for (let d = 0; d < N_DIAS; d++) {
-      const dia = gDia[g * N_DIAS + d]
-      if (dia === 0) continue
-      const primera = primerBit(dia)
-      const ultima = ultimoBit(dia)
-      // Las horas bloqueadas por una restricción obligatoria del grupo no son hueco.
-      const vacias = rango(primera, ultima + 1) & ~dia & ~ix.grupoBloqueado[g * N_DIAS + d]
-      if (vacias) {
-        const huecos = bits(vacias)
+      const w = gDia[g * 3 * N_DIAS + d]
+      const a = gDia[(g * 3 + 1) * N_DIAS + d]
+      const b = gDia[(g * 3 + 2) * N_DIAS + d]
+      if ((w | a | b) === 0) continue
+      const distintos = a !== b
+      if (distintos) conSubgrupos = true
+      const perfilA = w | a
+      const perfilB = w | b
+      const bloqueado = ix.grupoBloqueado[g * N_DIAS + d]
+      const vaciasA = vaciasDe(perfilA, bloqueado)
+      const vaciasB = vaciasDe(perfilB, bloqueado)
+      const huecosA = bits(vaciasA)
+      const huecosB = bits(vaciasB)
+      if (huecosA || huecosB) {
+        const peorA = huecosA >= huecosB
+        const huecos = peorA ? huecosA : huecosB
         cuenta[R.hueco] += huecos
-        if (det) detalleGrupoDia(ctx, 'hueco', huecos, g, d, vacias)
+        if (det) detalleGrupoDia(ctx, 'hueco', huecos, g, d, peorA ? vaciasA : vaciasB, distintos ? (peorA ? 1 : 2) : 0)
       }
-      const fuera = dia & fueraTurno
-      if (fuera) {
-        cuenta[R.fueraDeTurno] += bits(fuera)
-        if (det) detalleGrupoDia(ctx, 'fueraDeTurno', bits(fuera), g, d, fuera)
+      const fueraA = perfilA & fueraTurno
+      const fueraB = perfilB & fueraTurno
+      const horasA = bits(fueraA)
+      const horasB = bits(fueraB)
+      if (horasA || horasB) {
+        const peorA = horasA >= horasB
+        const horas = peorA ? horasA : horasB
+        cuenta[R.fueraDeTurno] += horas
+        if (det) detalleGrupoDia(ctx, 'fueraDeTurno', horas, g, d, peorA ? fueraA : fueraB, distintos ? (peorA ? 1 : 2) : 0)
       }
-      const salida = ultima + 1
-      if (primera < minE) minE = primera
-      if (primera > maxE) maxE = primera
-      if (salida < minS) minS = salida
-      if (salida > maxS) maxS = salida
+      // Entrada y salida de cada perfil; un perfil sin clases ese día no cuenta.
+      for (let k = 0; k < 2; k++) {
+        const perfil = k === 0 ? perfilA : perfilB
+        if (perfil === 0) continue
+        const primera = primerBit(perfil)
+        const salida = ultimoBit(perfil) + 1
+        if (primera < minE[k]) minE[k] = primera
+        if (primera > maxE[k]) maxE[k] = primera
+        if (salida < minS[k]) minS[k] = salida
+        if (salida > maxS[k]) maxS[k] = salida
+      }
     }
-    if (maxE >= 0) {
-      const diferencia = maxE - minE + (maxS - minS)
-      if (diferencia) {
-        cuenta[R.horarioParejo] += diferencia
-        if (det) detalleParejo(ctx, g, diferencia, minE, maxE, minS, maxS)
-      }
+    const difA = maxE[0] >= 0 ? maxE[0] - minE[0] + (maxS[0] - minS[0]) : 0
+    const difB = maxE[1] >= 0 ? maxE[1] - minE[1] + (maxS[1] - minS[1]) : 0
+    if (difA || difB) {
+      const k = difA >= difB ? 0 : 1
+      const diferencia = k === 0 ? difA : difB
+      cuenta[R.horarioParejo] += diferencia
+      if (det) detalleParejo(ctx, g, diferencia, minE[k], maxE[k], minS[k], maxS[k], conSubgrupos ? k + 1 : 0)
     }
   }
 }
 
-/** 8. Por grupo, materia y día, por perfil de alumno: misma materia y bloque largo. */
+/** Violación pendiente de un perfil: se emite solo si su perfil es el peor del grupo ese día. */
+interface Pendiente {
+  gd: number
+  /** 0 = cuenta en los dos perfiles; 1 = A; 2 = B. */
+  perfil: number
+  emitir: () => void
+}
+
+/** Emite las pendientes del perfil elegido en cada grupo y día (y las que cuentan en los dos). */
+function emitirPeores(pendientes: Pendiente[], porPerfil: Int32Array) {
+  for (const p of pendientes) {
+    const elegido = porPerfil[p.gd * 2] >= porPerfil[p.gd * 2 + 1] ? 1 : 2
+    if (p.perfil === 0 || p.perfil === elegido) p.emitir()
+  }
+}
+
+/**
+ * 8. Por grupo, materia y día, por perfil de alumno: misma materia y bloque largo. Cada materia se mide
+ * con el perfil A (grupo completo + A) y el B (grupo completo + B); por grupo y día se suman las
+ * materias de cada perfil y se toma el peor de los dos. Sin subgrupos ese día, la materia cuenta igual
+ * en los dos perfiles.
+ */
 function porMateriaDia(ctx: Ctx) {
-  const { mem, cuenta, det } = ctx
-  const { gm, gmTocados } = mem
+  const { ix, mem, cuenta, det } = ctx
+  const { gm, gmTocados, perfilMateria, perfilRacha } = mem
+  const porGrupo = ix.nMaterias * N_DIAS
+  const pendMateria: Pendiente[] = []
+  const pendRacha: Pendiente[] = []
   for (let t = 0; t < ctx.nGm; t++) {
     const gmd = gmTocados[t]
+    const gd = Math.floor(gmd / porGrupo) * N_DIAS + (gmd % N_DIAS)
     const w = gm[gmd * 3]
     const sa = gm[gmd * 3 + 1]
     const sb = gm[gmd * 3 + 2]
@@ -686,9 +739,14 @@ function porMateriaDia(ctx: Ctx) {
     for (let perfil = desde; perfil <= hasta; perfil++) {
       const horas = perfil === 0 ? w : w | (perfil === 1 ? sa : sb)
       const total = bits(horas)
+      let materia = 0
+      let racha = 0
       if (total > 2) {
-        cuenta[R.mismaMateriaMismoDia] += total - 2
-        if (det) detalleMateriaDia(ctx, 'mismaMateriaMismoDia', total - 2, gmd, perfil, horas, `${total} h de la materia (${total - 2} de más)`)
+        materia = total - 2
+        if (det) {
+          const exceso = materia
+          pendMateria.push({ gd, perfil, emitir: () => detalleMateriaDia(ctx, 'mismaMateriaMismoDia', exceso, gmd, perfil, horas, `${total} h de la materia (${exceso} de más)`) })
+        }
       }
       // Rachas de horas seguidas
       let resto = horas
@@ -699,11 +757,31 @@ function porMateriaDia(ctx: Ctx) {
         resto &= ~rango(ini, fin)
         const largo = fin - ini
         if (largo > 2) {
-          cuenta[R.bloqueLargo] += largo - 2
-          if (det) detalleMateriaDia(ctx, 'bloqueLargo', largo - 2, gmd, perfil, rango(ini, fin), `${ini}–${fin}: ${largo} h seguidas`)
+          racha += largo - 2
+          if (det) pendRacha.push({ gd, perfil, emitir: () => detalleMateriaDia(ctx, 'bloqueLargo', largo - 2, gmd, perfil, rango(ini, fin), `${ini}–${fin}: ${largo} h seguidas`) })
         }
       }
+      if (perfil !== 2) {
+        perfilMateria[gd * 2] += materia
+        perfilRacha[gd * 2] += racha
+      }
+      if (perfil !== 1) {
+        perfilMateria[gd * 2 + 1] += materia
+        perfilRacha[gd * 2 + 1] += racha
+      }
     }
+  }
+  for (let gd = 0; gd < ix.nGrupos * N_DIAS; gd++) {
+    const ma = perfilMateria[gd * 2]
+    const mb = perfilMateria[gd * 2 + 1]
+    cuenta[R.mismaMateriaMismoDia] += ma > mb ? ma : mb
+    const ra = perfilRacha[gd * 2]
+    const rb = perfilRacha[gd * 2 + 1]
+    cuenta[R.bloqueLargo] += ra > rb ? ra : rb
+  }
+  if (det) {
+    emitirPeores(pendMateria, perfilMateria)
+    emitirPeores(pendRacha, perfilRacha)
   }
 }
 
@@ -734,7 +812,12 @@ function laboratorios(ctx: Ctx) {
   }
 }
 
-/** 10. Cambio de salón y de edificio entre bloques seguidos con alumnos en común (sin virtuales). */
+/**
+ * 10. Cambio de salón y de edificio entre bloques seguidos (sin virtuales), por perfil de alumno: un
+ * par cuenta en el perfil A si los dos bloques son del grupo completo o de la A, y lo mismo para la B.
+ * Por grupo y día se toma el peor de los dos perfiles; un par de bloques del grupo completo cuenta en
+ * los dos. Un bloque de la A seguido de uno de la B no tiene alumnos en común y no cuenta.
+ */
 function cambios(ctx: Ctx) {
   const { ix, mem, cuenta, det } = ctx
   const { cabezaGD, sigGD, sub: SUB, s: S, hora: HORA, fin: FIN } = mem
@@ -742,17 +825,44 @@ function cambios(ctx: Ctx) {
   for (let gd = 0; gd < ix.nGrupos * N_DIAS; gd++) {
     const cabeza = cabezaGD[gd]
     if (cabeza < 0) continue
+    let salonA = 0
+    let salonB = 0
+    let edificioA = 0
+    let edificioB = 0
     for (let i = cabeza; i >= 0; i = sigGD[i]) {
       for (let j = cabeza; j >= 0; j = sigGD[j]) {
-        if (FIN[i] !== HORA[j]) continue
+        if (FIN[i] !== HORA[j] || S[i] === S[j]) continue
         const si = SUB[i]
         const sj = SUB[j]
-        if (si !== 0 && sj !== 0 && si !== sj) continue
-        if (S[i] === S[j]) continue
-        cuenta[R.cambioSalon]++
+        const enA = si !== 2 && sj !== 2
+        const enB = si !== 1 && sj !== 1
+        if (!enA && !enB) continue
         const otroEdificio = edificio[S[i]] !== edificio[S[j]]
-        if (otroEdificio) cuenta[R.cambioEdificio]++
-        if (det) detalleCambio(ctx, i, j, otroEdificio)
+        if (enA) {
+          salonA++
+          if (otroEdificio) edificioA++
+        }
+        if (enB) {
+          salonB++
+          if (otroEdificio) edificioB++
+        }
+      }
+    }
+    cuenta[R.cambioSalon] += salonA > salonB ? salonA : salonB
+    cuenta[R.cambioEdificio] += edificioA > edificioB ? edificioA : edificioB
+    if (det && (salonA || salonB)) {
+      // Se repite el recorrido solo con detalle, para emitir los pares del perfil elegido.
+      const perfilSalon = salonA >= salonB ? 1 : 2
+      const perfilEdificio = edificioA >= edificioB ? 1 : 2
+      for (let i = cabeza; i >= 0; i = sigGD[i]) {
+        for (let j = cabeza; j >= 0; j = sigGD[j]) {
+          if (FIN[i] !== HORA[j] || S[i] === S[j]) continue
+          const si = SUB[i]
+          const sj = SUB[j]
+          const en = (perfil: number) => (si === 0 || si === perfil) && (sj === 0 || sj === perfil)
+          if (en(perfilSalon)) detalleCambio(ctx, i, j, 'cambioSalon')
+          if (edificio[S[i]] !== edificio[S[j]] && en(perfilEdificio)) detalleCambio(ctx, i, j, 'cambioEdificio')
+        }
       }
     }
   }
@@ -929,18 +1039,37 @@ function detalleAsignacionSlot(ctx: Ctx, regla: Regla, cantidad: number, a: numb
   })
 }
 
-function detalleGrupoDia(ctx: Ctx, regla: Regla, cantidad: number, g: number, d: number, horas: number) {
+/** "931" o, si el peor es un perfil de subgrupo, "931 · A". */
+function grupoPerfil(ctx: Ctx, g: number, perfil: number): string {
   const grupo = ctx.ix.proyecto.grupos[g].id
-  const texto = regla === 'hueco' ? `${cantidad} h de hueco` : `${cantidad} h fuera de turno`
-  const clases = regla === 'hueco' ? [] : ids(ctx, clasesQueCubren(ctx, d, horas, (i) => ctx.mem.g[i] === g && ctx.mem.virt[i] === 0))
-  registrar(ctx, regla, cantidad, { grupo, dia: DIA[d], clases, mensaje: `${grupo} · ${DIA[d]}: ${texto} (${horasTexto(horas)})` })
+  return perfil ? `${grupo} · ${'AB'[perfil - 1]}` : grupo
 }
 
-function detalleParejo(ctx: Ctx, g: number, diferencia: number, minE: number, maxE: number, minS: number, maxS: number) {
+function detalleGrupoDia(ctx: Ctx, regla: Regla, cantidad: number, g: number, d: number, horas: number, perfil: number) {
+  const { mem } = ctx
+  const grupo = ctx.ix.proyecto.grupos[g].id
+  const texto = regla === 'hueco' ? `${cantidad} h de hueco` : `${cantidad} h fuera de turno`
+  const delPerfil = (i: number) => mem.g[i] === g && mem.virt[i] === 0 && (perfil === 0 || mem.sub[i] === 0 || mem.sub[i] === perfil)
+  const clases = regla === 'hueco' ? [] : ids(ctx, clasesQueCubren(ctx, d, horas, delPerfil))
+  registrar(ctx, regla, cantidad, {
+    grupo,
+    ...(perfil ? { subgrupo: perfil as 1 | 2 } : {}),
+    dia: DIA[d],
+    clases,
+    mensaje: `${grupoPerfil(ctx, g, perfil)} · ${DIA[d]}: ${texto} (${horasTexto(horas)})`,
+  })
+}
+
+function detalleParejo(ctx: Ctx, g: number, diferencia: number, minE: number, maxE: number, minS: number, maxS: number, perfil: number) {
   const grupo = ctx.ix.proyecto.grupos[g].id
   const entra = minE === maxE ? `entra a las ${minE}` : `entra entre las ${minE} y las ${maxE}`
   const sale = minS === maxS ? `sale a las ${minS}` : `sale entre las ${minS} y las ${maxS}`
-  registrar(ctx, 'horarioParejo', diferencia, { grupo, clases: [], mensaje: `${grupo}: ${entra}, ${sale} (${diferencia} h de diferencia)` })
+  registrar(ctx, 'horarioParejo', diferencia, {
+    grupo,
+    ...(perfil ? { subgrupo: perfil as 1 | 2 } : {}),
+    clases: [],
+    mensaje: `${grupoPerfil(ctx, g, perfil)}: ${entra}, ${sale} (${diferencia} h de diferencia)`,
+  })
 }
 
 function detalleMateriaDia(ctx: Ctx, regla: Regla, cantidad: number, gmd: number, perfil: number, horas: number, texto: string) {
@@ -978,14 +1107,12 @@ function detalleLaboratorio(ctx: Ctx, par: number, perfil: number, lab: number, 
   })
 }
 
-function detalleCambio(ctx: Ctx, i: number, j: number, otroEdificio: boolean) {
+function detalleCambio(ctx: Ctx, i: number, j: number, regla: 'cambioSalon' | 'cambioEdificio') {
   const { ix, horario } = ctx
   const ci = horario[i]
   const cj = horario[j]
-  const datos = { grupo: ci.grupo, dia: ci.dia, hora: cj.hora, clases: [ci.id, cj.id] }
   const mensaje = `${ci.grupo} · ${ci.dia} ${cj.hora}: ${etiquetaCorta(ix, ci)} en ${ci.salon} → ${etiquetaCorta(ix, cj)} en ${cj.salon}`
-  registrar(ctx, 'cambioSalon', 1, { ...datos, mensaje })
-  if (otroEdificio) registrar(ctx, 'cambioEdificio', 1, { ...datos, mensaje })
+  registrar(ctx, regla, 1, { grupo: ci.grupo, dia: ci.dia, hora: cj.hora, clases: [ci.id, cj.id], mensaje })
 }
 
 // ---------------------------------------------------------------------------
