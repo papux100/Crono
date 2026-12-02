@@ -22,7 +22,7 @@
 // Archivos que escribe en la carpeta de salida:
 //   corridas.csv      una fila por corrida: duras, blandas, desglose por regla, evaluaciones y tiempo
 //   convergencia.csv  la mejor aptitud contra las evaluaciones (una fila cada vez que mejora el mejor)
-//   comparacion.csv   el mejor horario contra el real, sin reglas de profesor ni horasSinCubrir
+//   comparacion.csv   el mejor horario contra el real, sin reglas de profesor
 //   mejor-horario.json  el proyecto con el mejor horario encontrado
 //
 // Al final imprime una prueba t de Welch (varianzas distintas) sobre las blandas finales, memético
@@ -39,7 +39,7 @@ import { welch } from './estadistica.ts'
 import { tabla } from './reporte.ts'
 
 const TIPOS: TipoAlgoritmo[] = ['memetico', 'genetico']
-/** Reglas que no se comparan con el horario real: no tiene profesores ni todos sus subgrupos. */
+/** Reglas que no se comparan con el horario real: no tiene profesores. */
 const EXCLUIR_COMPARACION = EXCLUIR_HORARIO_PUBLICADO
 
 function uso(mensaje: string): never {

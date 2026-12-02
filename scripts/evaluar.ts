@@ -2,7 +2,7 @@
 //
 // Uso:
 //   npm run evaluar -- datos/horario-real.json
-//   npm run evaluar -- datos/horario-real.json --excluir horasSinCubrir
+//   npm run evaluar -- datos/horario-real.json --excluir choqueProfesor,prefiereNo
 //   npm run evaluar -- datos/horario-real.json --todas
 //
 // --excluir <regla,...>  deja esas reglas fuera de los totales y las muestra aparte como excluidas.

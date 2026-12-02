@@ -209,14 +209,10 @@ const COMPONENTES: { componente: Componente; campo: 'hc' | 'hl' | 'ht' }[] = [
   { componente: 'HL', campo: 'hl' },
 ]
 
-// Los subgrupos salen de las asignaciones de la instancia (en isyte-2026-2.json, del horario real y de la
-// regla de capacidad). Si la instancia no trae asignación para un componente, se aplica la regla
-// automática del modelo (`subgruposNecesarios`).
+// Los subgrupos salen solo de la regla de capacidad del modelo (`subgruposNecesarios`), igual que en la
+// instancia: un componente se divide si el grupo completo no cabe en ningún salón que cumpla.
 const materiasPorId = new Map(proyecto.materias.map((m) => [m.id, m]))
 const llaveAsignacion = (grupo: string, materia: string, componente: Componente) => `${grupo}|${materia}|${componente}`
-const asignacionesBase = new Map(
-  proyecto.asignaciones.map((a) => [llaveAsignacion(a.grupo, a.materia, a.componente), a]),
-)
 const perfilDe = new Map(profesores.map((p, i) => [p.id, perfiles[i]]))
 
 // Componentes cubiertos por completo con clases fijas que empiezan en la tarde (p. ej. la clase virtual
@@ -241,8 +237,7 @@ for (const grupo of proyecto.grupos) {
     for (const { componente, campo } of COMPONENTES) {
       if (materia[campo] === 0) continue
       const llave = llaveAsignacion(grupo.id, materia.id, componente)
-      const base = asignacionesBase.get(llave)
-      const subgrupos = base ? (base.subgrupos ?? 1) : subgruposNecesarios(materia, componente, grupo.alumnos, proyecto.salones)
+      const subgrupos = subgruposNecesarios(materia, componente, grupo.alumnos, proyecto.salones)
       if (subgrupos === null) throw new Error(`${curso} ${componente}: ni la mitad del grupo cabe en un salón que cumpla`)
       // Con subgrupos a horas distintas el profesor da el componente dos veces: se cuenta doble.
       const horas = materia[campo] * subgrupos

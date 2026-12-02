@@ -199,15 +199,17 @@ export interface Asignacion {
    * Con 2, el componente se imparte en dos subgrupos (A y B, guardados como 1 y 2), cada uno con
    * `alumnosPorBloque` alumnos y con sus propios bloques. Puede ser cualquier componente, aunque casi
    * siempre es HL. Reglas:
-   * - Los dos subgrupos siempre se programan, a la misma hora en salones distintos o en momentos
-   *   distintos de la semana.
-   * - Regla conservadora de choques (suposición pendiente de confirmar con la coordinación): solo la A
-   *   y la B del mismo componente pueden ir a la misma hora. Cualquier otro par de bloques del grupo
-   *   choca, incluidos subgrupos de materias o componentes distintos aunque uno sea A y el otro B (no se
-   *   sabe si la A de una materia y la A de otra son los mismos alumnos).
-   * - El profesor puede estar en los dos subgrupos a la vez sin que cuente como choque.
-   * Se divide si el horario publicado lo marca o si el grupo completo no cabe en ningún salón (ver
-   * `subgruposNecesarios`). Si se omite, vale 1.
+   * - Los dos subgrupos siempre se programan.
+   * - Regla conservadora de choques de grupo (suposición pendiente de confirmar con la coordinación):
+   *   solo la A y la B del mismo componente pueden ir a la misma hora. Cualquier otro par de bloques del
+   *   grupo choca, incluidos subgrupos de materias o componentes distintos aunque uno sea A y el otro B
+   *   (no se sabe si la A de una materia y la A de otra son los mismos alumnos).
+   * - Esa excepción es solo del grupo: el profesor no puede dar la A y la B a la vez (`choqueProfesor`),
+   *   ni dos bloques compartir salón (`choqueSalon`). Como la asignación tiene un solo profesor, en la
+   *   práctica la A y la B van a horas distintas, y el profesor da las horas del componente dos veces.
+   * En la instancia se divide solo si el grupo completo no cabe en ningún salón que cumpla (ver
+   * `subgruposNecesarios`). En el horario publicado, solo donde aparecen los dos subgrupos. Si se omite,
+   * vale 1.
    */
   subgrupos?: Subgrupos
 }

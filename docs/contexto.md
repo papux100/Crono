@@ -135,7 +135,7 @@ Decisiones tomadas (noviembre de 2026):
     - La excepción de A y B a la misma hora es solo de grupo (`choqueGrupo`). `choqueProfesor` y `choqueSalon` cuentan siempre que sea el mismo profesor o el mismo salón, también entre la A y la B del mismo componente. Como una asignación tiene un solo profesor, sus dos subgrupos van siempre a horas distintas, salvo que se cambie el profesor de un bloque a mano.
       - Antes la aptitud dejaba al profesor dar la A y la B a la vez. El memético lo aprovechaba: por ejemplo, 972 Aplicaciones Móviles L A y B con P02, jueves de 19 a 21, en E40-DIBB y E45-LR. Se corrigió el 1 de diciembre de 2026 (prueba en `scripts/aptitud-datos.test.ts`).
   - **Regla automática** (`subgruposNecesarios`): si el grupo completo no cabe en ningún salón permitido (no virtual) que cumpla los requisitos del componente (`salonCumple`), ese componente se divide en 2. Si ni la mitad cabe, la instancia no tiene solución por capacidad.
-  - En la instancia, un componente va en subgrupos si el horario real lo marca con "Grupo 1" o "Grupo 2", o si lo exige la regla automática.
+  - En la instancia (`isyte-2026-2.json` y `sintetico.json`), un componente va en subgrupos solo si lo exige la regla automática (capacidad), no porque el horario publicado lo marque (ver la interpretación del horario publicado en la sección 8).
 - **Salón virtual:** un salón con `virtual: true` representa una clase en línea. Reglas para la aptitud:
   - No tiene límite de capacidad (se ignora `capacidad`) y no genera choques de salón.
   - Los choques de grupo y de profesor sí cuentan.
@@ -164,7 +164,7 @@ Algoritmo (implementado en `src/algoritmo/`, diciembre de 2026):
   - `operadores.ts`: torneo, cruza por grupo y los vecindarios N1, N2 y N3, con deshacer.
   - `busqueda-local.ts`: LS1 y LS2.
   - `memetico.ts`: `crearCorrida(proyecto, opciones)` (una generación por `paso()`, con `cancelar()` y `resultado()`) y `ejecutar(proyecto, { alProgreso, cancelado })`, el ciclo síncrono para Node y las pruebas.
-- Representación: cada gen es un bloque de una asignación (grupo, materia, componente, subgrupo y profesor ya decididos) con duración fija. El individuo guarda el día, la hora de inicio y el salón de cada gen. Los bloques salen de la partición preferida (`particion`) de las horas que faltan después de las clases fijas. En el sintético son 148 genes móviles y 1 fijo.
+- Representación: cada gen es un bloque de una asignación (grupo, materia, componente, subgrupo y profesor ya decididos) con duración fija. El individuo guarda el día, la hora de inicio y el salón de cada gen. Los bloques salen de la partición preferida (`particion`) de las horas que faltan después de las clases fijas. En el sintético son 140 genes móviles y 1 fijo.
   - Las clases fijas también son genes, pero inmóviles: ningún operador las toca. Con `respetarFijas: false` se ignoran y sus horas se programan como las demás. Las clases no fijas que ya trae el proyecto también se ignoran (el modo reparar queda pendiente).
   - **Decisión de diseño: dominio filtrado.** Cada gen solo puede tomar días activos, horas de inicio donde el bloque cabe en el horario y salones no virtuales que cumplen capacidad y equipo (`salonCumple`).
     - Por construcción, el algoritmo nunca viola fuera de horario, capacidad, computadoras ni proyector, ni deja horas sin cubrir.
@@ -294,7 +294,7 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
   - Cargar ejemplo (sintético) y Cargar horario publicado (`datos/horario-real.json`). Los dos van incluidos en el build.
   - Ejecutar.
 - Respaldo en localStorage medio segundo después de cada cambio del proyecto o de su origen. Va con try/catch, así que la app funciona aunque no haya almacenamiento.
-- Evaluación compartida (`src/lib/evaluacion.ts`): `evaluar` con detalle, una vez por proyecto y origen. Con el horario publicado excluye las reglas de profesor y `horasSinCubrir` (`EXCLUIR_HORARIO_PUBLICADO` en `reglas.ts`, la misma lista de `npm run experimentos`) y muestra la nota `NOTA_HORARIO_PUBLICADO` con el porqué.
+- Evaluación compartida (`src/lib/evaluacion.ts`): `evaluar` con detalle, una vez por proyecto y origen. Con el horario publicado excluye las reglas de profesor (`EXCLUIR_HORARIO_PUBLICADO` en `reglas.ts`, la misma lista de `npm run experimentos`) y muestra la nota `NOTA_HORARIO_PUBLICADO` con el porqué.
 - `componentes/cuadricula/Cuadricula.tsx`: días y horas de la configuración. El rango se amplía si una clase queda fuera, como la virtual de 21 a 23.
   - Acomodo (`acomodarBloques`, con pruebas): el grupo completo usa la columna entera; los subgrupos van a media columna (A a la izquierda, B a la derecha, como en EduPage); los bloques encimados se reparten en carriles.
   - Color por materia: tono por ángulo dorado según el lugar de la materia en el proyecto.
@@ -306,7 +306,7 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
   - Las excluidas aparte, con la nota.
   - Violaciones por regla con filtros de regla y grupo. El clic abre el grupo en Horarios con la clase seleccionada.
 - Ejecutar:
-  - Validación previa: `validarFactibilidad`, más la tabla de disponibilidad por grupo (horas de clase, con los subgrupos con profesor por separado). Los errores desactivan Correr; con el horario publicado salen 13 errores por los laboratorios dados con el grupo entero.
+  - Validación previa: `validarFactibilidad`, más la tabla de disponibilidad por grupo (horas de clase, con los subgrupos con profesor por separado). Los errores desactivan Correr; con el horario publicado salen 16 errores por los laboratorios dados con el grupo entero en grupos que no caben en ninguna sala de cómputo (941, 952 y 972).
   - Parámetros: tipo, población, generaciones y semilla se editan y se guardan en `configuracion.algoritmo`; los demás solo se muestran.
   - Worker (`src/worker/algoritmo.worker.ts`):
     - Corre `crearCorrida` una generación por paso y cede el turno con `setTimeout` cada ~50 ms para atender Cancelar; cuesta cerca de 9%. Con `MessageChannel`, en Node, los temporizadores se quedaban sin turno.
@@ -319,7 +319,7 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
 
 ## 7. Experimentos para el artículo
 
-- Horario real (reconstruido de los horarios de muestra) contra horario generado, con la misma función de aptitud. El horario real se compara sin `horasSinCubrir` (`npm run evaluar -- datos/horario-real.json --excluir horasSinCubrir`): esas 20 horas vienen de subgrupos que no se publicaron, no de errores del horario. Resultado actual: 120 h duras (capacidad 92, computadoras 28) y 1137 de blandas (bloque largo 550, fuera de turno 270, HC o HT en sala de cómputo 88, cambio de salón 72, misma materia 55, laboratorio antes que la clase 45, horario parejo 45, fragmentación 12).
+- Horario real (reconstruido de los horarios de muestra) contra horario generado, con la misma función de aptitud (`npm run evaluar -- datos/horario-real.json`). Con la interpretación de los subgrupos de la sección 8 cubre todas sus horas, así que ya no se excluye `horasSinCubrir`; las reglas de profesor no aplican porque no tiene profesores. Resultado actual: 128 h duras (capacidad 100, computadoras 28) y 1135 de blandas (bloque largo 550, fuera de turno 270, HC o HT en sala de cómputo 88, cambio de salón 70, misma materia 55, laboratorio antes que la clase 45, horario parejo 45, fragmentación 12). Antes, con los laboratorios de un solo subgrupo publicado contados como medio grupo, eran 120 h duras (capacidad 92) y 1137 de blandas.
 - AG puro contra memético: `npm run experimentos` (`scripts/experimentos.ts`).
   - Los dos con el mismo presupuesto por corrida y 10 semillas cada uno (1 a 10), sobre `datos/sintetico.json`. Generaciones y paro sin mejora quedan sin límite práctico: solo para el presupuesto. Los demás parámetros son los de `configuracion.algoritmo`.
   - Presupuesto por defecto: 900 000 evaluaciones de la aptitud por corrida (`--evaluaciones N`; `limiteEvaluaciones` en las opciones de la corrida). No depende de la carga del equipo: con el límite de 60 s, un día con el CPU ocupado (74%, VS Code) las corridas hicieron un tercio de las evaluaciones y los resultados no se podían comparar. `--tiempo S` queda como alternativa. El límite se revisa al terminar cada generación; el memético se pasa a lo más una generación (unas 18 000 evaluaciones, 2%) y el CSV guarda las evaluaciones reales.
@@ -327,25 +327,26 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
   - Los CSV del último experimento se copian a mano a `docs/resultados/` (`corridas.csv`, `convergencia.csv` y `comparacion.csv`) para tenerlos versionados.
   - `corridas.csv`: una fila por corrida con duras, blandas, generaciones, evaluaciones, milisegundos, motivo de paro, generación, evaluaciones y milisegundos hasta llegar a 0 duras, la cantidad de cada regla y la penalización de cada blanda.
   - `convergencia.csv`: la mejor aptitud (duras y blandas) y el promedio de la población contra las evaluaciones y el tiempo; una fila en la primera generación, cada vez que mejora el mejor y en la última.
-  - `comparacion.csv` y `mejor-horario.json`: el mejor horario de todas las corridas contra `datos/horario-real.json`, cada uno evaluado con su propio proyecto y sin las reglas de profesor ni `horasSinCubrir` (el real no tiene profesores ni todos sus subgrupos).
+  - `comparacion.csv` y `mejor-horario.json`: el mejor horario de todas las corridas contra `datos/horario-real.json`, cada uno evaluado con su propio proyecto y sin las reglas de profesor (el real no tiene profesores).
   - Imprime la validación previa, una línea por corrida, el resumen por tipo (media ± desviación estándar), una prueba t de Welch sobre las blandas finales (memético contra genético, dos colas) y la comparación con el real.
   - Prueba de Welch (`scripts/estadistica.ts`, sin dependencias): t con varianzas distintas, grados de libertad de Welch–Satterthwaite y valor p con la beta incompleta regularizada. `scripts/estadistica.test.ts` la compara con valores de tablas de la t, la forma cerrada con 1 grado de libertad y el ejemplo clásico 1:5 contra 2, 4, …, 10 (t = −1.897, gl = 5.88, p = 0.108).
-  - Resultados del 1 de diciembre de 2026, con la regla conservadora de choques entre subgrupos y el choque de profesor entre la A y la B del mismo componente (sintético regenerado, 10 semillas, 900 000 evaluaciones por corrida; media ± desviación estándar):
+  - Resultados del 1 de diciembre de 2026 (último experimento): regla conservadora de choques entre subgrupos, choque de profesor entre la A y la B del mismo componente y subgrupos solo por capacidad (17 componentes; sintético regenerado). 10 semillas, 900 000 evaluaciones por corrida; media ± desviación estándar:
 
     | Tipo | Duras (h) | Blandas | Corridas con 0 duras | Evaluaciones | Generaciones | Hasta 0 duras |
     |---|---|---|---|---|---|---|
-    | Memético | 0.0 ± 0.0 | 930.0 ± 24.6 (mejor: 898) | 10 de 10 | 913 562 ± 4 883 | 51 | 88 268 ± 14 270 evaluaciones, 6.5 ± 1.0 s (generación 3 a 5) |
-    | Genético | 4.1 ± 1.2 | 972.4 ± 64.3 | 0 de 10 | 900 044 | 11 538 | ninguna llegó |
+    | Memético | 0.0 ± 0.0 | 788.0 ± 37.9 (mejor: 732) | 10 de 10 | 907 391 ± 1 543 | 51 | 77 193 ± 8 986 evaluaciones, 5.9 ± 0.6 s (generación 3 o 4) |
+    | Genético | 2.6 ± 0.8 | 866.1 ± 48.1 | 0 de 10 | 900 044 | 11 538 | ninguna llegó |
 
-    - Con el mismo presupuesto, el memético llega a 0 duras en todas las corridas, en la generación 3 a 5; el AG puro no llega en ninguna y se queda con 2 a 6 h de choque. Cada corrida tarda cerca de 1 minuto con el equipo libre.
-    - Prueba t de Welch sobre las blandas finales: t = −1.949, gl = 11.58, p = 0.076 (dos colas): sin diferencia significativa con α = 0.05. No sirve como comparación: las 10 corridas del genético terminaron con duras, así que sus blandas son de horarios con choques. La comparación principal es la de duras (10 de 10 contra 0 de 10).
-    - **Fuera de turno domina las blandas (568 de 930 en el memético) y casi todo es forzoso.** Con la regla conservadora, un bloque del grupo solo podía compartir hora con su subgrupo hermano, y el hermano ya no puede porque tiene el mismo profesor. Así, cada grupo ocupa tantas horas distintas como horas de clase tiene (931: 37, 932: 36, 941: 41, 952: 52, 961: 38, 972: 46, 982: 23), y la franja de su turno tiene 33 casillas (matutino) o 34 (vespertino). Quedan fuera por fuerza 4 + 2 + 8 + 18 + 5 + 12 + 0 = 49 h, es decir, 490 de penalización mínima. El memético deja 56.8 h. Si la coordinación confirma que la A de una materia puede ir con la B de otra (sección 9), esa cota baja mucho.
-    - Datos en `docs/resultados/` (hasta este experimento no se versionaban: la regla `resultados/` del `.gitignore` también ignoraba `docs/resultados/`; ahora es `/resultados/`).
-    - Experimentos anteriores, antes del choque de profesor entre la A y la B: con 900 000 evaluaciones, memético 459.3 ± 41.3 blandas (10 de 10 con 0 duras) contra genético 712.4 ± 108.3 (1 de 10), Welch p = 2.0 × 10⁻⁵; con 60 s por corrida y la regla de subgrupos anterior, memético 446.9 ± 46.2 y genético 643.8 ± 86.8 (0 de 10). No son comparables con los actuales: el profesor daba la A y la B a la vez.
-  - Mejor horario (memético, semilla 6) contra el real, sin reglas de profesor ni `horasSinCubrir`: duras 0 contra 120 h (capacidad 92 y computadoras 28 en el real); blandas 878 contra 1137.
-    - El generado es mejor en: bloques de más de 2 h (0 contra 550), HC o HT en sala de cómputo (22 contra 88), misma materia (10 contra 55) y fragmentación (0 contra 12).
-    - Es peor en: fuera de turno (560 contra 270), horario parejo (102 contra 45), huecos (50 contra 0), cambio de salón (80 contra 72) y laboratorio antes que la clase (54 contra 45).
-    - Ojo: la comparación no es pareja. El real se evalúa con sus propias asignaciones (12 laboratorios en subgrupos, los demás enteros), sin profesores y con 20 horas de subgrupos sin publicar, así que sus subgrupos no se separan por profesor y ocupa menos horas distintas por grupo. El generado lleva 25 laboratorios en subgrupos, cada uno con su profesor, y por eso tiene la cota de 490 de fuera de turno. Sin fuera de turno: 318 contra 867.
+    - Con el mismo presupuesto, el memético llega a 0 duras en todas las corridas, en la generación 3 o 4; el AG puro no llega en ninguna y se queda con 1 a 4 h de choque. Cada corrida tarda cerca de 1 minuto con el equipo libre.
+    - Prueba t de Welch sobre las blandas finales: t = −4.032, gl = 17.06, p = 0.0009 (dos colas): la diferencia es significativa con α = 0.05. Ojo al citarla: las 10 corridas del genético terminaron con duras, así que sus blandas son de horarios con choques. La comparación principal es la de duras (10 de 10 contra 0 de 10).
+    - **Fuera de turno sigue dominando las blandas (48.0 h, 480 de 788 en el memético) y casi todo es forzoso.** Con la regla conservadora, un bloque del grupo solo podía compartir hora con su subgrupo hermano, y el hermano ya no puede porque tiene el mismo profesor. Así, cada grupo ocupa tantas horas distintas como horas de clase tiene (931: 29, 932: 28, 941: 41, 952: 52, 961: 38, 972: 46, 982: 23), y la franja de su turno tiene 33 casillas (matutino) o 34 (vespertino). Quedan fuera por fuerza 8 (941) + 18 (952) + 5 (961) + 12 (972) = 43 h, es decir, 430 de penalización mínima. Si la coordinación confirma que la A de una materia puede ir con la B de otra (sección 9), esa cota baja.
+    - Cambio respecto al experimento anterior (subgrupos también por el horario publicado, 25 componentes): blandas del memético de 930.0 ± 24.6 a 788.0 ± 37.9 (−15%), fuera de turno de 56.8 h a 48.0 h y la cota forzosa de 49 h a 43 h, porque 931 y 932 ya no dividen sus 4 laboratorios. En aquel experimento el genético tuvo 4.1 ± 1.2 h duras y 972.4 ± 64.3 blandas, y la prueba de Welch dio p = 0.076.
+    - Datos en `docs/resultados/` (hasta el experimento anterior no se versionaban: la regla `resultados/` del `.gitignore` también ignoraba `docs/resultados/`; ahora es `/resultados/`).
+    - Experimentos de antes del choque de profesor entre la A y la B (no comparables: el profesor daba la A y la B a la vez): con 900 000 evaluaciones, memético 459.3 ± 41.3 blandas (10 de 10 con 0 duras) contra genético 712.4 ± 108.3 (1 de 10); con 60 s por corrida y la regla de subgrupos anterior, memético 446.9 ± 46.2 y genético 643.8 ± 86.8 (0 de 10).
+  - Mejor horario (memético, semilla 8) contra el real, sin reglas de profesor: duras 0 contra 128 h (capacidad 100 y computadoras 28 en el real); blandas 712 contra 1135.
+    - El generado es mejor en: bloques de más de 2 h (0 contra 550), HC o HT en sala de cómputo (10 contra 88), misma materia (5 contra 55), laboratorio antes que la clase (33 contra 45) y fragmentación (0 contra 12).
+    - Es peor en: fuera de turno (450 contra 270), horario parejo (96 contra 45), huecos (40 contra 0) y cambio de salón (78 contra 72).
+    - Ojo: la comparación no es pareja. El real se evalúa con sus propias asignaciones (solo 952 Administración de Sistemas Operativos L en subgrupos) y da los laboratorios con el grupo entero aunque no quepa: por eso tiene 128 h duras y ocupa menos horas distintas por grupo. El generado divide 17 laboratorios por capacidad, cada uno dado dos veces por su profesor, y por eso tiene la cota de 430 de fuera de turno. Sin fuera de turno: 262 contra 865.
 - Sensibilidad a población y mutación.
 - Opcional: salones fijos contra salones libres; reprogramación ante la baja de un profesor.
 
@@ -359,22 +360,28 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
     - Los 11 salones permitidos (catálogo `CATALOGO_SALONES` del script) y 4 restricciones.
     - En `horario`, solo la clase fija en salón virtual (931 Metodología T, lunes de 21 a 23).
     - Sin profesores.
-  - Las horas de cada componente son las publicadas. Si un componente está en subgrupos, son las horas de un subgrupo. El script se detiene si una materia tiene horas distintas en dos grupos o en sus dos subgrupos: no promedia. Hoy no hay ninguna.
+  - Las horas de cada componente son las publicadas. Si un componente se publicó en subgrupos, son las horas de un subgrupo. El script se detiene si una materia tiene horas distintas en dos grupos o en sus dos subgrupos: no promedia. Hoy no hay ninguna.
   - Corrección: el bloque de 3 h de Redes de Computadoras (941, lunes de 8 a 11) estaba transcrito como C y era el taller. Se cambió a T en el CSV. Redes queda con HC 2 y HT 3, como en el mapa.
-  - Subgrupos: 25 componentes, todos HL. Ningún HC o HT se divide, porque E45-301 (42) cabe a cualquier grupo.
-    - 931 y 932 (13 por subgrupo): 4 cada uno, por el horario publicado (Lenguaje C, Organización de Computadoras, Programación Estructurada, Estadística Avanzada).
-    - 941 (18 por subgrupo): Paradigmas de la Programación, Lenguajes POO y Análisis de Tecnologías Emergentes, por publicado y capacidad; Estructuras de Datos, por capacidad.
-    - 952 (19 por subgrupo): los 8 laboratorios. Administración de Sistemas Operativos, por publicado y capacidad; los demás, por capacidad.
-    - 972 (19 por subgrupo): los 5 laboratorios, por capacidad.
-    - 961 y 982 (26 alumnos) no se dividen: caben enteros solo en E45-LAB ISYTE (26), que concentra 22 h de laboratorio de esos dos grupos.
+  - **Interpretación de los subgrupos del horario publicado** (la confirmó un alumno de la carrera, diciembre de 2026):
+    - Un componente con un solo subgrupo publicado ("Grupo 1" o solo "Grupo 2") es en realidad el grupo completo: la administración consiguió un salón o agregó sillas. Se importa sin marca de subgrupo. Son 10: los 4 laboratorios de 931 y los 4 de 932 (Lenguaje C, Organización de Computadoras, Programación Estructurada y Estadística Avanzada) y 3 de 941 (Paradigmas de la Programación, Lenguajes POO y Análisis de Tecnologías Emergentes).
+    - Solo es división real cuando aparecen los dos subgrupos: 952 Administración de Sistemas Operativos L (A el viernes de 14 a 16 en E34-SALA A, B el miércoles de 12 a 14 en E40-DIBA).
+    - **931 Programación Estructurada L** aparece con Grupo 1 (E40-DIBA) y Grupo 2 (E40-DIBB) el miércoles de 9 a 11, pero fue una sola clase combinada del grupo completo: es un error de redacción del horario publicado. Se importa como una sola clase en E40-DIBA (`CLASES_COMBINADAS` en el script). El CSV se deja igual que la imagen.
+    - Antes se suponía que todo componente marcado "Grupo 1" o "Grupo 2" iba en 2 subgrupos aunque solo se publicara uno, y que faltaban 20 horas-salón de subgrupos sin publicar.
+  - Subgrupos de la instancia: solo por capacidad (`subgruposNecesarios`), 17 componentes, todos HL. Ningún HC o HT se divide, porque E45-301 (42) cabe a cualquier grupo.
+    - 941 (18 por subgrupo): sus 4 laboratorios (Paradigmas de la Programación, Estructuras de Datos, Lenguajes POO y Análisis de Tecnologías Emergentes).
+    - 952 (19 por subgrupo): sus 8 laboratorios.
+    - 972 (19 por subgrupo): sus 5 laboratorios.
+    - 931 y 932 (25 alumnos), 961 y 982 (26) no se dividen: sus laboratorios caben enteros solo en E45-LAB ISYTE (26), que concentra 38 de sus 70 h: los 8 laboratorios de 931 y 932 y los 10 de 961 y 982.
+    - Antes eran 25 (931 y 932 llevaban 4 cada uno por el horario publicado).
   - Al terminar, el script imprime:
     - Por grupo: horas por alumno (el componente en subgrupos cuenta una vez), horas-salón (cuenta dos veces), horas-salón publicadas y la diferencia.
-    - Los componentes en subgrupos por grupo, con el motivo: publicado, capacidad o ambos.
+    - Las marcas de subgrupo del horario publicado que se importan como grupo completo, con el motivo, y los componentes que siguen divididos en el publicado.
+    - Los componentes en subgrupos por grupo en la instancia (solo por capacidad).
     - Una revisión de capacidad, que es condición necesaria y no suficiente:
       - que cada bloque tenga al menos un salón que cumpla;
       - que, por cada umbral de alumnos, las horas-salón de los bloques de ese tamaño o más no pasen de las horas libres de los salones donde caben. Se revisa aparte para HL con cómputo y para todos los bloques.
     - Los salones que son la única opción de algún componente.
-  - Resultado actual: 275 horas-salón y todos los umbrales alcanzan. El más justo son los bloques de 36 a 38 alumnos (HC y HT de 941, 952 y 972): 71 horas-salón que solo caben en E45-301 y E45-201 (140 h).
+  - Resultado actual: 259 horas-salón (antes 275) y todos los umbrales alcanzan. El más justo son los bloques de 36 a 38 alumnos (HC y HT de 941, 952 y 972): 71 horas-salón que solo caben en E45-301 y E45-201 (140 h).
   - Salones (lista oficial de la facultad; todos con proyector):
     - Aulas, sin computadoras: `E45-301` (42), `E1-101` (25) y `E45-201` (40, `capacidadPorConfirmar`). La lista oficial dice "Aula 201 Posgrado, 21 sillas", pero el horario real la usa para grupos de 38.
     - Cómputo: `E45-LAB ISYTE` (26), `E40-DIBA` (22), `E40-DIBB` (22), `E45-LR` (20), `E40-DIBC` (20), `E34-SALA A` (18) y `E34-SALAE` (14).
@@ -397,24 +404,24 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
     - Como máximo 60% de sus horas disponibles en la franja del turno del grupo (matutino de 7 a 14, vespertino de 14 a 21).
   - La carga se reparte en proporción a la disponibilidad. La clase y el taller casi siempre van con el mismo profesor; el laboratorio, a veces con otro.
   - Al terminar, el script imprime las horas requeridas contra las disponibles, en total y por turno, y la carga de cada profesor.
-  - Los subgrupos salen de las asignaciones de la instancia. Si la instancia no trae asignación para un componente, se aplica la regla automática (`subgruposNecesarios`). Para la carga del profesor, el componente en subgrupos cuenta doble.
+  - Los subgrupos salen solo de la regla de capacidad (`subgruposNecesarios`), igual que en la instancia. Para la carga del profesor, el componente en subgrupos cuenta doble.
   - Conserva las clases fijas de la instancia y les pone el profesor asignado a su componente.
   - Un componente cubierto por completo con clases fijas que empiezan a las 14 o después se da solo a un profesor vespertino, y sus horas cuentan en la franja vespertina. Así la clase virtual del 931 (lunes de 21 a 23) queda con P02, que es vespertino.
-  - Con las materias reales: 275 horas requeridas contra 528 disponibles (52%). Matutino: 116 contra 240 (48%). Vespertino: 159 contra 328 (48%).
+  - Con las materias reales: 259 horas requeridas contra 528 disponibles (49%). Matutino: 108 contra 240 (45%). Vespertino: 151 contra 328 (46%).
   - **Revisión por grupo** (la misma `revisarDisponibilidadGrupos` de la validación previa). Los topes de carga son por profesor y no garantizan que cada grupo quepa: en la primera versión, los 6 profesores del 952 eran vespertinos y le daban 36 h por alumno en 34 casillas (de 14 a 21, menos el jueves de 16 a 17), así que había al menos 2 h de choque de grupo, que es justo lo que encontró el memético en 3 semillas. El 941 tenía un aviso: 29 h en 33 casillas con P03, P05, P11 y P12 (margen de 14%).
     - Mientras un grupo tenga error o aviso, el generador reasigna lo que deje al grupo con más margen (y solo si mejora su margen actual, para no dar vueltas entre opciones iguales):
       1. Mueve una materia (o un componente suelto) del subconjunto más justo a otro profesor con carga libre, de tiempo completo si se puede.
       2. Si nadie tiene carga libre, intercambia un componente del grupo con uno de otro grupo.
       3. Si tampoco, hace una cadena: el componente pasa a un profesor de tiempo completo fuera del subconjunto, y ese profesor cede uno de sus componentes de otro grupo a cualquier profesor con espacio.
       - Nadie pasa de sus topes, no se mueven componentes con clases fijas y ningún otro grupo tocado puede quedar con error o aviso. Tope de 40 reasignaciones.
-    - Desde que la revisión cuenta los subgrupos con profesor por separado (1 de diciembre de 2026) hacen falta 19 reasignaciones, casi todas en 952 y 972, los grupos vespertinos con más laboratorios en subgrupos. Antes eran 6. La lista completa la imprime `npm run generar:sintetico`.
-    - Resultado: los 7 grupos sin error ni aviso. Los más justos: 952 (28 h en 34 casillas con P09, P15, P17 y P18; 21%), 972 (28 h en 34 con P02, P04, P07, P09, P14 y P17; 21%), 931 y 941 (27 h en 33 con P03, P05, P11 y P12; 22%).
+    - Hacen falta 13 reasignaciones, casi todas en 952 y 972, los grupos vespertinos con más laboratorios en subgrupos. La lista completa la imprime `npm run generar:sintetico`. Con los subgrupos del horario publicado y la revisión por profesor eran 19; antes de contar los subgrupos por separado, 6.
+    - Resultado: los 7 grupos sin error ni aviso. Los más justos: 972 (28 h en 34 casillas con P02, P04, P09, P15, P17 y P18; 21%), 941 (27 h en 33 con P03, P05, P11 y P12; 22%) y 952 (30 h en 37 con P01, P02, P04, P09, P17 y P18; 23%).
     - Revisión por profesor (`revisarDisponibilidadProfesores`): todos con margen; el script se detiene si alguno queda con error o aviso. Los topes de carga ya contaban los subgrupos por separado, así que esa parte no cambió.
     - El script imprime las reasignaciones y una tabla por grupo: nivel, horas de clase, subconjunto más justo, sus horas, casillas y margen.
-- `datos/horario-real.json`: la misma instancia que `isyte-2026-2.json`, pero con las 127 clases publicadas en `horario`, sin profesor. Sirve para evaluar el horario real con la misma función de aptitud; las reglas de profesor se saltan porque `profesor` es `null`.
+- `datos/horario-real.json`: la misma instancia que `isyte-2026-2.json`, pero con las 126 clases publicadas en `horario` (las 127 del CSV, con la clase combinada de 931 Programación Estructurada L como una sola), sin profesor. Sirve para evaluar el horario real con la misma función de aptitud; las reglas de profesor se saltan porque `profesor` es `null`.
   - Solo la clase en salón virtual es fija; las demás tienen `fija: false`.
-  - Sus asignaciones siguen la estructura publicada: `subgrupos: 2` solo en los 12 laboratorios que el CSV marca con "Grupo 1" o "Grupo 2". Los 13 que la instancia divide solo por capacidad van enteros, como se dieron, para que la aptitud marque como violación de capacidad o equipo lo que de verdad pasó (por ejemplo, laboratorios de 952 con 38 alumnos en E45-201).
-  - **Los subgrupos están incompletos.** Solo se guarda lo que aparece publicado. De los 12 laboratorios con `subgrupos: 2`, 10 tienen un solo subgrupo publicado. En total faltan 20 horas-salón: 931: 6, 932: 8 y 941: 6. Al evaluarlo, la regla de cubrir todas las horas marcará esos subgrupos faltantes.
+  - Sus asignaciones siguen la estructura publicada, con la interpretación de arriba: `subgrupos: 2` solo en 952 Administración de Sistemas Operativos L, el único con los dos subgrupos publicados. Los demás van enteros, como se dieron, para que la aptitud marque como violación de capacidad o equipo lo que de verdad pasó (por ejemplo, laboratorios de 952 con 38 alumnos en E45-201).
+  - Cubre todas sus horas: `horasSinCubrir` vale 0, así que ya no se excluye al evaluarlo (antes marcaba 20 horas de subgrupos que se creían sin publicar).
 - `datos/horarios-reales.csv`: transcripción a mano de los horarios reales de 2026-2. Las imágenes de origen están en `docs/horarios-reales/`, que está en `.gitignore` y no se sube.
   - Columnas: `grupo, materia, componente, dia, inicio, fin, salon, subgrupo`.
   - `componente` es la letra C, T o L del nombre; `dia` usa las claves del modelo; `inicio` y `fin` son horas de 24 h, con `fin` exclusiva.
@@ -428,7 +435,7 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
     - 931 tiene Metodología de la Investigación T el lunes de 21 a 23 en "Virtual", fuera del horario de 7 a 21.
     - Varios laboratorios de 952 se dan en un aula (E45-201).
     - Hay bloques de 3 h seguidas: 941 Redes T, 961 Análisis y Diseño L y Cómputo Bioinspirado L, y 982 Laboratorio de Usabilidad C, que suma 3 h en dos bloques seguidos.
-    - Muchos laboratorios tienen un solo subgrupo transcrito. El otro subgrupo no aparece en la imagen del grupo.
+    - 10 laboratorios tienen un solo subgrupo ("Grupo 1" o "Grupo 2"). Según un alumno de la carrera, son el grupo completo (ver la interpretación arriba).
     - Horas fuera de lo común, que se tomaron tal como están publicadas: Taller de Sistema Operativo Unix (931 y 932) tiene 4 h de taller. Redes de Computadoras (941) parecía tener 5 h de clase, pero el bloque de 3 h era el taller (ver la corrección arriba).
     - Hay laboratorios publicados sin subgrupos en grupos que no caben enteros en ninguna sala de cómputo (26 lugares la más grande): 941 Estructuras de Datos (36 alumnos), los de 952 salvo Administración de Sistemas Operativos (38) y todos los de 972 (38). La instancia los divide por capacidad.
     - Hay bloques publicados en salones donde el grupo no cabe según la lista oficial, por ejemplo 941 (36 alumnos) en E40-DIBC (20).
@@ -442,9 +449,8 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
 ## 9. Pendientes
 
 - Por confirmar con la coordinación:
-  - Si dos subgrupos de materias distintas (por ejemplo, la A de una y la B de otra) pueden ir a la misma hora. Hoy la aptitud supone que no (regla conservadora, sección 4). Pesa mucho: como la A y la B del mismo componente ya no comparten hora (mismo profesor), con la regla conservadora cada grupo ocupa todas sus horas de clase por separado y quedan al menos 49 h fuera de turno en el sintético (sección 7).
+  - Si dos subgrupos de materias distintas (por ejemplo, la A de una y la B de otra) pueden ir a la misma hora. Hoy la aptitud supone que no (regla conservadora, sección 4). Pesa mucho: como la A y la B del mismo componente ya no comparten hora (mismo profesor), con la regla conservadora cada grupo ocupa todas sus horas de clase por separado y quedan al menos 43 h fuera de turno en el sintético (sección 7).
   - **Crítico: capacidad de `E45-201`.** Se usa 40 (por confirmar). Si fueran las 21 sillas de la lista oficial, la instancia no tendría solución. Los HC y HT de 941, 952 y 972 (36 a 38 alumnos) suman 71 horas-salón, y solo E45-301 (70 h a la semana) podría recibirlos.
-  - Horarios de los subgrupos de laboratorio que no aparecen en las imágenes, para completar `datos/horario-real.json`.
   - Última hora de clase (20:00 o 21:00).
 - Por decidir con el equipo:
   - Revisar contra el PDF la lista de lo que se tomó de Jat y Yang (2008) (sección 5). El PDF va en `docs/` (los `docs/*.pdf` están en `.gitignore`); al 1 de diciembre de 2026 todavía no estaba ahí.

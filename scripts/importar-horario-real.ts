@@ -4,7 +4,17 @@
 //   curricular, una asignación sin profesor por cada componente, los salones y restricciones de los
 //   catálogos de abajo y, en `horario`, solo las clases fijas en salón virtual.
 // - datos/horario-real.json: la misma instancia con todas las clases publicadas en `horario` y con las
-//   asignaciones tal como se publicaron (subgrupos solo donde el CSV dice "Grupo 1" o "Grupo 2").
+//   asignaciones tal como se publicaron (subgrupos solo donde aparecen los dos, "Grupo 1" y "Grupo 2").
+//
+// Subgrupos (interpretación confirmada con un alumno de la carrera, diciembre de 2026):
+// - En el horario publicado, un componente con un solo subgrupo ("Grupo 1" o solo "Grupo 2") es en
+//   realidad el grupo completo: la administración consiguió un salón o agregó sillas. Se importa sin
+//   marca de subgrupo.
+// - Solo es división real si aparecen los dos subgrupos.
+// - CLASES_COMBINADAS corrige los casos en que el horario dice "Grupo 1" y "Grupo 2" a la misma hora
+//   pero fue una sola clase del grupo completo (error de redacción del horario publicado). El CSV se
+//   deja igual que la imagen.
+// - La instancia divide solo por capacidad (`subgruposNecesarios`), no por lo que marque el horario.
 //
 // Uso: npm run importar:real
 //
@@ -84,6 +94,15 @@ function catalogoRestricciones(grupos: Grupo[]): Restriccion[] {
   ]
 }
 
+/**
+ * Clases publicadas con "Grupo 1" y "Grupo 2" a la misma hora que en realidad fueron una sola clase del
+ * grupo completo. Se importan como un solo bloque sin subgrupo, en el salón indicado.
+ */
+const CLASES_COMBINADAS: { grupo: string; nombre: string; letra: 'C' | 'L' | 'T'; salon: string }[] = [
+  // Miércoles de 9 a 11, publicada en E40-DIBA (Grupo 1) y E40-DIBB (Grupo 2).
+  { grupo: '931', nombre: 'Programación Estructurada', letra: 'L', salon: 'E40-DIBA' },
+]
+
 const COMPONENTE_POR_LETRA: Record<string, Componente> = { C: 'HC', L: 'HL', T: 'HT' }
 const CAMPO: Record<Componente, 'hc' | 'hl' | 'ht'> = { HC: 'hc', HL: 'hl', HT: 'ht' }
 const ORDEN_COMPONENTES: Componente[] = ['HC', 'HT', 'HL']
@@ -133,6 +152,45 @@ const bloques: Bloque[] = lineas.slice(1).map((linea, i) => {
 })
 if (errores.length) throw new Error(`El CSV tiene errores:\n${errores.join('\n')}`)
 
+// ---------------------------------------------------------------------------
+// Interpretación de los subgrupos publicados (ver el encabezado)
+// ---------------------------------------------------------------------------
+
+const llave = (grupo: string, nombre: string, componente: Componente) => `${grupo}|${nombre}|${componente}`
+const delComponente = (k: string) => bloques.filter((b) => llave(b.grupo, b.nombre, b.componente) === k)
+
+/** Componentes que el horario marca con subgrupo y se importan como grupo completo, con el motivo. */
+const comoCompleto: { k: string; motivo: string }[] = []
+
+for (const c of CLASES_COMBINADAS) {
+  const k = llave(c.grupo, c.nombre, COMPONENTE_POR_LETRA[c.letra])
+  const propios = delComponente(k)
+  const a = propios.filter((b) => b.subgrupo === 1)
+  const b2 = propios.filter((b) => b.subgrupo === 2)
+  const mismaHora =
+    a.length > 0 &&
+    a.length === b2.length &&
+    a.length + b2.length === propios.length &&
+    a.every((x) => b2.some((y) => y.dia === x.dia && y.inicio === x.inicio && y.fin === x.fin))
+  if (!mismaHora) throw new Error(`Clase combinada ${k}: se esperaban Grupo 1 y Grupo 2 a la misma hora`)
+  for (const x of a) {
+    delete x.subgrupo
+    x.salon = c.salon
+  }
+  for (const y of b2) bloques.splice(bloques.indexOf(y), 1)
+  comoCompleto.push({ k, motivo: `Grupo 1 y Grupo 2 a la misma hora: una sola clase en ${c.salon}` })
+}
+
+for (const k of new Set(bloques.filter((b) => b.subgrupo).map((b) => llave(b.grupo, b.nombre, b.componente)))) {
+  const propios = delComponente(k)
+  const publicados = new Set(propios.map((b) => b.subgrupo))
+  if (publicados.size !== 1) continue
+  const [s] = publicados
+  if (s === undefined) continue
+  for (const b of propios) delete b.subgrupo
+  comoCompleto.push({ k, motivo: `solo se publicó el Grupo ${s}` })
+}
+
 // Salones permitidos: los del catálogo que aparecen en el horario real.
 const usados = new Set(bloques.map((b) => b.salon))
 const salones = CATALOGO_SALONES.filter((s) => usados.has(s.id))
@@ -144,7 +202,6 @@ const salonPorId = new Map(salones.map((s) => [s.id, s]))
 
 /** Para cada grupo + materia + componente: horas publicadas por subgrupo (0 = sin subgrupo). */
 const horasPublicadas = new Map<string, Map<0 | 1 | 2, number>>()
-const llave = (grupo: string, nombre: string, componente: Componente) => `${grupo}|${nombre}|${componente}`
 for (const b of bloques) {
   const k = llave(b.grupo, b.nombre, b.componente)
   const porSubgrupo = horasPublicadas.get(k) ?? new Map<0 | 1 | 2, number>()
@@ -160,7 +217,7 @@ function horasDe(grupo: string, nombre: string, componente: Componente): { horas
     if (porSubgrupo.size > 1) errores.push(`${grupo} ${nombre} ${componente}: mezcla bloques con subgrupo y sin subgrupo`)
     return { horas: porSubgrupo.get(0)!, subgrupos: 1 }
   }
-  // Todo componente marcado "Grupo 1" o "Grupo 2" lleva 2 subgrupos, aunque solo se publique uno.
+  // Después de la interpretación, solo quedan con subgrupo los componentes con los dos publicados.
   const valores = [...new Set(porSubgrupo.values())]
   if (valores.length > 1) {
     errores.push(`${grupo} ${nombre} ${componente}: los subgrupos tienen horas distintas (${[...porSubgrupo].map(([s, h]) => `subgrupo ${s}: ${h} h`).join(', ')})`)
@@ -236,12 +293,9 @@ const materiaPorId = new Map(materias.map((m) => [m.id, m]))
 
 const grupos: Grupo[] = base.grupos.map((g) => ({ ...g, materias: (materiasPorGrupo.get(g.id) ?? []).map((n) => idDe.get(n)!) }))
 
-type Motivo = 'publicado' | 'capacidad' | 'publicado y capacidad'
-
-/** Asignaciones de la instancia (subgrupos publicados o por capacidad) y del horario publicado. */
+/** Asignaciones de la instancia (subgrupos solo por capacidad) y del horario publicado. */
 const asignaciones: Asignacion[] = []
 const asignacionesPublicadas: Asignacion[] = []
-const motivos = new Map<Asignacion, Motivo>()
 
 for (const grupo of grupos) {
   for (const idMateria of grupo.materias) {
@@ -254,7 +308,7 @@ for (const grupo of grupos) {
         errores.push(`${grupo.id} ${materia.nombre} ${componente}: ni la mitad del grupo (${alumnosPorBloque(grupo.alumnos, 2)}) cabe en un salón que cumpla`)
         continue
       }
-      const subgrupos: Subgrupos = publicados === 2 || necesarios === 2 ? 2 : 1
+      const subgrupos: Subgrupos = necesarios
       const asignacion = (n: Subgrupos): Asignacion => ({
         grupo: grupo.id,
         materia: idMateria,
@@ -262,12 +316,8 @@ for (const grupo of grupos) {
         profesor: null,
         ...(n === 2 ? { subgrupos: n } : {}),
       })
-      const deInstancia = asignacion(subgrupos)
-      asignaciones.push(deInstancia)
+      asignaciones.push(asignacion(subgrupos))
       asignacionesPublicadas.push(asignacion(publicados))
-      if (subgrupos === 2) {
-        motivos.set(deInstancia, publicados === 2 && necesarios === 2 ? 'publicado y capacidad' : publicados === 2 ? 'publicado' : 'capacidad')
-      }
     }
   }
 }
@@ -377,8 +427,8 @@ const total = (campo: keyof (typeof filas)[number]) => filas.reduce((s, f) => s 
 console.log(`Horas por semana de cada grupo (la semana tiene ${horasSemana} casillas por grupo):`)
 console.log('- horas por alumno: lo que cursa un alumno; un componente en subgrupos cuenta una vez.')
 console.log('- horas-salón: lo que ocupa el grupo en salones; un componente en subgrupos cuenta dos veces.')
-console.log('- diferencia: horas-salón de la instancia que no están en el horario publicado (subgrupos que no')
-console.log('  aparecen en las imágenes o componentes que la instancia divide por capacidad).')
+console.log('- diferencia: horas-salón de la instancia que no están en el horario publicado (componentes que')
+console.log('  la instancia divide por capacidad y que se publicaron con el grupo completo).')
 console.table([
   ...filas,
   {
@@ -400,11 +450,16 @@ for (const c of clases.filter((c) => salonPorId.get(c.salon)!.virtual)) {
 // Reporte: componentes divididos y revisión de capacidad
 // ---------------------------------------------------------------------------
 
-console.log('\nComponentes en 2 subgrupos por grupo:')
+console.log('\nMarcas de subgrupo del horario publicado que se importan como grupo completo:')
+for (const { k, motivo } of comoCompleto) console.log(`- ${k.replaceAll('|', ' ')}: ${motivo}`)
+const divididosPublicados = asignacionesPublicadas.filter((a) => a.subgrupos === 2)
+console.log(`Divididos en el horario publicado (los dos subgrupos): ${divididosPublicados.map((a) => `${a.grupo} ${a.materia} ${a.componente}`).join(', ') || 'ninguno'}`)
+
+console.log('\nComponentes en 2 subgrupos por grupo en la instancia (solo por capacidad):')
 for (const g of grupos) {
   const divididos = asignaciones.filter((a) => a.grupo === g.id && a.subgrupos === 2)
-  const lista = divididos.map((a) => `${a.materia} ${a.componente} (${motivos.get(a)})`)
-  console.log(`- ${g.id} (${g.alumnos} alumnos, ${alumnosPorBloque(g.alumnos, 2)} por subgrupo): ${lista.length ? lista.join(', ') : 'ninguno'}`)
+  const lista = divididos.map((a) => `${a.materia} ${a.componente}`)
+  console.log(`- ${g.id} (${g.alumnos} alumnos, ${alumnosPorBloque(g.alumnos, 2)} por subgrupo): ${divididos.length} — ${lista.length ? lista.join(', ') : 'ninguno'}`)
 }
 
 interface Demanda {

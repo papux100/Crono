@@ -1,23 +1,24 @@
 regla,nombre,tipo,real_cantidad,real_penalizacion,generado_cantidad,generado_penalizacion
 fueraDeHorario,Fuera del horario,dura,0,0,0,0
 restriccionObligatoria,Restricción obligatoria,dura,0,0,0,0
+horasSinCubrir,Horas sin cubrir o de más,dura,0,0,0,0
 claseSinAsignacion,Clase sin asignación,dura,0,0,0,0
 choqueGrupo,Choque de grupo,dura,0,0,0,0
 choqueSalon,Choque de salón,dura,0,0,0,0
 salonOcupado,Salón ocupado por otro programa,dura,0,0,0,0
-capacidad,Capacidad del salón,dura,92,92,0,0
+capacidad,Capacidad del salón,dura,100,100,0,0
 computadoras,Laboratorio sin computadoras,dura,28,28,0,0
 proyector,Salón sin proyector,dura,0,0,0,0
 bloqueLargo,Bloque de más de 2 h,blanda,11,550,0,0
-hueco,Hueco,blanda,0,0,5,50
-fueraDeTurno,Fuera de turno,blanda,27,270,56,560
-mismaMateriaMismoDia,Misma materia el mismo día,blanda,11,55,2,10
-cambioSalon,Cambio de salón,blanda,36,72,40,80
-cambioEdificio,Cambio de edificio,blanda,25,0,26,0
+hueco,Hueco,blanda,0,0,4,40
+fueraDeTurno,Fuera de turno,blanda,27,270,45,450
+mismaMateriaMismoDia,Misma materia el mismo día,blanda,11,55,1,5
+cambioSalon,Cambio de salón,blanda,35,70,39,78
+cambioEdificio,Cambio de edificio,blanda,24,0,21,0
 restriccionPreferente,Restricción preferente,blanda,0,0,0,0
-laboratorioAntesDeClase,Laboratorio antes que la clase,blanda,15,45,18,54
-salaComputoSinLaboratorio,HC o HT en sala de cómputo,blanda,88,88,22,22
+laboratorioAntesDeClase,Laboratorio antes que la clase,blanda,15,45,11,33
+salaComputoSinLaboratorio,HC o HT en sala de cómputo,blanda,88,88,10,10
 fragmentacion,Fragmentación,blanda,4,12,0,0
-horarioParejo,Horario parejo,blanda,15,45,34,102
-total_duras,Total de duras (h),dura,120,120,0,0
-total_blandas,Total de blandas,blanda,,1137,,878
+horarioParejo,Horario parejo,blanda,15,45,32,96
+total_duras,Total de duras (h),dura,128,128,0,0
+total_blandas,Total de blandas,blanda,,1135,,712

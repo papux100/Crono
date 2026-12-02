@@ -44,10 +44,10 @@ try {
       ui.irA(pantalla)
       const html = render(`${ejemplo} · ${pantalla}`)
       if (ejemplo === 'publicado' && pantalla === 'evaluacion') {
-        debeContener(html, '120<!-- --> h', 'publicado · evaluación')
+        debeContener(html, '128<!-- --> h', 'publicado · evaluación')
         debeContener(html, 'reglas excluidas de los totales', 'publicado · evaluación')
         debeContener(html, 'El horario publicado no trae profesores', 'publicado · evaluación')
-        debeContener(html, '931 · Lenguaje C L · A', 'publicado · evaluación')
+        debeContener(html, '952 · Administración de Sistemas Operativos L · A', 'publicado · evaluación')
       }
       if (ejemplo === 'publicado' && pantalla === 'ejecutar') debeContener(html, 'ningún salón cumple capacidad', 'publicado · ejecutar')
       if (ejemplo === 'sintetico' && pantalla === 'ejecutar') debeContener(html, 'Sin errores ni avisos', 'sintético · ejecutar')

@@ -10,7 +10,7 @@ export type PestanaPanel = 'detalles' | 'algoritmo'
 
 /**
  * De dónde salió el proyecto. Con 'publicado' (datos/horario-real.json) la evaluación excluye las
- * reglas de profesor y horasSinCubrir.
+ * reglas de profesor.
  */
 export type Origen = 'sintetico' | 'publicado' | 'archivo' | 'corrida'
 
