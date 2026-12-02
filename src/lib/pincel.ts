@@ -3,7 +3,8 @@
 // - armar las casillas de una columna, una fila o un rectángulo dentro del horario configurado;
 // - tomar de la evaluación las violaciones de disponibilidad y máximo de horas de un profesor, para
 //   que el aviso de la pantalla coincida con la pantalla Evaluación;
-// - saber si la disponibilidad cambió respecto a la copia tomada al abrir el proyecto.
+// - saber si la disponibilidad (o las materias que puede impartir) cambió respecto a la copia tomada
+//   al abrir el proyecto.
 //
 // Usa rutas relativas (no `@/`) para que Vitest la cargue sin alias.
 
@@ -114,9 +115,24 @@ function mismasCasillas(a: readonly Casilla[], b: readonly Casilla[]): boolean {
   return sa.size === sb.size && [...sa].every((k) => sb.has(k))
 }
 
-/** Disponibilidad (`ocupado`, `prefiereNo`, `maxHorasDia`) de un profesor igual a la de otro, sin importar el orden. */
+/** Materias que puede impartir iguales: ausente solo es igual a ausente; los arreglos, como conjuntos. */
+function mismasMaterias(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
+  if (a === undefined || b === undefined) return a === b
+  const sb = new Set(b)
+  return new Set(a).size === sb.size && a.every((m) => sb.has(m))
+}
+
+/**
+ * Disponibilidad (`ocupado`, `prefiereNo`, `maxHorasDia`) y materias que puede impartir de un
+ * profesor iguales a las de otro, sin importar el orden.
+ */
 export function mismaDisponibilidad(a: Profesor, b: Profesor): boolean {
-  return (a.maxHorasDia ?? null) === (b.maxHorasDia ?? null) && mismasCasillas(a.ocupado, b.ocupado) && mismasCasillas(a.prefiereNo, b.prefiereNo)
+  return (
+    (a.maxHorasDia ?? null) === (b.maxHorasDia ?? null) &&
+    mismasCasillas(a.ocupado, b.ocupado) &&
+    mismasCasillas(a.prefiereNo, b.prefiereNo) &&
+    mismasMaterias(a.materias, b.materias)
+  )
 }
 
 /** Si la disponibilidad de algún profesor cambió respecto a la copia al abrir (también si se agregó o quitó uno). */

@@ -230,6 +230,13 @@ export interface Profesor {
   ocupado: Casilla[]
   /** Casillas que prefiere no dar clase (restricción blanda). */
   prefiereNo: Casilla[]
+  /**
+   * Materias que puede impartir. Ausente: cualquiera (así siguen funcionando los archivos de antes).
+   * Un arreglo, aunque esté vacío, limita a esas materias; vacío no se borra ni equivale a "cualquiera".
+   * Solo lo revisan la interfaz y `npm run correr` (`revisarAsignaciones` en `src/lib/asignaciones.ts`);
+   * el algoritmo no elige profesores.
+   */
+  materias?: IdMateria[]
 }
 
 export type TipoSalon = 'aula' | 'computo' | 'proyectos'

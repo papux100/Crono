@@ -151,4 +151,18 @@ describe('disponibilidadModificada', () => {
     expect(disponibilidadModificada(base().slice(0, 1), base())).toBe(true)
     expect(disponibilidadModificada([...base().slice(0, 1), { id: 'P03', ocupado: [], prefiereNo: [] }], base())).toBe(true)
   })
+
+  test('materias que puede impartir: ausente contra vacío es cambio; mismo conjunto en otro orden, no', () => {
+    const vacio = base()
+    vacio[0].materias = []
+    expect(disponibilidadModificada(vacio, base())).toBe(true)
+
+    const conLista = (orden: string[]) => {
+      const p = base()
+      p[0].materias = orden
+      return p
+    }
+    expect(disponibilidadModificada(conLista(['mat', 'bd']), conLista(['bd', 'mat']))).toBe(false)
+    expect(disponibilidadModificada(conLista(['mat']), conLista(['mat', 'bd']))).toBe(true)
+  })
 })
