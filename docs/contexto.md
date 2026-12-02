@@ -102,7 +102,7 @@ Proyecto {
   grupos:        { id, semestre, alumnos, turno: "libre" | "matutino" | "vespertino", salonPreferido?,
                    materias: IdMateria[] }[]
   asignaciones:  { grupo, materia, componente: "HC" | "HL" | "HT", profesor | null, subgrupos?: 1 | 2 }[]
-  profesores:    { id, nombre?, maxHorasDia?, ocupado: Casilla[], prefiereNo: Casilla[] }[]
+  profesores:    { id, nombre?, maxHorasDia?, ocupado: Casilla[], prefiereNo: Casilla[], materias?: IdMateria[] }[]
   salones:       { id, edificio, tipo: "aula" | "computo" | "proyectos", capacidad, capacidadPorConfirmar?, computadoras: boolean,
                    proyector: boolean, ocupado: Casilla[], virtual? }[]
   restricciones: { id, nombre, dias, desde, hasta, tipo: "obligatoria" | "preferente",
@@ -152,6 +152,9 @@ Decisiones tomadas (noviembre de 2026):
   - Tiene `proyector: true` para cumplir el requisito de las materias (en línea se comparte la pantalla).
 - **Turnos:** salen de la clave del grupo (`turnoPorClave`): tercer dígito 1 = matutino, 2 = vespertino. 931, 941 y 961 son matutinos; 932, 952, 972 y 982 son vespertinos. El turno es blando: cada hora fuera de la franja (`FRANJAS_TURNO`) se penaliza con `fueraDeTurno`.
 - **Materias por grupo:** en un proyecto nuevo, `grupo.materias` se precarga de las materias del semestre (`materiasDelSemestre`, que excluye optativas). Se puede editar para agregar optativas (`optativa: true`; su `semestre` es el sugerido) o materias de otros semestres. Las asignaciones salen de `grupo.materias`, no del semestre. En la instancia 2026-2, `grupo.materias` sale del horario real de cada grupo (por ejemplo, 932 no lleva Metodología de la Investigación).
+- **Materias que puede impartir** (`Profesor.materias`, diciembre de 2026): ausente = puede impartir cualquier materia (así siguen funcionando los archivos de antes; ninguno de `datos/` lo trae); un arreglo, aunque esté vacío, = solo esas. Un arreglo vacío no se borra ni equivale a "cualquiera".
+  - El algoritmo no lo usa: no elige profesores, que vienen fijos en `asignaciones`.
+  - `revisarAsignaciones` (`src/lib/asignaciones.ts`) da un error `profesorNoImparte` por cada asignación con un profesor que no puede impartir su materia ("931 · Base de Datos C: P03 no puede impartir Base de Datos."). Lo suman la validación previa de Ejecutar (bloquea Correr) y `npm run correr` (solo lo imprime); `npm run experimentos` no.
 - Estado: store de Zustand `useProyecto` en `src/store/proyecto.ts` (`cargarProyecto`, `actualizar`, `nuevoProyecto`).
 - Stack instalado: Vite 8, React 19, TypeScript 7, Tailwind v4, shadcn/ui (estilo new-york, base radix, alias `@/` → `src/`).
 
@@ -202,7 +205,7 @@ Algoritmo (implementado en `src/algoritmo/`, diciembre de 2026):
   4. Conserva los cambios solo si en conjunto mejoran.
 - Paro: al llegar a `generaciones`, tras `paroSinMejora` generaciones sin mejorar al mejor (en duras o en blandas), al pasar el límite de tiempo o de evaluaciones (`limiteMs` y `limiteEvaluaciones` en las opciones de la corrida; se revisan al terminar cada generación) o al cancelar.
 - Resultado: el horario del mejor con las fijas, su aptitud con detalle, el historial por generación (mejor y promedio de duras y blandas, evaluaciones y milisegundos), la semilla, las evaluaciones y el motivo de paro.
-- Validación de factibilidad previa (`factibilidad.ts`, `validarFactibilidad(proyecto)`): condiciones necesarias, no suficientes, para que exista un horario sin duras. Devuelve errores (en la pantalla Ejecutar bloquean) y avisos, con un mensaje legible. `npm run correr` y `npm run experimentos` la imprimen antes de correr.
+- Validación de factibilidad previa (`factibilidad.ts`, `validarFactibilidad(proyecto)`): condiciones necesarias, no suficientes, para que exista un horario sin duras. Devuelve errores (en la pantalla Ejecutar bloquean) y avisos, con un mensaje legible. `npm run correr` y `npm run experimentos` la imprimen antes de correr. Ejecutar y `npm run correr` le suman `revisarAsignaciones` (materias que puede impartir cada profesor, sección 4), que vive fuera de `src/algoritmo/`.
   - **Horas que ocupa un grupo**: las del grupo completo más el máximo entre las de la A y las de la B (subgrupos fijos: la A y la B pueden estar a la vez en clases distintas). Si un mismo profesor da la A y la B de un laboratorio, esas horas no pueden coincidir, así que también cuenta el máximo de lo que cada profesor da a la A y la B juntas: horas = completo + máx(A, B, A + B de un mismo profesor). Las horas ya cubiertas por clases fijas no cuentan, por subgrupo.
   - **Horas de un profesor**: cada subgrupo por separado (un L de 2 h dividido son 4 h).
   - **Disponibilidad por grupo** (`revisarDisponibilidadGrupos`): para cada subconjunto S de los profesores de un grupo, las horas que ocupan en el grupo los bloques de S (completo_S + máx(A_S, B_S, A + B de cada profesor de S)) deben caber en las casillas en que al menos uno de ellos está libre y el grupo no está bloqueado (condición de Hall). Revisar solo el total no basta: cinco vespertinos pueden no alcanzar aunque un sexto esté libre en la mañana.
@@ -294,10 +297,11 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
   - `App.tsx`: barra superior, menú lateral, pantalla al centro y panel derecho.
   - `useInterfaz` (`src/store/interfaz.ts`) guarda la pantalla activa (sin router), la vista de Horarios, la clase seleccionada, el origen del proyecto (`sintetico`, `publicado`, `archivo` o `corrida`), la corrida, el profesor que se edita en Profesores y la copia de los profesores al abrir el proyecto (`profesoresAlAbrir`, para Restablecer; no va en el JSON).
   - `useProyecto` sigue siendo la única fuente del proyecto.
-  - De los editores de datos solo está activo Profesores; los demás y la Vista general aparecen en el menú desactivados ("pronto").
+  - De los editores de datos están activos Profesores y Grupos y asignaciones; los demás y la Vista general aparecen en el menú desactivados ("pronto").
+  - `useInterfaz` también guarda el grupo que se edita y `asignacionesAlAbrir`, la copia de las asignaciones al abrir (para "(modificado)").
 - Al abrir, carga el respaldo de localStorage; si no hay, `datos/sintetico.json`. Arranca en Horarios con el grupo 931.
 - Barra superior:
-  - Carrera y periodo leídos de `configuracion` del proyecto cargado, y una etiqueta con el origen (ejemplo sintético, horario publicado, archivo abierto u horario generado). La etiqueta agrega "(modificado)" si la disponibilidad de algún profesor (`ocupado`, `prefiereNo` o `maxHorasDia`) cambió respecto a la copia al abrir (`disponibilidadModificada`, sin importar el orden de las casillas).
+  - Carrera y periodo leídos de `configuracion` del proyecto cargado, y una etiqueta con el origen (ejemplo sintético, horario publicado, archivo abierto u horario generado). La etiqueta agrega "(modificado)" si, respecto a la copia al abrir, cambió la disponibilidad de algún profesor (`ocupado`, `prefiereNo` o `maxHorasDia`) o sus materias (`disponibilidadModificada`, sin importar el orden; ausente contra vacío sí es cambio), o el profesor de alguna asignación (`asignacionesModificadas`). El título dice cuál de los dos.
   - Abrir (`.json`, con revisión de la forma) y Guardar (descarga `crono-<periodo>.json`).
   - Cargar ejemplo (sintético) y Cargar horario publicado (`datos/horario-real.json`). Los dos van incluidos en el build.
   - Ejecutar.
@@ -315,17 +319,28 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
   - Al centro, la cuadrícula del profesor (`armarVista` por profesor): restricciones obligatorias rayadas, `ocupado` en rojo, "prefiere no" en ámbar y las clases del horario actual en azul, sin editar.
   - Pinceles No disponible (escribe en `ocupado`), Prefiere no (`prefiereNo`) y Borrar. La lógica es la función pura `aplicarPincel` (`src/lib/pincel.ts`): los dos pinceles se excluyen, Borrar quita de los dos y las listas quedan sin duplicados y ordenadas por día y hora. Cada clic o arrastre es un solo `actualizar` del store, así que se respalda en localStorage y sale en Guardar.
   - `maxHorasDia`: entero de 1 a `horaFin - horaInicio`; vacío lo quita (sin límite). Un valor fuera de rango no se guarda y se marca el campo.
-  - Restablecer regresa `ocupado`, `prefiereNo` y `maxHorasDia` del profesor a la copia tomada al abrir (archivo, ejemplo o el respaldo con que arranca la app). La copia no sobrevive a recargar la página: después de recargar, "al abrir" es el respaldo.
+  - Restablecer regresa `ocupado`, `prefiereNo`, `maxHorasDia` y `materias` del profesor a la copia tomada al abrir (archivo, ejemplo o el respaldo con que arranca la app). La copia no sobrevive a recargar la página: después de recargar, "al abrir" es el respaldo.
   - Aviso si el horario actual tiene clases del profesor en horas no disponibles o por encima de `maxHorasDia`, con un botón para ir a Ejecutar. Sale de las violaciones de `disponibilidadProfesor` y `maxHorasDia` de la evaluación compartida, filtradas por profesor (`violacionesDelProfesor`), así que siempre coincide con Evaluación. No mueve clases.
   - Debajo, la revisión de `revisarDisponibilidadProfesores` del profesor (si sus horas caben y con qué margen), recalculada en cada edición.
   - Mientras corre el algoritmo, pinceles, campo, Restablecer y cuadrícula se desactivan.
   - Sin profesores (horario publicado), un mensaje.
+  - Sección "Materias que puede impartir":
+    - Arriba, el interruptor "Puede impartir cualquier materia". Encendido: sin campo `materias` y sin casillas. Al apagarlo, la lista empieza con las materias que hoy tiene asignadas (`materiasAsignadas`; puede quedar vacía).
+    - Casillas con las materias del proyecto por semestre (las optativas, marcadas), con atajos Todas y Ninguna por semestre. Desmarcar todas deja `materias: []`: no puede impartir ninguna. Se guarda en el orden de `proyecto.materias`.
+    - Etiqueta "asignada" en las que imparte hoy, en rojo si no están permitidas, y el conteo de asignadas no permitidas.
+- Grupos y asignaciones (`src/pantallas/Grupos.tsx`; no cambia el algoritmo, las reglas ni `datos/`):
+  - A la izquierda, la lista de grupos con marca roja si tienen asignaciones con un profesor que no puede impartir la materia, y ámbar si tienen componentes sin profesor (solo si el proyecto tiene profesores: con el horario publicado no se marca nada y sale una nota).
+  - Tabla del grupo (`filasDelGrupo`, en el orden de `grupo.materias` y C, L, T): materia, componente (con "A y B" si va en subgrupos), horas (con "× 2") y profesor.
+  - El select ofrece "Sin profesor" y los que pueden impartir la materia (`profesoresPara`). Si el actual no puede, aparece también, marcado "no puede impartir", y la fila va en rojo; esa asignación es un error de la validación previa y Correr queda desactivado.
+  - Al cambiar el profesor, `cambiarProfesorAsignacion` cambia la asignación y todas sus clases del horario (los dos subgrupos y también las fijas, que conservan día, hora y salón; si no, la evaluación marcaría `claseSinAsignacion`). Horarios y Guardar muestran el profesor nuevo. La interfaz todavía no tiene exportar a xlsx o csv.
+  - Aviso con "Ir a Ejecutar" si las clases del grupo quedan con violaciones duras de profesor (`choqueProfesor`, `disponibilidadProfesor`, `maxHorasDia`), tomadas de la evaluación compartida del proyecto ya modificado (`violacionesProfesorDeClases`). Si todas las clases involucradas son fijas (`soloFijas`), dice "Estas clases son fijas; volver a ejecutar no lo resuelve." No mueve clases.
+  - Mientras corre el algoritmo, los selects se desactivan.
 - Evaluación (la pantalla 6 del alcance; se llama así porque "Resultados" es el grupo del menú):
   - Totales y tablas de duras y blandas.
   - Las excluidas aparte, con la nota.
   - Violaciones por regla con filtros de regla y grupo. El clic abre el grupo en Horarios con la clase seleccionada.
 - Ejecutar:
-  - Validación previa: `validarFactibilidad`, más la tabla de disponibilidad por grupo (horas de clase, con los subgrupos con profesor por separado). Los errores desactivan Correr; con el horario publicado salen 16 errores por los laboratorios dados con el grupo entero en grupos que no caben en ninguna sala de cómputo (941, 952 y 972).
+  - Validación previa: `revisarAsignaciones` y `validarFactibilidad`, más la tabla de disponibilidad por grupo (horas de clase, con los subgrupos con profesor por separado). Los errores desactivan Correr; con el horario publicado salen 16 errores por los laboratorios dados con el grupo entero en grupos que no caben en ninguna sala de cómputo (941, 952 y 972).
   - Parámetros: tipo, población, generaciones y semilla se editan y se guardan en `configuracion.algoritmo`; los demás solo se muestran.
   - Worker (`src/worker/algoritmo.worker.ts`):
     - Corre `crearCorrida` una generación por paso y cede el turno con `setTimeout` cada ~50 ms para atender Cancelar; cuesta cerca de 9%. Con `MessageChannel`, en Node, los temporizadores se quedaban sin turno.
@@ -337,6 +352,9 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
   - El Worker compilado se probó en Node con un `self` simulado: corrida completa y cancelación.
   - `src/lib/pincel.test.ts` (`npm test`): pinceles, exclusión, Borrar, orden y duplicados, columna, fila y rectángulo en cualquier dirección y recortado al horario; `violacionesDelProfesor` sobre `prueba-util.ts` (las dos reglas, suma igual al desglose, sin mezclar profesores, reglas excluidas) y `disponibilidadModificada`.
   - El humo incluye Profesores: los dos ejemplos, y con el horario de una corrida corta, una casilla No disponible bajo una clase (aviso, Ir a Ejecutar y "(modificado)"), `maxHorasDia: 1` (línea del máximo), la edición desactivada con la corrida en curso y la marca que desaparece al recargar el ejemplo. El arrastre se revisa a mano con `npm run dev`.
+  - `src/lib/asignaciones.test.ts` (`npm test`): `puedeImpartir` (ausente, incluida, no incluida y lista vacía), `revisarAsignaciones` (también con lista vacía y una asignación, que da error), `profesoresPara`, `materiasAsignadas`, `cambiarProfesorAsignacion` (A, B y fijas; sin `claseSinAsignacion`; no muta), `violacionesProfesorDeClases` (un choque creado por el cambio aparece; los de otras clases no), `soloFijas`, `filasDelGrupo` y `asignacionesModificadas`. `pincel.test.ts` prueba que `materias` cuenta como cambio.
+  - El humo incluye Grupos y asignaciones: los dos ejemplos (con el publicado, sin marcas por "sin profesor"); con el horario de una corrida corta, un profesor con `materias: []` (error en Ejecutar, Correr desactivado, fila en rojo, interruptor apagado y "(modificado)"), un cambio de profesor que crea un choque (aviso, Ir a Ejecutar, "(modificado)", Horarios por grupo y por profesor y el JSON de Guardar con el profesor nuevo) y la nota cuando las clases del choque son fijas.
+  - El cambio no altera al algoritmo: la demo (`npm run correr -- datos/sintetico.json --semilla 6`, parámetros por defecto) da el mismo resultado antes y después (etiqueta `antes-de-asignaciones`).
 
 ## 7. Experimentos para el artículo
 
