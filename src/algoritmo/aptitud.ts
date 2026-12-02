@@ -487,8 +487,9 @@ function ocupacionProfesor(ctx: Ctx) {
 }
 
 /**
- * 3. Choques de grupo con subgrupos fijos (en FIAD el grupo se divide en dos mitades fijas: la A son
- * los mismos alumnos en todas las materias, y la B también). Un bloque del grupo completo choca con
+ * 3. Choques de grupo con subgrupos fijos (supuesto respaldado por horarios de otras carreras de FIAD,
+ * pendiente de confirmar con ISyTE: el grupo se divide en dos mitades fijas; la A son los mismos
+ * alumnos en todas las materias, y la B también). Un bloque del grupo completo choca con
  * cualquier otro bloque del grupo; uno de la A choca con la A y con el grupo completo, pero nunca con
  * la B (de la misma materia o de otra), y al revés.
  * Exceso por hora = bloques − el mayor conjunto que puede convivir (un bloque completo, o una A y una

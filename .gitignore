@@ -43,3 +43,6 @@ desktop.ini
 *.sln
 *.sw?
 /resultados/
+
+# Archivos comprimidos
+*.rar

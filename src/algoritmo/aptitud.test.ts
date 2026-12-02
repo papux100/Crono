@@ -122,7 +122,7 @@ describe('choques de grupo', () => {
     expect(cantidad(conGrupo, 'choqueGrupo')).toBe(1)
   })
 
-  // Subgrupos fijos (FIAD): la A son los mismos alumnos en todas las materias, y la B también. Un
+  // Subgrupos fijos (supuesto; ver contexto.md): la A son los mismos alumnos en todas las materias, y la B también. Un
   // bloque de la A choca con la A y con el grupo completo, nunca con la B.
   test('A de una materia y B de otra a la misma hora, con distinto profesor y salón, no chocan', () => {
     const r = evaluarCon(

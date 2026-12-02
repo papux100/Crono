@@ -205,9 +205,10 @@ export interface Asignacion {
    * `alumnosPorBloque` alumnos y con sus propios bloques. Puede ser cualquier componente, aunque casi
    * siempre es HL. Reglas:
    * - Los dos subgrupos siempre se programan.
-   * - Subgrupos fijos: en FIAD el grupo se divide en dos mitades fijas, así que la A son los mismos
-   *   alumnos en todas las materias del grupo, y la B también (se observa en horarios publicados de la
-   *   facultad: mientras la A toma el laboratorio de una materia, la B toma el de otra).
+   * - Subgrupos fijos (supuesto respaldado por horarios publicados de otras carreras de FIAD, pendiente
+   *   de confirmar con la coordinación de ISyTE): el grupo se divide en dos mitades fijas, así que la A
+   *   son los mismos alumnos en todas las materias del grupo, y la B también (mientras la A toma el
+   *   laboratorio de una materia, la B toma el de otra).
    * - Choque de grupo: un bloque del grupo completo choca con cualquier otro bloque del grupo; uno de la
    *   A choca con la A y con el grupo completo, nunca con la B (de la misma materia o de otra), y al revés.
    * - El profesor no puede dar la A y la B a la vez (`choqueProfesor`), ni dos bloques compartir salón
