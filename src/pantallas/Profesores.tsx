@@ -365,11 +365,11 @@ function MateriasQuePuedeImpartir({
                 <legend className="flex w-full items-center gap-2 text-sm font-medium">
                   {semestre}.º semestre
                   <span className="ml-auto flex gap-1 text-xs font-normal">
-                    <button type="button" className="underline disabled:no-underline" onClick={() => conjunto((s) => materias.forEach((m) => s.add(m.id)))}>
+                    <button type="button" disabled={deshabilitado} className="underline disabled:no-underline" onClick={() => conjunto((s) => materias.forEach((m) => s.add(m.id)))}>
                       Todas
                     </button>
                     <span className="text-muted-foreground">·</span>
-                    <button type="button" className="underline disabled:no-underline" onClick={() => conjunto((s) => materias.forEach((m) => s.delete(m.id)))}>
+                    <button type="button" disabled={deshabilitado} className="underline disabled:no-underline" onClick={() => conjunto((s) => materias.forEach((m) => s.delete(m.id)))}>
                       Ninguna
                     </button>
                   </span>

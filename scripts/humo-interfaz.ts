@@ -168,6 +168,24 @@ try {
   html2 = render(`sintético · profesores ${idVacio} sin materias`)
   debeContener(html2, 'role="switch" aria-checked="false"', 'profesores · interruptor apagado')
   debeContener(html2, 'asignadas no permitidas', 'profesores · asignadas no permitidas')
+  // Todas y Ninguna van en el <legend> del fieldset, que no los desactiva: llevan su propio disabled.
+  const atajos = (html: string, nombre: string) => {
+    const todos = html.match(new RegExp(`<button[^>]*>${nombre}</button>`, 'g')) ?? []
+    return { total: todos.length, desactivados: todos.filter((b) => b.includes('disabled=""')).length }
+  }
+  for (const nombre of ['Todas', 'Ninguna']) {
+    const a = atajos(html2, nombre)
+    if (a.total > 0 && a.desactivados === 0) console.log(`ok     profesores · ${nombre} activos sin corrida (${a.total})`)
+    else (fallas++, console.log(`FALLA  profesores · ${nombre} sin corrida: ${a.desactivados} de ${a.total} desactivados`))
+  }
+  useInterfaz.getState().setCorrida({ estado: 'corriendo' })
+  html2 = render(`sintético · profesores ${idVacio} sin materias con el algoritmo corriendo`)
+  for (const nombre of ['Todas', 'Ninguna']) {
+    const a = atajos(html2, nombre)
+    if (a.total > 0 && a.desactivados === a.total) console.log(`ok     profesores · ${nombre} desactivados con la corrida (${a.total})`)
+    else (fallas++, console.log(`FALLA  profesores · ${nombre} con la corrida: ${a.desactivados} de ${a.total} desactivados`))
+  }
+  useInterfaz.getState().setCorrida({ estado: 'inactiva' })
   cambiarProfesor(idVacio, ({ materias: _m, ...resto }) => resto)
   useInterfaz.getState().irA('ejecutar')
   html2 = render('sintético · ejecutar con todas las materias permitidas')
