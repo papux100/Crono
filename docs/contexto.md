@@ -292,12 +292,12 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
 Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega del jueves):
 - Estructura:
   - `App.tsx`: barra superior, menú lateral, pantalla al centro y panel derecho.
-  - `useInterfaz` (`src/store/interfaz.ts`) guarda la pantalla activa (sin router), la vista de Horarios, la clase seleccionada, el origen del proyecto (`sintetico`, `publicado`, `archivo` o `corrida`) y la corrida.
+  - `useInterfaz` (`src/store/interfaz.ts`) guarda la pantalla activa (sin router), la vista de Horarios, la clase seleccionada, el origen del proyecto (`sintetico`, `publicado`, `archivo` o `corrida`), la corrida, el profesor que se edita en Profesores y la copia de los profesores al abrir el proyecto (`profesoresAlAbrir`, para Restablecer; no va en el JSON).
   - `useProyecto` sigue siendo la única fuente del proyecto.
-  - Los editores de datos y la Vista general aparecen en el menú desactivados ("pronto").
+  - De los editores de datos solo está activo Profesores; los demás y la Vista general aparecen en el menú desactivados ("pronto").
 - Al abrir, carga el respaldo de localStorage; si no hay, `datos/sintetico.json`. Arranca en Horarios con el grupo 931.
 - Barra superior:
-  - Carrera y periodo leídos de `configuracion` del proyecto cargado, y una etiqueta con el origen (ejemplo sintético, horario publicado, archivo abierto u horario generado).
+  - Carrera y periodo leídos de `configuracion` del proyecto cargado, y una etiqueta con el origen (ejemplo sintético, horario publicado, archivo abierto u horario generado). La etiqueta agrega "(modificado)" si la disponibilidad de algún profesor (`ocupado`, `prefiereNo` o `maxHorasDia`) cambió respecto a la copia al abrir (`disponibilidadModificada`, sin importar el orden de las casillas).
   - Abrir (`.json`, con revisión de la forma) y Guardar (descarga `crono-<periodo>.json`).
   - Cargar ejemplo (sintético) y Cargar horario publicado (`datos/horario-real.json`). Los dos van incluidos en el build.
   - Ejecutar.
@@ -308,7 +308,18 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
   - Color por materia: tono por ángulo dorado según el lugar de la materia en el proyecto.
   - Sombreados: restricciones obligatorias rayadas, `ocupado` en rojo y "prefiere no" en ámbar.
   - Marcas en los bloques: borde rojo si la clase participa en una violación dura que cuenta, y alfiler si es fija.
+  - Modo de pintar (prop `pintar`, solo en Profesores): clic o arrastre en rectángulo sobre las casillas del horario configurado (una sola llamada al soltar), y clic en el encabezado de un día o en una hora para la columna o la fila completa. Los bloques se ven encima pero no reciben eventos, así se puede pintar debajo de una clase. Las horas fuera de `horaInicio`–`horaFin` (la clase virtual de P02) se ven pero no se pintan. Los listeners de `window` (`pointerup` pinta, `pointercancel` cancela) solo existen mientras se arrastra y se quitan al desmontar.
 - Horarios: selector de grupo, profesor o salón, horas-salón y número de clases con violación dura. El clic en un bloque muestra en el panel Detalles sus datos y las violaciones en que participa (sin las blandas con peso 0, que están desactivadas).
+- Profesores (`src/pantallas/Profesores.tsx`; edita la disponibilidad, no cambia el algoritmo, las reglas ni `datos/`):
+  - A la izquierda, la lista con las horas asignadas contra las casillas disponibles de `revisarDisponibilidadProfesores`, con marca roja si no caben y ámbar si caben con menos de 20% de margen.
+  - Al centro, la cuadrícula del profesor (`armarVista` por profesor): restricciones obligatorias rayadas, `ocupado` en rojo, "prefiere no" en ámbar y las clases del horario actual en azul, sin editar.
+  - Pinceles No disponible (escribe en `ocupado`), Prefiere no (`prefiereNo`) y Borrar. La lógica es la función pura `aplicarPincel` (`src/lib/pincel.ts`): los dos pinceles se excluyen, Borrar quita de los dos y las listas quedan sin duplicados y ordenadas por día y hora. Cada clic o arrastre es un solo `actualizar` del store, así que se respalda en localStorage y sale en Guardar.
+  - `maxHorasDia`: entero de 1 a `horaFin - horaInicio`; vacío lo quita (sin límite). Un valor fuera de rango no se guarda y se marca el campo.
+  - Restablecer regresa `ocupado`, `prefiereNo` y `maxHorasDia` del profesor a la copia tomada al abrir (archivo, ejemplo o el respaldo con que arranca la app). La copia no sobrevive a recargar la página: después de recargar, "al abrir" es el respaldo.
+  - Aviso si el horario actual tiene clases del profesor en horas no disponibles o por encima de `maxHorasDia`, con un botón para ir a Ejecutar. Sale de las violaciones de `disponibilidadProfesor` y `maxHorasDia` de la evaluación compartida, filtradas por profesor (`violacionesDelProfesor`), así que siempre coincide con Evaluación. No mueve clases.
+  - Debajo, la revisión de `revisarDisponibilidadProfesores` del profesor (si sus horas caben y con qué margen), recalculada en cada edición.
+  - Mientras corre el algoritmo, pinceles, campo, Restablecer y cuadrícula se desactivan.
+  - Sin profesores (horario publicado), un mensaje.
 - Evaluación (la pantalla 6 del alcance; se llama así porque "Resultados" es el grupo del menú):
   - Totales y tablas de duras y blandas.
   - Las excluidas aparte, con la nota.
@@ -324,6 +335,8 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
 - Pruebas:
   - `npm run humo` (`scripts/humo-interfaz.ts`) renderiza la App con el SSR de Vite para los dos ejemplos, en cada pantalla, vista y panel, y revisa textos clave. No revisa el aspecto: eso se ve con `npm run dev`. En el servidor, Zustand usa el estado inicial del store; el script le copia el actual antes de cada render.
   - El Worker compilado se probó en Node con un `self` simulado: corrida completa y cancelación.
+  - `src/lib/pincel.test.ts` (`npm test`): pinceles, exclusión, Borrar, orden y duplicados, columna, fila y rectángulo en cualquier dirección y recortado al horario; `violacionesDelProfesor` sobre `prueba-util.ts` (las dos reglas, suma igual al desglose, sin mezclar profesores, reglas excluidas) y `disponibilidadModificada`.
+  - El humo incluye Profesores: los dos ejemplos, y con el horario de una corrida corta, una casilla No disponible bajo una clase (aviso, Ir a Ejecutar y "(modificado)"), `maxHorasDia: 1` (línea del máximo), la edición desactivada con la corrida en curso y la marca que desaparece al recargar el ejemplo. El arrastre se revisa a mano con `npm run dev`.
 
 ## 7. Experimentos para el artículo
 
