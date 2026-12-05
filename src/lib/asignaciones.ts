@@ -143,12 +143,15 @@ export function soloFijas(violaciones: readonly Violacion[], horario: readonly C
 
 const claveTexto = (a: ClaveAsignacion) => `${a.grupo}|${a.materia}|${a.componente}`
 
-/** Si el profesor de alguna asignación cambió respecto a la copia al abrir (también si se agregó o quitó una). */
+/**
+ * Si el profesor o los subgrupos de alguna asignación cambiaron respecto a la copia al abrir (también
+ * si se agregó o quitó una). `subgrupos` ausente vale 1.
+ */
 export function asignacionesModificadas(actuales: readonly Asignacion[], alAbrir: readonly Asignacion[]): boolean {
   if (actuales.length !== alAbrir.length) return true
-  const previas = new Map(alAbrir.map((a) => [claveTexto(a), a.profesor]))
+  const previas = new Map(alAbrir.map((a) => [claveTexto(a), a]))
   return actuales.some((a) => {
-    const k = claveTexto(a)
-    return !previas.has(k) || previas.get(k) !== a.profesor
+    const p = previas.get(claveTexto(a))
+    return !p || p.profesor !== a.profesor || (p.subgrupos ?? 1) !== (a.subgrupos ?? 1)
   })
 }

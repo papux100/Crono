@@ -1,10 +1,9 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { CalendarDays, FileJson, FolderOpen, Landmark, Play, Save } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cargar, cargarEjemplo, descargar, leerArchivo } from '@/lib/archivo'
-import { asignacionesModificadas } from '@/lib/asignaciones'
-import { disponibilidadModificada } from '@/lib/pincel'
+import { cambiosDesdeAbrir, unirLista } from '@/lib/cambios'
 import { useInterfaz, type Origen } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
 
@@ -18,14 +17,9 @@ const NOMBRE_ORIGEN: Record<Origen, string> = {
 export function BarraSuperior() {
   const configuracion = useProyecto((e) => e.proyecto.configuracion)
   const origen = useInterfaz((e) => e.origen)
-  const profesores = useProyecto((e) => e.proyecto.profesores)
-  const alAbrir = useInterfaz((e) => e.profesoresAlAbrir)
-  const asignaciones = useProyecto((e) => e.proyecto.asignaciones)
-  const asignacionesAlAbrir = useInterfaz((e) => e.asignacionesAlAbrir)
-  const cambios = [
-    disponibilidadModificada(profesores, alAbrir) && 'la disponibilidad o las materias de algún profesor',
-    asignacionesModificadas(asignaciones, asignacionesAlAbrir) && 'el profesor de alguna asignación',
-  ].filter(Boolean)
+  const proyecto = useProyecto((e) => e.proyecto)
+  const alAbrir = useInterfaz((e) => e.proyectoAlAbrir)
+  const cambios = useMemo(() => cambiosDesdeAbrir(proyecto, alAbrir), [proyecto, alAbrir])
   const modificado = cambios.length > 0
   const respaldo = useInterfaz((e) => e.respaldo)
   const corriendo = useInterfaz((e) => e.corrida.estado === 'corriendo' || e.corrida.estado === 'cancelando')
@@ -51,7 +45,7 @@ export function BarraSuperior() {
         <span className="text-sm text-muted-foreground">
           {configuracion.carrera} · {configuracion.periodo}
         </span>
-        <Badge variant="secondary" title={modificado ? `Cambió ${cambios.join(' y ')} desde que se abrió el proyecto` : undefined}>
+        <Badge variant="secondary" title={modificado ? `Desde que se abrió el proyecto cambió: ${unirLista(cambios)}.` : undefined}>
           {NOMBRE_ORIGEN[origen]}
           {modificado && ' (modificado)'}
         </Badge>

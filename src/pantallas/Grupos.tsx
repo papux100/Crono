@@ -10,6 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ListaConBusqueda } from '@/componentes/ListaConBusqueda'
 import {
   cambiarProfesorAsignacion,
   filasDelGrupo,
@@ -193,38 +194,33 @@ function ListaGrupos({
   hayProfesores: boolean
   onSeleccionar: (id: string) => void
 }) {
+  const conError = (id: string) => errores.filter((e) => e.grupo === id).length
+  const sinProfesor = (id: string) => (hayProfesores ? proyecto.asignaciones.filter((a) => a.grupo === id && a.profesor === null).length : 0)
   return (
-    <nav className="space-y-0.5" aria-label="Grupos">
-      <div className="px-2 pb-1 text-xs text-muted-foreground">Grupo</div>
-      {proyecto.grupos.map((g) => {
-        const conError = errores.filter((e) => e.grupo === g.id).length
-        const sinProfesor = hayProfesores ? proyecto.asignaciones.filter((a) => a.grupo === g.id && a.profesor === null).length : 0
-        return (
-          <button
-            key={g.id}
-            type="button"
-            onClick={() => onSeleccionar(g.id)}
-            title={
-              [conError && `${conError} con profesor que no puede impartir la materia`, sinProfesor && `${sinProfesor} sin profesor`].filter(Boolean).join('; ') ||
-              undefined
-            }
-            className={cn(
-              'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm',
-              g.id === seleccionado ? 'bg-primary text-primary-foreground' : 'hover:bg-accent',
-            )}
-          >
-            <span className="font-medium">{g.id}</span>
-            {conError > 0 ? (
-              <CircleAlert className="size-4 shrink-0 text-destructive" aria-label="Profesor que no puede impartir" />
-            ) : (
-              sinProfesor > 0 && <TriangleAlert className="size-4 shrink-0 text-amber-600" aria-label="Sin profesor" />
-            )}
-            <span className={cn('ml-auto text-xs', g.id !== seleccionado && 'text-muted-foreground')}>
-              {g.semestre}.º · {g.alumnos} · {g.turno}
-            </span>
-          </button>
-        )
-      })}
-    </nav>
+    <ListaConBusqueda
+      etiqueta="Grupos"
+      items={proyecto.grupos}
+      seleccionado={seleccionado}
+      onSeleccionar={onSeleccionar}
+      encabezado={<span>Grupo</span>}
+      titulo={(g) =>
+        [conError(g.id) && `${conError(g.id)} con profesor que no puede impartir la materia`, sinProfesor(g.id) && `${sinProfesor(g.id)} sin profesor`]
+          .filter(Boolean)
+          .join('; ') || undefined
+      }
+      fila={(g, activo) => (
+        <>
+          <span className="font-medium">{g.id}</span>
+          {conError(g.id) > 0 ? (
+            <CircleAlert className="size-4 shrink-0 text-destructive" aria-label="Profesor que no puede impartir" />
+          ) : (
+            sinProfesor(g.id) > 0 && <TriangleAlert className="size-4 shrink-0 text-amber-600" aria-label="Sin profesor" />
+          )}
+          <span className={cn('ml-auto text-xs', !activo && 'text-muted-foreground')}>
+            {g.semestre}.º · {g.alumnos} · {g.turno}
+          </span>
+        </>
+      )}
+    />
   )
 }

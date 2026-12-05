@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Cuadricula, LeyendaCuadricula, type ColorBloque } from '@/componentes/cuadricula/Cuadricula'
+import { ListaConBusqueda } from '@/componentes/ListaConBusqueda'
 import { materiasAsignadas, puedeImpartir } from '@/lib/asignaciones'
 import { useEvaluacion } from '@/lib/evaluacion'
 import { aplicarPincel, mismaDisponibilidad, resumenAviso, violacionesDelProfesor, type Pincel, type ResumenAviso } from '@/lib/pincel'
@@ -37,7 +38,7 @@ export function Profesores() {
   const actualizar = useProyecto((e) => e.actualizar)
   const id = useInterfaz((e) => e.profesorEditado)
   const verProfesor = useInterfaz((e) => e.verProfesor)
-  const alAbrir = useInterfaz((e) => e.profesoresAlAbrir)
+  const alAbrir = useInterfaz((e) => e.proyectoAlAbrir.profesores)
   const irA = useInterfaz((e) => e.irA)
   const corriendo = useInterfaz((e) => e.corrida.estado === 'corriendo' || e.corrida.estado === 'cancelando')
   const evaluacion = useEvaluacion()
@@ -186,33 +187,29 @@ function ListaProfesores({
 }) {
   const porId = new Map(revisiones.map((r) => [r.profesor, r]))
   return (
-    <nav className="space-y-0.5" aria-label="Profesores">
-      <div className="flex justify-between px-2 pb-1 text-xs text-muted-foreground">
-        <span>Profesor</span>
-        <span title="Horas asignadas / horas disponibles en la semana">asignadas / disponibles</span>
-      </div>
-      {profesores.map((p) => {
+    <ListaConBusqueda
+      etiqueta="Profesores"
+      items={profesores}
+      seleccionado={seleccionado}
+      onSeleccionar={onSeleccionar}
+      encabezado={
+        <>
+          <span>Profesor</span>
+          <span title="Horas asignadas / horas disponibles en la semana">asignadas / disponibles</span>
+        </>
+      }
+      titulo={(p) => porId.get(p.id)?.mensaje}
+      fila={(p, activo) => {
         const r = porId.get(p.id)
         return (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => onSeleccionar(p.id)}
-            title={r?.mensaje}
-            className={cn(
-              'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm',
-              p.id === seleccionado ? 'bg-primary text-primary-foreground' : 'hover:bg-accent',
-            )}
-          >
+          <>
             <span className="font-medium">{p.id}</span>
             {r && <MarcaNivel nivel={r.nivel} />}
-            <span className={cn('ml-auto tabular-nums', p.id !== seleccionado && 'text-muted-foreground')}>
-              {r ? `${r.horas} / ${r.casillas} h` : '—'}
-            </span>
-          </button>
+            <span className={cn('ml-auto tabular-nums', !activo && 'text-muted-foreground')}>{r ? `${r.horas} / ${r.casillas} h` : '—'}</span>
+          </>
         )
-      })}
-    </nav>
+      }}
+    />
   )
 }
 

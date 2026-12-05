@@ -169,4 +169,11 @@ describe('filasDelGrupo y asignacionesModificadas', () => {
     expect(asignacionesModificadas(cambiarProfesorAsignacion(proyectoBase(), { grupo: '931', materia: 'red', componente: 'HC' }, 'P02').asignaciones, base)).toBe(true)
     expect(asignacionesModificadas(base.slice(1), base)).toBe(true)
   })
+
+  test('detecta un cambio de subgrupos; ausente es igual a 1', () => {
+    const base = proyectoBase().asignaciones
+    const i = base.findIndex((a) => a.subgrupos === undefined)
+    expect(asignacionesModificadas(base.map((a, j) => (j === i ? { ...a, subgrupos: 1 as const } : a)), base)).toBe(false)
+    expect(asignacionesModificadas(base.map((a, j) => (j === i ? { ...a, subgrupos: 2 as const } : a)), base)).toBe(true)
+  })
 })

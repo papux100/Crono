@@ -295,16 +295,24 @@ Colores de la cuadrícula: blanco disponible, rojo no disponible u ocupado, ámb
 Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega del jueves):
 - Estructura:
   - `App.tsx`: barra superior, menú lateral, pantalla al centro y panel derecho.
-  - `useInterfaz` (`src/store/interfaz.ts`) guarda la pantalla activa (sin router), la vista de Horarios, la clase seleccionada, el origen del proyecto (`sintetico`, `publicado`, `archivo` o `corrida`), la corrida, el profesor que se edita en Profesores y la copia de los profesores al abrir el proyecto (`profesoresAlAbrir`, para Restablecer; no va en el JSON).
+  - `useInterfaz` (`src/store/interfaz.ts`) guarda la pantalla activa (sin router), la vista de Horarios, la clase seleccionada, el origen del proyecto (`sintetico`, `publicado`, `archivo` o `corrida`), la corrida, lo que se edita en cada pantalla (profesor, grupo) y la copia del proyecto completo al abrirlo (`proyectoAlAbrir`, para Restablecer y "(modificado)"; no va en el JSON). Hasta el 4 de diciembre de 2026 solo se copiaban los profesores y las asignaciones.
   - `useProyecto` sigue siendo la única fuente del proyecto.
   - De los editores de datos están activos Profesores y Grupos y asignaciones; los demás y la Vista general aparecen en el menú desactivados ("pronto").
-  - `useInterfaz` también guarda el grupo que se edita y `asignacionesAlAbrir`, la copia de las asignaciones al abrir (para "(modificado)").
 - Al abrir, carga el respaldo de localStorage; si no hay, `datos/sintetico.json`. Arranca en Horarios con el grupo 931.
+  - `cargar(proyecto, origen, alAbrir = proyecto)` toma la copia al abrir. Si el respaldo viene de un ejemplo (origen `sintetico` o `publicado`), `abrirRespaldo` usa como copia el ejemplo (`ejemplo(origen)`), no el respaldo: después de recargar la página sigue "(modificado)" y Restablecer regresa al ejemplo. Con origen `archivo` o `corrida`, la copia es el respaldo.
 - Barra superior:
-  - Carrera y periodo leídos de `configuracion` del proyecto cargado, y una etiqueta con el origen (ejemplo sintético, horario publicado, archivo abierto u horario generado). La etiqueta agrega "(modificado)" si, respecto a la copia al abrir, cambió la disponibilidad de algún profesor (`ocupado`, `prefiereNo` o `maxHorasDia`) o sus materias (`disponibilidadModificada`, sin importar el orden; ausente contra vacío sí es cambio), o el profesor de alguna asignación (`asignacionesModificadas`). El título dice cuál de los dos.
+  - Carrera y periodo leídos de `configuracion` del proyecto cargado, y una etiqueta con el origen (ejemplo sintético, horario publicado, archivo abierto u horario generado). La etiqueta agrega "(modificado)" si `cambiosDesdeAbrir` (`src/lib/cambios.ts`) encuentra algo distinto de la copia al abrir, y el título lo lista ("Desde que se abrió el proyecto cambió: …"):
+    - profesores agregados o quitados;
+    - la disponibilidad (`ocupado`, `prefiereNo`, `maxHorasDia`) o las materias de algún profesor (`mismaDisponibilidad`, sin importar el orden; ausente contra vacío sí es cambio);
+    - el profesor o los subgrupos de alguna asignación (`subgrupos` ausente vale 1);
+    - los salones, los grupos o las restricciones (agregados, quitados o con datos distintos; el orden de listas y casillas no cuenta);
+    - las clases fijas (cuáles son y su día, hora, duración y salón).
+    - Las posiciones de las clases no fijas no cuentan: una corrida las cambia todas y eso ya lo dice el origen.
   - Abrir (`.json`, con revisión de la forma) y Guardar (descarga `crono-<periodo>.json`).
   - Cargar ejemplo (sintético) y Cargar horario publicado (`datos/horario-real.json`). Los dos van incluidos en el build.
   - Ejecutar.
+- Listas de las pantallas de datos (`componentes/ListaConBusqueda.tsx`): campo "Buscar por id" (`filtrarPorId` en `src/lib/listas.ts`, sin distinguir mayúsculas), desplazamiento propio y el conteo ("3 de 18"). Así sirven con cualquier cantidad de profesores, salones o grupos.
+- Ids únicos (`src/lib/ids.ts`): `validarIdNuevo` revisa el id que escribe el usuario al crear algo (no vacío, sin espacios al inicio o al final y sin repetir, sin distinguir mayúsculas). `revisarIds` da un error `idRepetido` por cada id repetido exacto en materias, grupos, profesores, salones, restricciones o clases; se suma a la validación previa de Ejecutar y bloquea Correr.
 - Respaldo en localStorage medio segundo después de cada cambio del proyecto o de su origen. Va con try/catch, así que la app funciona aunque no haya almacenamiento.
 - Evaluación compartida (`src/lib/evaluacion.ts`): `evaluar` con detalle, una vez por proyecto y origen. Con el horario publicado excluye las reglas de profesor (`EXCLUIR_HORARIO_PUBLICADO` en `reglas.ts`, la misma lista de `npm run experimentos`) y muestra la nota `NOTA_HORARIO_PUBLICADO` con el porqué.
 - `componentes/cuadricula/Cuadricula.tsx`: días y horas de la configuración. El rango se amplía si una clase queda fuera, como la virtual de 21 a 23.
@@ -340,7 +348,7 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
   - Las excluidas aparte, con la nota.
   - Violaciones por regla con filtros de regla y grupo. El clic abre el grupo en Horarios con la clase seleccionada.
 - Ejecutar:
-  - Validación previa: `revisarAsignaciones` y `validarFactibilidad`, más la tabla de disponibilidad por grupo (horas de clase, con los subgrupos con profesor por separado). Los errores desactivan Correr; con el horario publicado salen 16 errores por los laboratorios dados con el grupo entero en grupos que no caben en ninguna sala de cómputo (941, 952 y 972).
+  - Validación previa: `revisarIds`, `revisarAsignaciones` y `validarFactibilidad`, más la tabla de disponibilidad por grupo (horas de clase, con los subgrupos con profesor por separado). Los errores desactivan Correr; con el horario publicado salen 16 errores por los laboratorios dados con el grupo entero en grupos que no caben en ninguna sala de cómputo (941, 952 y 972).
   - Parámetros: tipo, población, generaciones y semilla se editan y se guardan en `configuracion.algoritmo`; los demás solo se muestran.
   - Worker (`src/worker/algoritmo.worker.ts`):
     - Corre `crearCorrida` una generación por paso y cede el turno con `setTimeout` cada ~50 ms para atender Cancelar; cuesta cerca de 9%. Con `MessageChannel`, en Node, los temporizadores se quedaban sin turno.
@@ -355,6 +363,9 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
   - `src/lib/asignaciones.test.ts` (`npm test`): `puedeImpartir` (ausente, incluida, no incluida y lista vacía), `revisarAsignaciones` (también con lista vacía y una asignación, que da error), `profesoresPara`, `materiasAsignadas`, `cambiarProfesorAsignacion` (A, B y fijas; sin `claseSinAsignacion`; no muta), `violacionesProfesorDeClases` (un choque creado por el cambio aparece; los de otras clases no), `soloFijas`, `filasDelGrupo` y `asignacionesModificadas`. `pincel.test.ts` prueba que `materias` cuenta como cambio.
   - El humo incluye Grupos y asignaciones: los dos ejemplos (con el publicado, sin marcas por "sin profesor"); con el horario de una corrida corta, un profesor con `materias: []` (error en Ejecutar, Correr desactivado, fila en rojo, interruptor apagado y "(modificado)"), un cambio de profesor que crea un choque (aviso, Ir a Ejecutar, "(modificado)", Horarios por grupo y por profesor y el JSON de Guardar con el profesor nuevo) y la nota cuando las clases del choque son fijas.
   - El cambio no altera al algoritmo: la demo (`npm run correr -- datos/sintetico.json --semilla 6`, parámetros por defecto) da el mismo resultado antes y después (etiqueta `antes-de-asignaciones`).
+  - `cambios.test.ts`, `listas.test.ts`, `ids.test.ts` y `archivo.test.ts` (`npm test`): qué cuenta para "(modificado)" (y qué no: el orden, las clases no fijas, el profesor de una fija), la búsqueda por id, `validarIdNuevo` y `revisarIds`, y la copia al abrir de `abrirRespaldo` según el origen. `vitest.config.ts` tiene el alias `@/` para cargar `archivo.ts` y los stores.
+  - El humo revisa el buscador de Profesores y Grupos, y un respaldo del sintético con un profesor editado: "(modificado)", su título y Restablecer activo.
+- Etiqueta `entrega-2026-2`: la versión entregada el 3 de diciembre de 2026 (commit `670f1ff`). Lo posterior no cambia `src/algoritmo/` ni `datos/`: `git diff --stat entrega-2026-2 -- src/algoritmo datos` queda vacío, y la demo con semilla 6 sigue en 0 duras y 465 blandas.
 
 ## 7. Experimentos para el artículo
 

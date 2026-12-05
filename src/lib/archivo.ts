@@ -30,15 +30,17 @@ export function ejemplo(cual: Ejemplo): Proyecto {
   return structuredClone((cual === 'sintetico' ? sintetico : publicado) as unknown as Proyecto)
 }
 
-/** Reemplaza el proyecto del store, ajusta la vista de Horarios y limpia la selección. */
-export function cargar(proyecto: Proyecto, origen: Origen) {
+/**
+ * Reemplaza el proyecto del store, ajusta la vista de Horarios y limpia la selección. `alAbrir` es
+ * la copia contra la que se marca "(modificado)" y a la que vuelve Restablecer: el mismo proyecto,
+ * salvo al arrancar con el respaldo de un ejemplo (ver `abrirRespaldo`).
+ */
+export function cargar(proyecto: Proyecto, origen: Origen, alAbrir: Proyecto = proyecto) {
   useProyecto.getState().cargarProyecto(proyecto)
   const ui = useInterfaz.getState()
   ui.setOrigen(origen)
   ui.seleccionarClase(null)
-  // Copias para Restablecer y para marcar "(modificado)" en la barra superior.
-  ui.setProfesoresAlAbrir(structuredClone(proyecto.profesores))
-  ui.setAsignacionesAlAbrir(structuredClone(proyecto.asignaciones))
+  ui.setProyectoAlAbrir(structuredClone(alAbrir))
   if (!proyecto.profesores.some((p) => p.id === ui.profesorEditado)) ui.verProfesor(proyecto.profesores[0]?.id ?? null)
   if (!proyecto.grupos.some((g) => g.id === ui.grupoEditado)) ui.verGrupo(proyecto.grupos[0]?.id ?? null)
   const { tipo, id } = ui.vista
@@ -81,7 +83,7 @@ export function descargar(proyecto: Proyecto) {
 // Respaldo en localStorage
 // ---------------------------------------------------------------------------
 
-interface Respaldo {
+export interface Respaldo {
   proyecto: Proyecto
   origen: Origen
 }
@@ -108,12 +110,21 @@ function guardarRespaldo(respaldo: Respaldo): boolean {
 }
 
 /**
+ * Carga un respaldo. Si su origen es un ejemplo, la copia "al abrir" es el ejemplo y no el respaldo,
+ * así que después de recargar la página sigue la marca "(modificado)" y Restablecer regresa al ejemplo.
+ */
+export function abrirRespaldo(respaldo: Respaldo) {
+  const { proyecto, origen } = respaldo
+  cargar(proyecto, origen, origen === 'sintetico' || origen === 'publicado' ? ejemplo(origen) : proyecto)
+}
+
+/**
  * Carga el respaldo (o el sintético si no hay) y guarda un respaldo medio segundo después de cada
  * cambio del proyecto o de su origen.
  */
 export function iniciarProyecto() {
   const respaldo = leerRespaldo()
-  if (respaldo) cargar(respaldo.proyecto, respaldo.origen)
+  if (respaldo) abrirRespaldo(respaldo)
   else cargarEjemplo('sintetico')
 
   let pendiente: ReturnType<typeof setTimeout> | null = null

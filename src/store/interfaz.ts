@@ -1,10 +1,10 @@
 import { create } from 'zustand'
 import type { Progreso, ResultadoCorrida } from '@/algoritmo/memetico'
-import type { Asignacion, Profesor } from '@/modelo'
+import { proyectoVacio, type Proyecto } from '@/modelo'
 
 // Estado de la interfaz (no se guarda en el JSON del proyecto): pantalla activa, vista de Horarios,
-// clase seleccionada, origen del proyecto, la corrida del algoritmo y el profesor que se edita
-// con la copia de los profesores al abrir el proyecto (para Restablecer).
+// clase seleccionada, origen del proyecto, la corrida del algoritmo, lo que se edita en cada pantalla
+// y la copia del proyecto al abrirlo (para Restablecer y para marcar "(modificado)").
 
 export type Pantalla = 'horarios' | 'evaluacion' | 'ejecutar' | 'profesores' | 'grupos'
 export type TipoVista = 'grupo' | 'profesor' | 'salon'
@@ -41,15 +41,14 @@ interface EstadoInterfaz {
   respaldo: Date | null
   /** Profesor seleccionado en la pantalla Profesores. */
   profesorEditado: string | null
-  /**
-   * Copia de los profesores al abrir el proyecto (archivo, ejemplo o el respaldo con que arranca la
-   * app). Restablecer vuelve a ella. No se guarda en el JSON ni en el respaldo.
-   */
-  profesoresAlAbrir: Profesor[]
   /** Grupo seleccionado en la pantalla Grupos y asignaciones. */
   grupoEditado: string | null
-  /** Copia de las asignaciones al abrir el proyecto, para marcar "(modificado)". */
-  asignacionesAlAbrir: Asignacion[]
+  /**
+   * Copia del proyecto al abrirlo (archivo o ejemplo). Si la app arranca con el respaldo de un
+   * ejemplo, es el ejemplo; si no, el respaldo. Restablecer vuelve a ella y "(modificado)" compara
+   * contra ella. No se guarda en el JSON ni en el respaldo.
+   */
+  proyectoAlAbrir: Proyecto
   irA: (pantalla: Pantalla) => void
   verVista: (tipo: TipoVista, id: string | null) => void
   seleccionarClase: (id: string | null) => void
@@ -58,9 +57,8 @@ interface EstadoInterfaz {
   setCorrida: (cambio: Partial<Corrida>) => void
   setRespaldo: (fecha: Date | null) => void
   verProfesor: (id: string | null) => void
-  setProfesoresAlAbrir: (profesores: Profesor[]) => void
   verGrupo: (id: string | null) => void
-  setAsignacionesAlAbrir: (asignaciones: Asignacion[]) => void
+  setProyectoAlAbrir: (proyecto: Proyecto) => void
 }
 
 export const useInterfaz = create<EstadoInterfaz>()((set) => ({
@@ -72,9 +70,8 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   corrida: CORRIDA_INICIAL,
   respaldo: null,
   profesorEditado: null,
-  profesoresAlAbrir: [],
   grupoEditado: null,
-  asignacionesAlAbrir: [],
+  proyectoAlAbrir: proyectoVacio(),
   irA: (pantalla) => set({ pantalla }),
   verVista: (tipo, id) => set({ vista: { tipo, id } }),
   seleccionarClase: (id) => set(id ? { claseSeleccionada: id, pestana: 'detalles' } : { claseSeleccionada: null }),
@@ -83,7 +80,6 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   setCorrida: (cambio) => set((e) => ({ corrida: { ...e.corrida, ...cambio } })),
   setRespaldo: (respaldo) => set({ respaldo }),
   verProfesor: (profesorEditado) => set({ profesorEditado }),
-  setProfesoresAlAbrir: (profesoresAlAbrir) => set({ profesoresAlAbrir }),
   verGrupo: (grupoEditado) => set({ grupoEditado }),
-  setAsignacionesAlAbrir: (asignacionesAlAbrir) => set({ asignacionesAlAbrir }),
+  setProyectoAlAbrir: (proyectoAlAbrir) => set({ proyectoAlAbrir }),
 }))

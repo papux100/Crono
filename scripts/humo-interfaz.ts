@@ -3,7 +3,8 @@
 // lanza un error. No revisa el aspecto visual. En Profesores también edita la disponibilidad (con la
 // función pura del pincel) y revisa el aviso, la marca "(modificado)" y la edición desactivada. En
 // Grupos y asignaciones cambia profesores y revisa el error de Ejecutar, el aviso de choque, Horarios
-// y el JSON que se guardaría.
+// y el JSON que se guardaría. Revisa también la búsqueda de las listas y la copia "al abrir" al
+// arrancar con el respaldo de un ejemplo.
 //
 // Uso: npm run humo
 
@@ -69,6 +70,9 @@ try {
       if (ejemplo === 'sintetico' && pantalla === 'profesores') {
         debeContener(html, 'Materias que puede impartir', 'sintético · profesores')
         debeContener(html, 'role="switch" aria-checked="true"', 'sintético · profesores (cualquier materia)')
+      }
+      if (pantalla === 'profesores' || pantalla === 'grupos') {
+        if (ejemplo === 'sintetico' || pantalla === 'grupos') debeContener(html, 'placeholder="Buscar por id"', `${ejemplo} · ${pantalla} con búsqueda`)
       }
       if (ejemplo === 'sintetico' && pantalla === 'grupos') {
         debeContener(html, 'Grupo <!-- -->931', 'sintético · grupos')
@@ -225,6 +229,20 @@ try {
   useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: p.horario.map((c) => ({ ...c, fija: true })) }))
   useInterfaz.getState().irA('grupos')
   debeContener(render(`sintético · grupos ${c2.grupo} con el choque entre clases fijas`), 'Estas clases son fijas; volver a ejecutar no lo resuelve.', 'grupos · nota de clases fijas')
+
+  // Al recargar la página con el respaldo de un ejemplo modificado, la copia al abrir es el ejemplo:
+  // sigue "(modificado)" y Restablecer está activo.
+  const respaldo = archivo.ejemplo('sintetico') as Proyecto
+  const idRespaldo = respaldo.profesores[0].id
+  respaldo.profesores[0] = { ...respaldo.profesores[0], ocupado: [], prefiereNo: [] }
+  archivo.abrirRespaldo({ proyecto: respaldo, origen: 'sintetico' })
+  useInterfaz.getState().irA('profesores')
+  useInterfaz.getState().verProfesor(idRespaldo)
+  html2 = render(`sintético · respaldo con ${idRespaldo} modificado`)
+  debeContener(html2, '(modificado)', 'respaldo · barra superior')
+  debeContener(html2, 'Desde que se abrió el proyecto cambió: la disponibilidad o las materias de algún profesor.', 'respaldo · título de la marca')
+  if (/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Restablecer/.test(html2)) (fallas++, console.log('FALLA  respaldo · Restablecer desactivado'))
+  else console.log('ok     respaldo · Restablecer activo')
 
   // Volver a cargar el ejemplo quita la marca.
   archivo.cargarEjemplo('sintetico')
