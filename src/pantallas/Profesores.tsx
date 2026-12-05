@@ -1,20 +1,24 @@
 // Pantalla Profesores (docs/contexto.md, sección 6): lista de profesores con sus horas asignadas
 // contra las disponibles, y la cuadrícula semanal del seleccionado para pintar su disponibilidad
 // (No disponible → `ocupado`, Prefiere no → `prefiereNo`, Borrar), con `maxHorasDia` y Restablecer.
+// También agrega profesores (el siguiente P##) y los quita con confirmación: sus asignaciones y
+// clases quedan sin profesor (`src/lib/profesores.ts`).
 // Las clases del horario actual se ven encima en azul y no se editan. Los cambios van al store, así
 // que se respaldan en localStorage y salen en Guardar.
 
 import { useMemo, useState } from 'react'
-import { Ban, CircleAlert, CircleCheck, Clock, Eraser, Play, RotateCcw, TriangleAlert } from 'lucide-react'
+import { Ban, CircleAlert, CircleCheck, Clock, Eraser, Play, RotateCcw, TriangleAlert, UserMinus, UserPlus } from 'lucide-react'
 import { revisarDisponibilidadProfesores, type RevisionProfesor } from '@/algoritmo/factibilidad'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Cuadricula, LeyendaCuadricula, type ColorBloque } from '@/componentes/cuadricula/Cuadricula'
+import { Confirmacion } from '@/componentes/Confirmacion'
 import { ListaConBusqueda } from '@/componentes/ListaConBusqueda'
 import { materiasAsignadas, puedeImpartir } from '@/lib/asignaciones'
 import { useEvaluacion } from '@/lib/evaluacion'
+import { agregarProfesor, quitarProfesor, resumenQuitarProfesor, vecinoAlQuitar, type ResumenQuitarProfesor } from '@/lib/profesores'
 import { aplicarPincel, mismaDisponibilidad, resumenAviso, violacionesDelProfesor, type Pincel, type ResumenAviso } from '@/lib/pincel'
 import { cn } from '@/lib/utils'
 import { armarVista } from '@/lib/vista'
@@ -43,6 +47,8 @@ export function Profesores() {
   const corriendo = useInterfaz((e) => e.corrida.estado === 'corriendo' || e.corrida.estado === 'cancelando')
   const evaluacion = useEvaluacion()
   const [pincel, setPincel] = useState<Pincel>('ocupado')
+  /** Profesor cuya baja se está confirmando. */
+  const [confirmando, setConfirmando] = useState<string | null>(null)
 
   const revisiones = useMemo(() => revisarDisponibilidadProfesores(proyecto), [proyecto])
   const profesor = proyecto.profesores.find((p) => p.id === id) ?? proyecto.profesores[0] ?? null
@@ -54,13 +60,44 @@ export function Profesores() {
     [evaluacion, profesor],
   )
 
+  const agregar = () => {
+    let nuevo: string | null = null
+    actualizar((p) => {
+      const r = agregarProfesor(p)
+      nuevo = r.id
+      return r.proyecto
+    })
+    verProfesor(nuevo)
+    setConfirmando(null)
+  }
+  const botonAgregar = (
+    <Button size="sm" variant="outline" disabled={corriendo} onClick={agregar}>
+      <UserPlus /> Agregar profesor
+    </Button>
+  )
+
   if (!profesor) {
     return (
       <div className="space-y-3">
         <h1 className="text-xl font-semibold">Profesores</h1>
-        <p className="text-sm text-muted-foreground">Este proyecto no tiene profesores. Carga el ejemplo sintético o abre un proyecto con profesores.</p>
+        <p className="text-sm text-muted-foreground">
+          Este proyecto no tiene profesores. Agrega uno, carga el ejemplo sintético o abre un proyecto con profesores.
+        </p>
+        {botonAgregar}
       </div>
     )
+  }
+
+  const quitar = (id: string) => {
+    const ui = useInterfaz.getState()
+    const vecino = vecinoAlQuitar(
+      proyecto.profesores.map((p) => p.id),
+      id,
+    )
+    actualizar((p) => quitarProfesor(p, id))
+    verProfesor(vecino)
+    if (ui.vista.tipo === 'profesor' && ui.vista.id === id) ui.verVista('profesor', useProyecto.getState().proyecto.profesores[0]?.id ?? null)
+    setConfirmando(null)
   }
 
   const { configuracion } = proyecto
@@ -88,7 +125,23 @@ export function Profesores() {
 
   return (
     <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-4">
-      <ListaProfesores profesores={proyecto.profesores} revisiones={revisiones} seleccionado={profesor.id} onSeleccionar={verProfesor} />
+      <ListaProfesores
+        profesores={proyecto.profesores}
+        revisiones={revisiones}
+        seleccionado={profesor.id}
+        onSeleccionar={(id) => {
+          verProfesor(id)
+          setConfirmando(null)
+        }}
+        acciones={
+          <>
+            {botonAgregar}
+            <Button size="sm" variant="outline" disabled={corriendo} onClick={() => setConfirmando(profesor.id)}>
+              <UserMinus /> Quitar profesor
+            </Button>
+          </>
+        }
+      />
 
       <div className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -97,6 +150,16 @@ export function Profesores() {
             {plural(vista.bloques.length, 'clase', 'clases')} en el horario actual · {vista.horas} h
           </span>
         </div>
+
+        {confirmando === profesor.id && (
+          <ConfirmarQuitarProfesor
+            id={profesor.id}
+            resumen={resumenQuitarProfesor(proyecto, profesor.id)}
+            deshabilitado={corriendo}
+            onConfirmar={() => quitar(profesor.id)}
+            onCancelar={() => setConfirmando(null)}
+          />
+        )}
 
         {corriendo && (
           <Alert>
@@ -174,16 +237,49 @@ function MarcaNivel({ nivel }: { nivel: RevisionProfesor['nivel'] }) {
   return null
 }
 
+/** Confirmación para quitar un profesor: cuántas asignaciones y clases quedan sin profesor. */
+export function ConfirmarQuitarProfesor({
+  id,
+  resumen,
+  deshabilitado,
+  onConfirmar,
+  onCancelar,
+}: {
+  id: string
+  resumen: ResumenQuitarProfesor
+  deshabilitado?: boolean
+  onConfirmar: () => void
+  onCancelar: () => void
+}) {
+  return (
+    <Confirmacion titulo={`¿Quitar a ${id}?`} confirmar={`Quitar ${id}`} deshabilitado={deshabilitado} onConfirmar={onConfirmar} onCancelar={onCancelar}>
+      <p>
+        {resumen.asignaciones === 0
+          ? 'No tiene asignaciones.'
+          : `Tiene ${plural(resumen.asignaciones, 'asignación', 'asignaciones')} (${plural(resumen.clases, 'clase', 'clases')} en el horario${resumen.fijas ? `, ${resumen.fijas} fijas` : ''}); quedarán sin profesor. Las clases no se mueven.`}
+      </p>
+      {resumen.restricciones.length > 0 && (
+        <p>
+          Sale de {resumen.restricciones.length === 1 ? 'la restricción' : 'las restricciones'} {resumen.restricciones.map((r) => `"${r.nombre}"`).join(', ')}
+          {resumen.restricciones.some((r) => r.aplicaA.tipo === 'profesores' && r.aplicaA.ids.length === 1) && '; si una queda sin profesores, se conserva sin aplicar a nadie'}.
+        </p>
+      )}
+    </Confirmacion>
+  )
+}
+
 function ListaProfesores({
   profesores,
   revisiones,
   seleccionado,
   onSeleccionar,
+  acciones,
 }: {
   profesores: readonly Profesor[]
   revisiones: readonly RevisionProfesor[]
   seleccionado: string
   onSeleccionar: (id: string) => void
+  acciones: React.ReactNode
 }) {
   const porId = new Map(revisiones.map((r) => [r.profesor, r]))
   return (
@@ -192,6 +288,7 @@ function ListaProfesores({
       items={profesores}
       seleccionado={seleccionado}
       onSeleccionar={onSeleccionar}
+      acciones={acciones}
       encabezado={
         <>
           <span>Profesor</span>

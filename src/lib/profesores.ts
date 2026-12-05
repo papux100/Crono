@@ -1,0 +1,72 @@
+// Agregar y quitar profesores (pantalla Profesores), en funciones puras. No mutan la entrada.
+//
+// Usa rutas relativas (no `@/`) para que Vitest la cargue sin alias.
+
+import type { IdProfesor, Profesor, Proyecto, Restriccion } from '../modelo/index.ts'
+
+/** Siguiente código libre: el mayor P## más 1, con al menos 2 dígitos (P01 … P99, P100). */
+export function siguienteIdProfesor(ids: readonly string[]): IdProfesor {
+  let mayor = 0
+  for (const id of ids) {
+    const m = /^P(\d+)$/.exec(id)
+    if (m) mayor = Math.max(mayor, Number(m[1]))
+  }
+  return `P${String(mayor + 1).padStart(2, '0')}`
+}
+
+/**
+ * Agrega un profesor con el siguiente código: disponible toda la semana, sin máximo de horas por día
+ * y que puede impartir cualquier materia (sin `materias`).
+ */
+export function agregarProfesor(proyecto: Proyecto): { proyecto: Proyecto; id: IdProfesor } {
+  const id = siguienteIdProfesor(proyecto.profesores.map((p) => p.id))
+  const profesor: Profesor = { id, ocupado: [], prefiereNo: [] }
+  return { proyecto: { ...proyecto, profesores: [...proyecto.profesores, profesor] }, id }
+}
+
+export interface ResumenQuitarProfesor {
+  /** Asignaciones que imparte (quedarán sin profesor). */
+  asignaciones: number
+  /** Clases suyas en el horario y cuántas de ellas son fijas. */
+  clases: number
+  fijas: number
+  /** Restricciones por profesores que lo nombran. */
+  restricciones: Restriccion[]
+}
+
+const loNombra = (r: Restriccion, id: string) => r.aplicaA.tipo === 'profesores' && r.aplicaA.ids.includes(id)
+
+export function resumenQuitarProfesor(proyecto: Proyecto, id: IdProfesor): ResumenQuitarProfesor {
+  const clases = proyecto.horario.filter((c) => c.profesor === id)
+  return {
+    asignaciones: proyecto.asignaciones.filter((a) => a.profesor === id).length,
+    clases: clases.length,
+    fijas: clases.filter((c) => c.fija).length,
+    restricciones: proyecto.restricciones.filter((r) => loNombra(r, id)),
+  }
+}
+
+/**
+ * Quita un profesor: sus asignaciones y sus clases (fijas incluidas, que conservan día, hora y
+ * salón) quedan con `profesor: null`, y sale de las restricciones por profesores que lo nombran.
+ * Una restricción cuya lista queda vacía se conserva (no aplica a nadie).
+ */
+export function quitarProfesor(proyecto: Proyecto, id: IdProfesor): Proyecto {
+  return {
+    ...proyecto,
+    profesores: proyecto.profesores.filter((p) => p.id !== id),
+    asignaciones: proyecto.asignaciones.map((a) => (a.profesor === id ? { ...a, profesor: null } : a)),
+    horario: proyecto.horario.map((c) => (c.profesor === id ? { ...c, profesor: null } : c)),
+    restricciones: proyecto.restricciones.map((r) =>
+      r.aplicaA.tipo === 'profesores' && r.aplicaA.ids.includes(id) ? { ...r, aplicaA: { tipo: 'profesores', ids: r.aplicaA.ids.filter((x) => x !== id) } } : r,
+    ),
+  }
+}
+
+/** Id que queda seleccionado al quitar uno: el siguiente de la lista, o el anterior si era el último. */
+export function vecinoAlQuitar(ids: readonly string[], quitado: string): string | null {
+  const i = ids.indexOf(quitado)
+  const resto = ids.filter((x) => x !== quitado)
+  if (resto.length === 0) return null
+  return resto[Math.min(Math.max(i, 0), resto.length - 1)]
+}

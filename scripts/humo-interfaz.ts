@@ -244,6 +244,58 @@ try {
   if (/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Restablecer/.test(html2)) (fallas++, console.log('FALLA  respaldo · Restablecer desactivado'))
   else console.log('ok     respaldo · Restablecer activo')
 
+  // Agregar y quitar profesores (Fase 1).
+  const prof = await servidor.ssrLoadModule('/src/lib/profesores.ts')
+  const { ConfirmarQuitarProfesor } = await servidor.ssrLoadModule('/src/pantallas/Profesores.tsx')
+  archivo.cargarEjemplo('publicado')
+  useInterfaz.getState().irA('profesores')
+  debeContener(render('publicado · profesores sin profesores'), 'Agregar profesor', 'publicado · profesores con Agregar')
+  archivo.cargarEjemplo('sintetico')
+  useInterfaz.getState().irA('profesores')
+  html2 = render('sintético · profesores con Agregar y Quitar')
+  debeContener(html2, 'Agregar profesor', 'profesores · botón Agregar')
+  debeContener(html2, 'Quitar profesor', 'profesores · botón Quitar')
+  let idNuevo = ''
+  useProyecto.getState().actualizar((p: Proyecto) => {
+    const r = prof.agregarProfesor(p)
+    idNuevo = r.id
+    return r.proyecto
+  })
+  useInterfaz.getState().verProfesor(idNuevo)
+  html2 = render(`sintético · profesores con ${idNuevo} agregado`)
+  debeContener(html2, `Profesor <!-- -->${idNuevo}`, 'profesores · agregado y seleccionado')
+  debeContener(html2, '(modificado)', 'profesores · barra con profesor agregado')
+  debeContener(html2, 'se agregaron o quitaron profesores', 'profesores · título con profesor agregado')
+  debeContener(html2, 'Este profesor no estaba al abrir el proyecto', 'profesores · Restablecer del agregado')
+  if (idNuevo === 'P19') console.log('ok     profesores · el agregado es P19')
+  else (fallas++, console.log(`FALLA  profesores · el agregado es ${idNuevo}, no P19`))
+
+  // Quitar un profesor con asignaciones: la confirmación da el conteo; sus asignaciones quedan sin profesor.
+  const aQuitar = proyectoActual().asignaciones.find((a) => a.profesor)!
+  const idQuitado = aQuitar.profesor!
+  const resumenQuitar = prof.resumenQuitarProfesor(proyectoActual(), idQuitado)
+  const htmlConfirmar = renderToString(
+    createElement(ConfirmarQuitarProfesor, { id: idQuitado, resumen: resumenQuitar, onConfirmar: () => {}, onCancelar: () => {} }),
+  )
+  debeContener(htmlConfirmar, `Tiene ${resumenQuitar.asignaciones} asignaciones`, 'profesores · confirmación con el conteo')
+  debeContener(htmlConfirmar, 'quedarán sin profesor', 'profesores · confirmación')
+  useProyecto.getState().actualizar((p: Proyecto) => prof.quitarProfesor(p, idQuitado))
+  useInterfaz.getState().irA('grupos')
+  useInterfaz.getState().verGrupo(aQuitar.grupo)
+  html2 = render(`sintético · grupos ${aQuitar.grupo} sin ${idQuitado}`)
+  debeContener(html2, 'Sin profesor.', 'grupos · asignación del profesor quitado')
+  const guardadoSin = JSON.stringify(proyectoActual())
+  if (!guardadoSin.includes(`"${idQuitado}"`)) console.log(`ok     guardar · el JSON ya no nombra a ${idQuitado}`)
+  else (fallas++, console.log(`FALLA  guardar · el JSON todavía nombra a ${idQuitado}`))
+  useInterfaz.getState().setCorrida({ estado: 'corriendo' })
+  useInterfaz.getState().irA('profesores')
+  html2 = render('sintético · profesores con el algoritmo corriendo (agregar y quitar)')
+  for (const boton of ['Agregar profesor', 'Quitar profesor']) {
+    if (new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2)) console.log(`ok     profesores · ${boton} desactivado con la corrida`)
+    else (fallas++, console.log(`FALLA  profesores · ${boton} activo con la corrida`))
+  }
+  useInterfaz.getState().setCorrida({ estado: 'inactiva' })
+
   // Volver a cargar el ejemplo quita la marca.
   archivo.cargarEjemplo('sintetico')
   noDebeContener(render('sintético · profesores recién cargado'), '(modificado)', 'profesores · barra superior al recargar')
