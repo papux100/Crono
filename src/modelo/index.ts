@@ -284,6 +284,13 @@ export interface Restriccion {
   hasta: Hora
   tipo: TipoRestriccion
   aplicaA: AplicaA
+  /**
+   * Solo de la interfaz (el algoritmo lo ignora): turno de una restricción por grupos, como Actividades
+   * ISyTE matutino. Se llena con el turno de sus grupos la primera vez que hace falta y se conserva
+   * aunque la lista quede vacía; un grupo nuevo entra a las restricciones de su turno. Una lista vacía
+   * sin este campo no recibe grupos nuevos.
+   */
+  turno?: Turno
 }
 
 /**

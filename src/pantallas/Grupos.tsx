@@ -3,13 +3,20 @@
 // pueden impartir la materia (`Profesor.materias`). Al cambiarlo, cambia también en las clases del
 // horario actual (`cambiarProfesorAsignacion`). No mueve clases: si el cambio deja choques de
 // profesor, avisa y ofrece ir a Ejecutar.
+//
+// También crea grupos (clave 9 + semestre + turno, con sufijo -2, -3… si ya existe), edita los alumnos
+// (el turno sale de la clave y no se edita) y quita grupos con confirmación (`src/lib/grupos.ts`).
 
-import { useMemo } from 'react'
-import { CircleAlert, Play, TriangleAlert } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { CircleAlert, Play, TriangleAlert, UserRoundMinus, UsersRound } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { AvisoSubgrupos } from '@/componentes/AvisoSubgrupos'
+import { Confirmacion } from '@/componentes/Confirmacion'
 import { ListaConBusqueda } from '@/componentes/ListaConBusqueda'
 import {
   cambiarProfesorAsignacion,
@@ -22,15 +29,29 @@ import {
   type ClaveAsignacion,
 } from '@/lib/asignaciones'
 import { useEvaluacion } from '@/lib/evaluacion'
+import {
+  cambiarAlumnos,
+  crearGrupo,
+  quitarGrupo,
+  resumenQuitarGrupo,
+  semestresDisponibles,
+  siguienteClave,
+  validarAlumnos,
+  type ResumenQuitarGrupo,
+  type TurnoGrupo,
+} from '@/lib/grupos'
+import { vecinoAlQuitar } from '@/lib/profesores'
 import { LETRA_COMPONENTE } from '@/lib/formato'
 import { cn } from '@/lib/utils'
-import type { Proyecto } from '@/modelo'
+import type { Grupo, Proyecto } from '@/modelo'
 import { useInterfaz } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
 
 /** Valor del select para "Sin profesor" (Radix no acepta un valor vacío). */
 const SIN_PROFESOR = '__sin-profesor__'
 const MAX_MENSAJES = 5
+
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
 export function Grupos() {
   const proyecto = useProyecto((e) => e.proyecto)
@@ -51,13 +72,52 @@ export function Grupos() {
     return violacionesProfesorDeClases(evaluacion.resultado, clases, evaluacion.excluidas)
   }, [proyecto.horario, grupo, evaluacion])
 
+  const [creando, setCreando] = useState(false)
+  /** Grupo cuya baja se está confirmando. */
+  const [confirmando, setConfirmando] = useState<string | null>(null)
+
+  const seleccionar = (nuevo: string | null) => {
+    verGrupo(nuevo)
+    setConfirmando(null)
+  }
+  const crear = (datos: { semestre: number; turno: TurnoGrupo; alumnos: number }) => {
+    let nuevo: string | null = null
+    actualizar((p) => {
+      const r = crearGrupo(p, datos)
+      nuevo = r.id
+      return r.proyecto
+    })
+    seleccionar(nuevo)
+    setCreando(false)
+  }
+  const botonNuevo = (
+    <Button size="sm" variant="outline" disabled={corriendo} onClick={() => setCreando(true)}>
+      <UsersRound /> Nuevo grupo
+    </Button>
+  )
+  const formulario = creando && <FormularioGrupo proyecto={proyecto} deshabilitado={corriendo} onCrear={crear} onCancelar={() => setCreando(false)} />
+
   if (!grupo) {
     return (
       <div className="space-y-3">
         <h1 className="text-xl font-semibold">Grupos y asignaciones</h1>
         <p className="text-sm text-muted-foreground">Este proyecto no tiene grupos.</p>
+        {botonNuevo}
+        {formulario}
       </div>
     )
+  }
+
+  const quitar = (quitado: string) => {
+    const ui = useInterfaz.getState()
+    const vecino = vecinoAlQuitar(
+      proyecto.grupos.map((g) => g.id),
+      quitado,
+    )
+    actualizar((p) => quitarGrupo(p, quitado))
+    seleccionar(vecino)
+    if (ui.vista.tipo === 'grupo' && ui.vista.id === quitado) ui.verVista('grupo', useProyecto.getState().proyecto.grupos[0]?.id ?? null)
+    if (ui.claseSeleccionada && !useProyecto.getState().proyecto.horario.some((c) => c.id === ui.claseSeleccionada)) ui.seleccionarClase(null)
   }
 
   const hayProfesores = proyecto.profesores.length > 0
@@ -68,15 +128,41 @@ export function Grupos() {
 
   return (
     <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-4">
-      <ListaGrupos proyecto={proyecto} errores={errores} seleccionado={grupo.id} hayProfesores={hayProfesores} onSeleccionar={verGrupo} />
+      <ListaGrupos
+        proyecto={proyecto}
+        errores={errores}
+        seleccionado={grupo.id}
+        hayProfesores={hayProfesores}
+        onSeleccionar={seleccionar}
+        acciones={
+          <>
+            {botonNuevo}
+            <Button size="sm" variant="outline" disabled={corriendo} onClick={() => setConfirmando(grupo.id)}>
+              <UserRoundMinus /> Quitar grupo
+            </Button>
+          </>
+        }
+      />
 
       <div className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="mr-2 text-xl font-semibold">Grupo {grupo.id}</h1>
           <span className="text-sm text-muted-foreground">
-            {grupo.semestre}.º semestre · {grupo.alumnos} alumnos · {grupo.turno} · {filas.length} componentes
+            {grupo.semestre}.º semestre · turno {grupo.turno} (sale de la clave) · {filas.length} componentes
           </span>
+          <CampoAlumnos key={grupo.id} grupo={grupo} deshabilitado={corriendo} onCambiar={(n) => actualizar((p) => cambiarAlumnos(p, grupo.id, n))} />
         </div>
+
+        {formulario}
+        {confirmando === grupo.id && (
+          <ConfirmarQuitarGrupo
+            id={grupo.id}
+            resumen={resumenQuitarGrupo(proyecto, grupo.id)}
+            deshabilitado={corriendo}
+            onConfirmar={() => quitar(grupo.id)}
+            onCancelar={() => setConfirmando(null)}
+          />
+        )}
 
         {corriendo && (
           <Alert>
@@ -84,6 +170,7 @@ export function Grupos() {
             <AlertTitle>El algoritmo está corriendo; la edición se reactiva al terminar.</AlertTitle>
           </Alert>
         )}
+        <AvisoSubgrupos />
         {!hayProfesores && (
           <p className="text-sm text-muted-foreground">
             Este proyecto no tiene profesores (por ejemplo, el horario publicado): las asignaciones quedan sin profesor.
@@ -187,12 +274,14 @@ function ListaGrupos({
   seleccionado,
   hayProfesores,
   onSeleccionar,
+  acciones,
 }: {
   proyecto: Proyecto
   errores: readonly { grupo: string }[]
   seleccionado: string
   hayProfesores: boolean
   onSeleccionar: (id: string) => void
+  acciones: React.ReactNode
 }) {
   const conError = (id: string) => errores.filter((e) => e.grupo === id).length
   const sinProfesor = (id: string) => (hayProfesores ? proyecto.asignaciones.filter((a) => a.grupo === id && a.profesor === null).length : 0)
@@ -202,6 +291,7 @@ function ListaGrupos({
       items={proyecto.grupos}
       seleccionado={seleccionado}
       onSeleccionar={onSeleccionar}
+      acciones={acciones}
       encabezado={<span>Grupo</span>}
       titulo={(g) =>
         [conError(g.id) && `${conError(g.id)} con profesor que no puede impartir la materia`, sinProfesor(g.id) && `${sinProfesor(g.id)} sin profesor`]
@@ -222,5 +312,175 @@ function ListaGrupos({
         </>
       )}
     />
+  )
+}
+
+/** Alumnos del grupo: entero de 1 o más. Cambiarlos puede pedir recalcular subgrupos (ver el aviso). */
+function CampoAlumnos({ grupo, deshabilitado, onCambiar }: { grupo: Grupo; deshabilitado: boolean; onCambiar: (alumnos: number) => void }) {
+  // Texto mientras se escribe; fuera de la edición se muestra el valor guardado.
+  const [editando, setEditando] = useState<string | null>(null)
+  const texto = editando ?? String(grupo.alumnos)
+  const valido = validarAlumnos(texto) !== null
+  return (
+    <div className="ml-auto flex items-center gap-2">
+      <Label htmlFor="grupo-alumnos" className="text-sm text-muted-foreground">
+        Alumnos
+      </Label>
+      <Input
+        id="grupo-alumnos"
+        type="number"
+        min={1}
+        step={1}
+        inputMode="numeric"
+        className="h-8 w-20"
+        value={texto}
+        disabled={deshabilitado}
+        aria-invalid={!valido}
+        onBlur={() => setEditando(null)}
+        onChange={(e) => {
+          setEditando(e.target.value)
+          const n = validarAlumnos(e.target.value)
+          if (n !== null) onCambiar(n)
+        }}
+      />
+      {!valido && <span className="text-xs text-destructive">Entero de 1 o más.</span>}
+    </div>
+  )
+}
+
+/**
+ * Formulario de grupo nuevo: semestre (de 3 a 8, con materias no optativas), turno y alumnos. La clave
+ * sale sola: 9 + semestre + turno, con -2, -3… si ya existe.
+ */
+export function FormularioGrupo({
+  proyecto,
+  deshabilitado,
+  onCrear,
+  onCancelar,
+}: {
+  proyecto: Proyecto
+  deshabilitado: boolean
+  onCrear: (datos: { semestre: number; turno: TurnoGrupo; alumnos: number }) => void
+  onCancelar: () => void
+}) {
+  const semestres = semestresDisponibles(proyecto.materias)
+  const [semestre, setSemestre] = useState<number | null>(semestres[0] ?? null)
+  const [turno, setTurno] = useState<TurnoGrupo>('matutino')
+  const [alumnos, setAlumnos] = useState('')
+  const [intento, setIntento] = useState(false)
+  const n = validarAlumnos(alumnos)
+  const clave =
+    semestre === null
+      ? null
+      : siguienteClave(
+          semestre,
+          turno,
+          proyecto.grupos.map((g) => g.id),
+        )
+  return (
+    <form
+      className="flex flex-wrap items-start gap-3 rounded-md border p-3"
+      aria-label="Nuevo grupo"
+      onSubmit={(e) => {
+        e.preventDefault()
+        setIntento(true)
+        if (semestre !== null && n !== null) onCrear({ semestre, turno, alumnos: n })
+      }}
+    >
+      {semestres.length === 0 ? (
+        <p className="text-sm text-muted-foreground">El catálogo no tiene materias no optativas de 3.º a 8.º semestre: no se puede crear un grupo.</p>
+      ) : (
+        <>
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Semestre</Label>
+            <Select value={String(semestre)} onValueChange={(v) => setSemestre(Number(v))}>
+              <SelectTrigger className="h-8 w-28" aria-label="Semestre">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {semestres.map((x) => (
+                  <SelectItem key={x} value={String(x)}>
+                    {x}.º
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Turno</Label>
+            <Select value={turno} onValueChange={(v) => setTurno(v as TurnoGrupo)}>
+              <SelectTrigger className="h-8 w-36" aria-label="Turno">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="matutino">Matutino</SelectItem>
+                <SelectItem value="vespertino">Vespertino</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="nuevo-grupo-alumnos" className="text-xs text-muted-foreground">
+              Alumnos
+            </Label>
+            <Input
+              id="nuevo-grupo-alumnos"
+              type="number"
+              min={1}
+              step={1}
+              className="h-8 w-24"
+              value={alumnos}
+              aria-invalid={intento && n === null}
+              onChange={(e) => setAlumnos(e.target.value)}
+            />
+            {intento && n === null && <p className="text-xs text-destructive">Entero de 1 o más.</p>}
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Clave</Label>
+            <p className="h-8 py-1.5 text-sm font-semibold">{clave}</p>
+          </div>
+        </>
+      )}
+      <div className="flex gap-2 pt-5">
+        <Button size="sm" type="submit" disabled={deshabilitado || semestre === null}>
+          Crear grupo
+        </Button>
+        <Button size="sm" type="button" variant="outline" onClick={onCancelar}>
+          Cancelar
+        </Button>
+      </div>
+      <p className="basis-full text-xs text-muted-foreground">
+        Lleva las materias no optativas de su semestre, sin profesor y con subgrupos donde el grupo completo no cabe en ningún salón. Entra a las restricciones por
+        grupos de su turno (como Actividades ISyTE).
+      </p>
+    </form>
+  )
+}
+
+/** Confirmación para quitar un grupo: borra sus asignaciones y sus clases, fijas incluidas. */
+export function ConfirmarQuitarGrupo({
+  id,
+  resumen,
+  deshabilitado,
+  onConfirmar,
+  onCancelar,
+}: {
+  id: string
+  resumen: ResumenQuitarGrupo
+  deshabilitado?: boolean
+  onConfirmar: () => void
+  onCancelar: () => void
+}) {
+  return (
+    <Confirmacion titulo={`¿Quitar el grupo ${id}?`} confirmar={`Quitar ${id}`} deshabilitado={deshabilitado} onConfirmar={onConfirmar} onCancelar={onCancelar}>
+      <p>
+        Se borran sus {plural(resumen.asignaciones, 'asignación', 'asignaciones')} y sus {plural(resumen.clases, 'clase', 'clases')} del horario
+        {resumen.fijas > 0 && <strong>, {plural(resumen.fijas, 'fija incluida', 'fijas incluidas')}</strong>}.
+      </p>
+      {resumen.restricciones.length > 0 && (
+        <p>
+          Sale de {resumen.restricciones.map((r) => `"${r.nombre}"`).join(', ')}; si una queda sin grupos, se conserva y recibirá al próximo grupo de su turno.
+        </p>
+      )}
+    </Confirmacion>
   )
 }

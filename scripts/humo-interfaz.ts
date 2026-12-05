@@ -396,6 +396,73 @@ try {
   else (fallas++, console.log('FALLA  salones · casillas activas con la corrida'))
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
 
+  // Grupos (Fase 3): crear 931-2, cambiar alumnos y quitar un grupo.
+  const grp = await servidor.ssrLoadModule('/src/lib/grupos.ts')
+  const { ConfirmarQuitarGrupo, FormularioGrupo } = await servidor.ssrLoadModule('/src/pantallas/Grupos.tsx')
+  archivo.cargarEjemplo('sintetico')
+  useInterfaz.getState().irA('grupos')
+  useInterfaz.getState().verGrupo('931')
+  html2 = render('sintético · grupos con Nuevo y Quitar')
+  for (const texto of ['Nuevo grupo', 'Quitar grupo', 'id="grupo-alumnos"', '(sale de la clave)']) debeContener(html2, texto, 'grupos · controles')
+  const htmlFormulario = renderToString(
+    createElement(FormularioGrupo, { proyecto: proyectoActual(), deshabilitado: false, onCrear: () => {}, onCancelar: () => {} }),
+  )
+  debeContener(htmlFormulario, '931-2', 'grupos · formulario con la clave propuesta')
+  debeContener(htmlFormulario, 'Crear grupo', 'grupos · formulario')
+  let idGrupo = ''
+  useProyecto.getState().actualizar((p: Proyecto) => {
+    const r = grp.crearGrupo(p, { semestre: 3, turno: 'matutino', alumnos: 30 })
+    idGrupo = r.id
+    return r.proyecto
+  })
+  useInterfaz.getState().verGrupo(idGrupo)
+  html2 = render(`sintético · grupos con ${idGrupo} creado`)
+  debeContener(html2, 'Grupo <!-- -->931-2', 'grupos · creado y seleccionado')
+  debeContener(html2, '(modificado)', 'grupos · barra con grupo creado')
+  debeContener(html2, 'los grupos', 'grupos · título de la marca')
+  debeContener(html2, 'Sin profesor.', 'grupos · asignaciones del grupo nuevo sin profesor')
+  const lista = html2.slice(html2.indexOf('aria-label="Grupos"'))
+  const posiciones = ['>931<', '>931-2<', '>932<'].map((t) => lista.indexOf(t))
+  if (posiciones.every((x, i) => x >= 0 && (i === 0 || x > posiciones[i - 1]))) console.log('ok     grupos · 931-2 aparece después de 931 y antes de 932')
+  else (fallas++, console.log(`FALLA  grupos · orden de 931, 931-2 y 932: ${posiciones.join(', ')}`))
+  useInterfaz.getState().irA('horarios')
+  useInterfaz.getState().verVista('grupo', '931-2')
+  render('sintético · horarios del grupo 931-2')
+  useInterfaz.getState().irA('ejecutar')
+  debeContener(render('sintético · ejecutar con 931-2'), 'componentes sin profesor', 'ejecutar · aviso por el grupo nuevo sin profesor')
+
+  // Cambiar los alumnos del 931 a 30: sus laboratorios ya no caben enteros en E45-LAB ISYTE (26).
+  useProyecto.getState().actualizar((p: Proyecto) => grp.cambiarAlumnos(p, '931', 30))
+  useInterfaz.getState().irA('grupos')
+  useInterfaz.getState().verGrupo('931')
+  html2 = render('sintético · grupos 931 con 30 alumnos')
+  debeContener(html2, 'Recalcular subgrupos', 'grupos · aviso de subgrupos al cambiar alumnos')
+  debeContener(html2, 'value="30"', 'grupos · alumnos nuevos')
+
+  // Quitar el 931: la confirmación avisa la clase fija; al quitarlo no quedan referencias.
+  const resumenGrupo = grp.resumenQuitarGrupo(proyectoActual(), '931')
+  const htmlQuitarGrupo = renderToString(
+    createElement(ConfirmarQuitarGrupo, { id: '931', resumen: resumenGrupo, onConfirmar: () => {}, onCancelar: () => {} }),
+  )
+  debeContener(htmlQuitarGrupo, '1 fija incluida', 'grupos · confirmación con la fija')
+  debeContener(htmlQuitarGrupo, 'Actividades ISyTE', 'grupos · confirmación con la restricción')
+  useProyecto.getState().actualizar((p: Proyecto) => grp.quitarGrupo(p, '931'))
+  useInterfaz.getState().verGrupo('931-2')
+  render('sintético · grupos sin 931')
+  if (!JSON.stringify(proyectoActual()).includes('"931"')) console.log('ok     guardar · el JSON ya no nombra al 931')
+  else (fallas++, console.log('FALLA  guardar · el JSON todavía nombra al 931'))
+
+  // Edición desactivada mientras corre el algoritmo.
+  useInterfaz.getState().setCorrida({ estado: 'corriendo' })
+  html2 = render('sintético · grupos con el algoritmo corriendo')
+  for (const boton of ['Nuevo grupo', 'Quitar grupo']) {
+    if (new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2)) console.log(`ok     grupos · ${boton} desactivado con la corrida`)
+    else (fallas++, console.log(`FALLA  grupos · ${boton} activo con la corrida`))
+  }
+  if (/<input[^>]*id="grupo-alumnos"[^>]*disabled=""|<input[^>]*disabled=""[^>]*id="grupo-alumnos"/.test(html2)) console.log('ok     grupos · alumnos desactivado con la corrida')
+  else (fallas++, console.log('FALLA  grupos · alumnos activo con la corrida'))
+  useInterfaz.getState().setCorrida({ estado: 'inactiva' })
+
   // Volver a cargar el ejemplo quita la marca.
   archivo.cargarEjemplo('sintetico')
   noDebeContener(render('sintético · profesores recién cargado'), '(modificado)', 'profesores · barra superior al recargar')

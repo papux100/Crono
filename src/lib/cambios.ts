@@ -56,6 +56,7 @@ function mismaRestriccion(a: Restriccion, b: Restriccion): boolean {
     a.tipo === b.tipo &&
     a.desde === b.desde &&
     a.hasta === b.hasta &&
+    (a.turno ?? null) === (b.turno ?? null) &&
     a.aplicaA.tipo === b.aplicaA.tipo &&
     mismoConjunto(a.dias, b.dias) &&
     mismoConjunto(ids(a), ids(b))
