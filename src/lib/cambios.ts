@@ -8,7 +8,7 @@
 //
 // Usa rutas relativas (no `@/`) para que Vitest la cargue sin alias.
 
-import type { Casilla, Clase, Grupo, Proyecto, Restriccion, Salon } from '../modelo/index.ts'
+import type { Casilla, Clase, Grupo, Materia, Proyecto, Restriccion, Salon } from '../modelo/index.ts'
 import { mismosDatosProfesor } from './pincel.ts'
 
 const claveCasilla = ([dia, hora]: Casilla) => `${dia}:${hora}`
@@ -36,6 +36,19 @@ export function mismoSalon(a: Salon, b: Salon): boolean {
     a.computadoras === b.computadoras &&
     a.proyector === b.proyector &&
     mismoConjunto(a.ocupado, b.ocupado, claveCasilla)
+  )
+}
+
+function mismaMateria(a: Materia, b: Materia): boolean {
+  return (
+    a.nombre === b.nombre &&
+    a.semestre === b.semestre &&
+    a.hc === b.hc &&
+    a.hl === b.hl &&
+    a.ht === b.ht &&
+    a.requiereComputo === b.requiereComputo &&
+    a.requiereProyector === b.requiereProyector &&
+    !!a.optativa === !!b.optativa
   )
 }
 
@@ -96,6 +109,7 @@ export function cambiosDesdeAbrir(actual: Proyecto, alAbrir: Proyecto): string[]
   })
   if (asignacionCambiada) cambios.push('el profesor o los subgrupos de alguna asignación')
 
+  if (!mismosIds(actual.materias, alAbrir.materias) || algunoCambio(actual.materias, alAbrir.materias, mismaMateria)) cambios.push('las materias')
   if (!mismosIds(actual.salones, alAbrir.salones) || algunoCambio(actual.salones, alAbrir.salones, mismoSalon)) cambios.push('los salones')
   if (!mismosIds(actual.grupos, alAbrir.grupos) || algunoCambio(actual.grupos, alAbrir.grupos, mismoGrupo)) cambios.push('los grupos')
   if (!mismosIds(actual.restricciones, alAbrir.restricciones) || algunoCambio(actual.restricciones, alAbrir.restricciones, mismaRestriccion))

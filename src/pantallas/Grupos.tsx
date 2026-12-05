@@ -392,7 +392,7 @@ export function FormularioGrupo({
       }}
     >
       {semestres.length === 0 ? (
-        <p className="text-sm text-muted-foreground">El catálogo no tiene materias no optativas de 3.º a 8.º semestre: no se puede crear un grupo.</p>
+        <p className="text-sm text-muted-foreground">El catálogo no tiene materias no optativas de 3.º a 9.º semestre: no se puede crear un grupo.</p>
       ) : (
         <>
           <div className="space-y-1">

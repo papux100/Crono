@@ -26,7 +26,7 @@ export function compararGrupos(a: IdGrupo, b: IdGrupo): number {
   return a.localeCompare(b, 'es', { numeric: true })
 }
 
-export const SEMESTRES_GRUPO = [3, 4, 5, 6, 7, 8] as const
+export const SEMESTRES_GRUPO = [3, 4, 5, 6, 7, 8, 9] as const
 
 export type TurnoGrupo = Exclude<Turno, 'libre'>
 
@@ -43,7 +43,7 @@ export function siguienteClave(semestre: number, turno: TurnoGrupo, existentes: 
   for (let n = 2; ; n++) if (!usadas.has(`${base}-${n}`)) return `${base}-${n}`
 }
 
-/** Semestres que se pueden elegir: de 3 a 8, solo los que tienen materias no optativas en el catálogo. */
+/** Semestres que se pueden elegir: de 3 a 9, solo los que tienen materias no optativas en el catálogo. */
 export function semestresDisponibles(materias: readonly Materia[]): number[] {
   return SEMESTRES_GRUPO.filter((s) => materias.some((m) => m.semestre === s && !m.optativa))
 }

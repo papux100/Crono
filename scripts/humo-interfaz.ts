@@ -49,7 +49,7 @@ try {
   for (const ejemplo of ['sintetico', 'publicado'] as const) {
     archivo.cargarEjemplo(ejemplo)
     const ui = useInterfaz.getState()
-    for (const pantalla of ['horarios', 'evaluacion', 'ejecutar', 'profesores', 'grupos', 'salones'] as const) {
+    for (const pantalla of ['horarios', 'evaluacion', 'ejecutar', 'profesores', 'grupos', 'salones', 'mapa'] as const) {
       ui.irA(pantalla)
       const html = render(`${ejemplo} · ${pantalla}`)
       if (ejemplo === 'publicado' && pantalla === 'evaluacion') {
@@ -57,6 +57,12 @@ try {
         debeContener(html, 'reglas excluidas de los totales', 'publicado · evaluación')
         debeContener(html, 'El horario publicado no trae profesores', 'publicado · evaluación')
         debeContener(html, '952 · Administración de Sistemas Operativos L · A', 'publicado · evaluación')
+      }
+      if (pantalla === 'mapa') {
+        debeContener(html, 'Mapa curricular', `${ejemplo} · mapa`)
+        debeContener(html, '3.º semestre', `${ejemplo} · mapa con columnas`)
+        debeContener(html, 'Metodología de la Investigación', `${ejemplo} · mapa con materias`)
+        noDebeContener(html, '(modificado)', `${ejemplo} · mapa sin cambios`)
       }
       if (ejemplo === 'publicado' && pantalla === 'ejecutar') debeContener(html, 'ningún salón cumple capacidad', 'publicado · ejecutar')
       if (ejemplo === 'sintetico' && pantalla === 'ejecutar') debeContener(html, 'Sin errores ni avisos', 'sintético · ejecutar')
@@ -629,9 +635,10 @@ try {
   const { ConfirmarLimpiarHorario } = await servidor.ssrLoadModule('/src/pantallas/Horarios.tsx')
   const datosNuevos = { carrera: 'ISC', periodo: '2027-1' }
   archivo.cargar(dpr.proyectoNuevo(archivo.ejemplo('sintetico'), datosNuevos, 'blanco'), 'nuevo')
-  for (const pantalla of ['horarios', 'evaluacion', 'ejecutar', 'profesores', 'grupos', 'salones'] as const) {
+  for (const pantalla of ['horarios', 'evaluacion', 'ejecutar', 'profesores', 'grupos', 'salones', 'mapa'] as const) {
     useInterfaz.getState().irA(pantalla)
     html2 = render(`en blanco · ${pantalla}`)
+    if (pantalla === 'mapa') debeContener(html2, 'No hay materias.', 'en blanco · mapa')
     debeContener(html2, 'Proyecto nuevo', `en blanco · ${pantalla} con su origen`)
     noDebeContener(html2, '(modificado)', `en blanco · ${pantalla} sin cambios`)
     if (pantalla === 'grupos') debeContener(html2, 'no tiene grupos ni materias', 'en blanco · grupos')
@@ -718,6 +725,77 @@ try {
     if (new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2)) console.log(`ok     ${boton} desactivado con la corrida`)
     else (fallas++, console.log(`FALLA  ${boton} activo con la corrida`))
   }
+  useInterfaz.getState().setCorrida({ estado: 'inactiva' })
+
+  // Mapa curricular: agregar, editar y quitar materias (nuevas funcionalidades, Fase 3).
+  const mat = await servidor.ssrLoadModule('/src/lib/materias.ts')
+  const { FormularioMateria, ConfirmarCambioMapa } = await servidor.ssrLoadModule('/src/pantallas/MapaCurricular.tsx')
+  archivo.cargarEjemplo('sintetico')
+  useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
+  useInterfaz.getState().irA('mapa')
+  html2 = render('sintético · mapa curricular')
+  debeContener(html2, 'HC 1 · HL 0 · HT 2', 'mapa · horas de la tarjeta')
+  debeContener(html2, 'Grupos: 931, 932', 'mapa · grupos del semestre')
+  debeContener(html2, 'aria-label="Laboratorio en sala de cómputo"', 'mapa · marca de cómputo')
+  debeContener(html2, 'aria-label="Agregar materia en 8.º semestre"', 'mapa · agregar en una columna')
+  const datosMateria = { nombre: 'Computación Cuántica', semestre: 3, hc: 2, hl: 2, ht: 0, requiereComputo: true, requiereProyector: true }
+  const existentes = proyectoActual().materias.map((m) => m.id)
+  debeContener(
+    renderToString(createElement(FormularioMateria, { inicial: datosMateria, existentes, onGuardar: () => {}, onCancelar: () => {} })),
+    'computacion-cuantica',
+    'mapa · formulario con el id generado',
+  )
+  const htmlEditar = renderToString(
+    createElement(FormularioMateria, { inicial: proyectoActual().materias[0], id: proyectoActual().materias[0].id, existentes, onGuardar: () => {}, onCancelar: () => {} }),
+  )
+  debeContener(htmlEditar, '(no cambia)', 'mapa · editar con el id fijo')
+  debeContener(htmlEditar, '9.º semestre', 'mapa · semestres hasta 9')
+  const agregada = mat.agregarMateria(proyectoActual(), datosMateria)
+  debeContener(
+    renderToString(
+      createElement(ConfirmarCambioMapa, {
+        titulo: '¿Agregar Computación Cuántica?',
+        confirmar: 'Agregar materia',
+        lineas: mat.textoEfecto(agregada.efecto, agregada.proyecto),
+        onConfirmar: () => {},
+        onCancelar: () => {},
+      }),
+    ),
+    'Se agrega a 931 y 932 sin profesor (4 asignaciones).',
+    'mapa · confirmación de agregar',
+  )
+  useProyecto.getState().actualizar((p: Proyecto) => mat.agregarMateria(p, datosMateria).proyecto)
+  html2 = render('sintético · mapa con materia nueva')
+  debeContener(html2, 'Computación Cuántica', 'mapa · tarjeta nueva')
+  debeContener(html2, '(modificado)', 'mapa · barra modificada')
+  debeContener(html2, 'cambió: las materias', 'mapa · título de la marca')
+  useInterfaz.getState().irA('grupos')
+  useInterfaz.getState().verGrupo('932')
+  html2 = render('sintético · grupos 932 con la materia nueva')
+  debeContener(html2, 'Computación Cuántica', 'grupos · materia nueva en 932')
+  debeContener(html2, 'Sin profesor.', 'grupos · materia nueva sin profesor')
+  if (proyectoActual().asignaciones.filter((a) => a.materia === 'computacion-cuantica').length === 4) console.log('ok     guardar · 4 asignaciones de la materia nueva')
+  else (fallas++, console.log('FALLA  guardar · asignaciones de la materia nueva'))
+  // Renombrar conserva el id; quitar dice qué se borra (fija incluida).
+  useProyecto.getState().actualizar((p: Proyecto) => mat.editarMateria(p, 'computacion-cuantica', { nombre: 'Cómputo Cuántico' }).proyecto)
+  useInterfaz.getState().irA('mapa')
+  debeContener(render('sintético · mapa con materia renombrada'), 'Cómputo Cuántico', 'mapa · materia renombrada')
+  if (proyectoActual().materias.some((m) => m.id === 'computacion-cuantica')) console.log('ok     mapa · renombrar conserva el id')
+  else (fallas++, console.log('FALLA  mapa · renombrar cambió el id'))
+  const quitada = mat.quitarMateria(proyectoActual(), 'metodologia-investigacion')
+  const lineasQuitar = mat.textoEfecto(quitada.efecto, proyectoActual())
+  if (/^Se quita de 931: 2 asignaciones y \d+ clases, 1 fija\.$/.test(lineasQuitar[0])) console.log(`ok     mapa · confirmación de quitar: ${lineasQuitar[0]}`)
+  else (fallas++, console.log(`FALLA  mapa · confirmación de quitar: ${lineasQuitar.join(' | ')}`))
+  useProyecto.getState().actualizar((p: Proyecto) => mat.quitarMateria(p, 'metodologia-investigacion').proyecto)
+  if (!JSON.stringify(proyectoActual()).includes('metodologia-investigacion')) console.log('ok     guardar · el JSON ya no nombra la materia quitada')
+  else (fallas++, console.log('FALLA  guardar · el JSON todavía nombra la materia quitada'))
+  noDebeContener(render('sintético · mapa sin metodología'), 'Metodología de la Investigación', 'mapa · materia quitada')
+  useInterfaz.getState().setCorrida({ estado: 'corriendo' })
+  html2 = render('sintético · mapa con la corrida')
+  if (/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Agregar materia<\/button>/.test(html2)) console.log('ok     mapa · Agregar materia desactivado con la corrida')
+  else (fallas++, console.log('FALLA  mapa · Agregar materia activo con la corrida'))
+  if (/<button[^>]*aria-label="Quitar Lenguaje C"[^>]*disabled=""|<button[^>]*disabled=""[^>]*aria-label="Quitar Lenguaje C"/.test(html2)) console.log('ok     mapa · Quitar desactivado con la corrida')
+  else (fallas++, console.log('FALLA  mapa · Quitar activo con la corrida'))
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
 
   // Volver a cargar el ejemplo quita la marca.

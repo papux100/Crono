@@ -44,6 +44,14 @@ describe('cambiosDesdeAbrir', () => {
     expect(cambiosCon((p) => (p.profesores[0].nombre = 'Ana'))).toEqual(['los datos de algún profesor (nombre, disponibilidad o materias)'])
   })
 
+  test('materias: agregar, quitar o editar; el orden no cuenta', () => {
+    expect(cambiosCon((p) => p.materias.reverse())).toEqual([])
+    expect(cambiosCon((p) => p.materias.pop())).toEqual(['las materias'])
+    expect(cambiosCon((p) => (p.materias[0].hc += 1))).toEqual(['las materias'])
+    expect(cambiosCon((p) => (p.materias[0].nombre = 'Otra'))).toEqual(['las materias'])
+    expect(cambiosCon((p) => (p.materias[0].optativa = false))).toEqual([])
+  })
+
   test('carrera o periodo', () => {
     expect(cambiosCon((p) => (p.configuracion.carrera = 'ISC'))).toEqual(['la carrera o el periodo'])
     expect(cambiosCon((p) => (p.configuracion.periodo = '2027-1'))).toEqual(['la carrera o el periodo'])

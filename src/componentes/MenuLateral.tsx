@@ -13,7 +13,7 @@ const SECCIONES: { titulo: string; opciones: Opcion[] }[] = [
   {
     titulo: 'Datos',
     opciones: [
-      { nombre: 'Mapa curricular', icono: BookOpen },
+      { nombre: 'Mapa curricular', icono: BookOpen, pantalla: 'mapa' },
       { nombre: 'Grupos y asignaciones', icono: Users, pantalla: 'grupos' },
       { nombre: 'Restricciones', icono: Ban },
       { nombre: 'Profesores', icono: User, pantalla: 'profesores' },
