@@ -102,7 +102,9 @@ try {
     // Una clase seleccionada en el panel de detalles.
     ui.verVista('grupo', '931')
     ui.seleccionarClase(p.horario[0]?.id ?? null)
-    debeContener(render(`${ejemplo} · detalles de ${p.horario[0]?.id}`), 'Violaciones en que participa', `${ejemplo} · detalles`)
+    const htmlDetalles = render(`${ejemplo} · detalles de ${p.horario[0]?.id}`)
+    debeContener(htmlDetalles, 'Violaciones en que participa', `${ejemplo} · detalles`)
+    debeContener(htmlDetalles, 'src="/crono-logo.png" alt="CRONO"', `${ejemplo} · logo en la barra superior`)
   }
 
   // Corrida terminada simulada: el resumen y la gráfica se renderizan.

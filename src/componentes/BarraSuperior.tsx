@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { CalendarDays, FileJson, FolderOpen, Landmark, Play, Save } from 'lucide-react'
+import { FileJson, FolderOpen, Landmark, Play, Save } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cargar, cargarEjemplo, descargar, leerArchivo } from '@/lib/archivo'
@@ -40,8 +40,8 @@ export function BarraSuperior() {
   return (
     <header className="flex flex-wrap items-center gap-2 border-b bg-background px-4 py-2">
       <div className="mr-2 flex items-center gap-2">
-        <CalendarDays className="size-5" />
-        <span className="text-lg font-semibold tracking-tight">CRONO</span>
+        {/* La app no usa la clase .dark, así que solo va el logo para fondo claro. */}
+        <img src="/crono-logo.png" alt="CRONO" className="h-7 w-auto" />
         <span className="text-sm text-muted-foreground">
           {configuracion.carrera} · {configuracion.periodo}
         </span>

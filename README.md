@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/crono-logo.png" alt="CRONO" width="360">
+</p>
+
 # CRONO
 
 Aplicación web que genera y edita horarios de clase para la carrera de Ingeniería en Software y Tecnologías Emergentes (ISyTE) de la FIAD, UABC.
