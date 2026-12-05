@@ -118,7 +118,7 @@ describe('quitarMateria', () => {
     expect(proyecto.profesores[2].materias).toEqual([])
     expect(proyecto.profesores[3].materias).toEqual(['base-datos'])
     expect(textoEfecto(efecto, p)).toEqual([
-      'Se quita de 931: 2 asignaciones y 1 clase, 1 fija.',
+      'Se quita de 931: 2 asignaciones y 1 clase (1 fija).',
       `${p.profesores[2].id} queda sin materias que pueda impartir.`,
     ])
     expect(JSON.stringify(proyecto)).not.toContain('metodologia-investigacion')
@@ -160,7 +160,7 @@ describe('editarMateria', () => {
     expect(asignacionesDe(r1.proyecto, '931', 'lenguaje-c').find((a) => a.componente === 'HL')!.profesor).toBe(profesorHL)
     expect(r1.proyecto.horario.map((c) => c.id).filter((x) => ['c1', 'l1', 'l2'].includes(x))).toEqual(['l2'])
     expect(textoEfecto(r1.efecto, r1.proyecto)).toEqual([
-      'Cambian sus horas en 931 y 932: se borran 2 asignaciones y 1 clase, 1 fija y se quita 1 clase no fija para volver a programarlas, con el mismo profesor.',
+      'Cambian sus horas en 931 y 932: se borran 2 asignaciones y 1 clase (1 fija), y se quita 1 clase no fija para volver a programarlas, con el mismo profesor.',
     ])
     const r2 = editarMateria(p, 'base-datos', { ht: 1 })
     expect(asignacionesDe(r2.proyecto, '952', 'base-datos').find((a) => a.componente === 'HT')).toEqual({
@@ -194,7 +194,7 @@ describe('editarMateria', () => {
     expect(cuenta('931')).toEqual(['horas', 1, 1, 0, 1, []])
     expect(cuenta('932')).toEqual(['horas', 1, 1, 1, 1, []])
     expect(textoEfecto(efecto, proyecto)).toEqual([
-      'Cambian sus horas en 931 y 932: se borran 2 asignaciones y 2 clases, 1 fija y se quitan 2 clases no fijas para volver a programarlas, con el mismo profesor.',
+      'Cambian sus horas en 931 y 932: se borran 2 asignaciones y 2 clases (1 fija), y se quitan 2 clases no fijas para volver a programarlas, con el mismo profesor.',
     ])
   })
 

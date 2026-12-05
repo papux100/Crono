@@ -293,11 +293,20 @@ export const quitarMateria = (proyecto: Proyecto, id: IdMateria) => quitarMateri
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
-/** "4 asignaciones y 6 clases, 1 fija" (las partes en cero no se dicen). */
-function borrados(asignaciones: number, clases: number, fijas: number): string {
+/**
+ * "4 asignaciones y 6 clases (1 fija)" (las partes en cero no se dicen). Con `fijasConComa`, "…, 1 fija",
+ * para cuando la frase ya va entre paréntesis (`textoEfectoPorGrupo`).
+ */
+function borrados(asignaciones: number, clases: number, fijas: number, fijasConComa = false): string {
   const partes = [asignaciones && plural(asignaciones, 'asignación', 'asignaciones'), clases && plural(clases, 'clase', 'clases')].filter(Boolean) as string[]
   if (partes.length === 0) return ''
-  return `${unirLista(partes)}${fijas ? `, ${plural(fijas, 'fija', 'fijas')}` : ''}`
+  const conteoFijas = plural(fijas, 'fija', 'fijas')
+  return `${unirLista(partes)}${fijas ? (fijasConComa ? `, ${conteoFijas}` : ` (${conteoFijas})`) : ''}`
+}
+
+/** Partes de una frase: "a", "a, y b", "a, b, y c" (la última, separada con ", y"). */
+function unirPartes(partes: readonly string[]): string {
+  return partes.length <= 1 ? (partes[0] ?? '') : `${partes.slice(0, -1).join(', ')}, y ${partes.at(-1)}`
 }
 
 const suma = (cs: readonly CambioEnGrupo[], k: 'asignacionesNuevas' | 'asignacionesBorradas' | 'clasesQuitadas' | 'fijasQuitadas' | 'clasesReprogramadas') => cs.reduce((s, c) => s + c[k], 0)
@@ -336,7 +345,7 @@ export function textoEfecto(efecto: Efecto, proyecto: Pick<Proyecto, 'materias' 
       if (detalle) partes.push(`se borra${suma(horas, 'asignacionesBorradas') + suma(horas, 'clasesQuitadas') === 1 ? '' : 'n'} ${detalle}`)
       const reprogramadas = suma(horas, 'clasesReprogramadas')
       if (reprogramadas) partes.push(`se quita${reprogramadas === 1 ? '' : 'n'} ${plural(reprogramadas, 'clase no fija', 'clases no fijas')} para volver a programarlas, con el mismo profesor`)
-      frase(`Cambian sus horas en ${grupos(horas)}${partes.length ? `: ${unirLista(partes)}` : ''}.`)
+      frase(`Cambian sus horas en ${grupos(horas)}${partes.length ? `: ${unirPartes(partes)}` : ''}.`)
       for (const nombreFija of horas.flatMap((c) => c.fijasQueExceden))
         frase(`Las clases fijas de ${nombreFija} suman más horas que las nuevas: no se tocan y la evaluación marcará las horas de más.`)
     }
@@ -419,7 +428,7 @@ export function textoEfectoPorGrupo(efecto: Efecto, proyecto: Pick<Proyecto, 'ma
     const partes: string[] = []
     const salen = de('sale')
     if (salen.length) {
-      const detalle = borrados(suma(salen, 'asignacionesBorradas'), suma(salen, 'clasesQuitadas'), suma(salen, 'fijasQuitadas'))
+      const detalle = borrados(suma(salen, 'asignacionesBorradas'), suma(salen, 'clasesQuitadas'), suma(salen, 'fijasQuitadas'), true)
       partes.push(`sale${salen.length === 1 ? '' : 'n'} ${unirLista(salen.map((c) => nombre(c.materia)))}${detalle ? ` (${detalle})` : ''}`)
     }
     const entran = de('entra')

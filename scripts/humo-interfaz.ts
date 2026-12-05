@@ -784,7 +784,7 @@ try {
   else (fallas++, console.log('FALLA  mapa · renombrar cambió el id'))
   const quitada = mat.quitarMateria(proyectoActual(), 'metodologia-investigacion')
   const lineasQuitar = mat.textoEfecto(quitada.efecto, proyectoActual())
-  if (/^Se quita de 931: 2 asignaciones y \d+ clases, 1 fija\.$/.test(lineasQuitar[0])) console.log(`ok     mapa · confirmación de quitar: ${lineasQuitar[0]}`)
+  if (/^Se quita de 931: 2 asignaciones y \d+ clases \(1 fija\)\.$/.test(lineasQuitar[0])) console.log(`ok     mapa · confirmación de quitar: ${lineasQuitar[0]}`)
   else (fallas++, console.log(`FALLA  mapa · confirmación de quitar: ${lineasQuitar.join(' | ')}`))
   useProyecto.getState().actualizar((p: Proyecto) => mat.quitarMateria(p, 'metodologia-investigacion').proyecto)
   if (!JSON.stringify(proyectoActual()).includes('metodologia-investigacion')) console.log('ok     guardar · el JSON ya no nombra la materia quitada')
