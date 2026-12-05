@@ -4,10 +4,10 @@
 //
 // Colores (docs/contexto.md, sección 6): blanco disponible, gris rayado restricción, rojo no
 // disponible u ocupado, ámbar prefiere no, color de la materia en las clases, borde rojo si la
-// clase tiene una violación dura y alfiler si es fija.
+// clase tiene una violación dura, y candado y contorno punteado si es fija.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Pin } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { NOMBRE_DIA, hora } from '@/lib/formato'
 import { casillasColumna, casillasFila, casillasRectangulo } from '@/lib/pincel'
 import { cn } from '@/lib/utils'
@@ -225,6 +225,7 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
                   'absolute overflow-hidden rounded-sm border-l-4 px-1 py-0.5 text-left leading-tight shadow-xs transition-shadow hover:shadow-md',
                   pintar && 'pointer-events-none opacity-85',
                   b.choque && 'ring-2 ring-red-600 ring-inset',
+                  b.fija && 'border-y border-r border-dashed border-current [border-left-style:solid]',
                   seleccionado === b.id && 'outline-2 outline-offset-1 outline-primary',
                 )}
                 style={{
@@ -240,7 +241,7 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
                 <div className="flex items-start gap-1">
                   <span className="line-clamp-2 font-medium">{b.titulo}</span>
                   <span className="ml-auto flex shrink-0 items-center gap-0.5">
-                    {b.fija && <Pin className="size-3" />}
+                    {b.fija && <Lock className="size-3" aria-label="Fija" />}
                     {b.subgrupo && (
                       <span className="rounded-sm bg-white/80 px-1 text-[10px] font-bold leading-4" aria-label={`Subgrupo ${b.subgrupo}`}>
                         {b.subgrupo}
@@ -275,8 +276,10 @@ export function LeyendaCuadricula({ tipos }: { tipos: readonly TipoSombra[] }) {
         Violación dura
       </span>
       <span className="flex items-center gap-1.5">
-        <Pin className="size-3" />
-        Fija
+        <span className="inline-flex size-4 items-center justify-center rounded-sm border border-dashed border-foreground/60">
+          <Lock className="size-2.5" />
+        </span>
+        Fija (el algoritmo no la mueve)
       </span>
       <span className="flex items-center gap-1.5">
         <span className="rounded-sm border bg-white px-1 text-[10px] font-bold leading-4">A</span>

@@ -1,10 +1,11 @@
-import { Cpu, Pin } from 'lucide-react'
+import { Cpu, Lock, LockOpen, TriangleAlert } from 'lucide-react'
 import { esDura } from '@/algoritmo/reglas'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useEvaluacion } from '@/lib/evaluacion'
+import { avisoAlDesfijar, fijarClases, textoAvisoDesfijar } from '@/lib/fijas'
 import { NOMBRE_COMPONENTE, NOMBRE_DIA, letraSubgrupo, nombreClase, numero, rangoHoras } from '@/lib/formato'
 import { alumnosPorBloque } from '@/modelo'
 import { useInterfaz, type PestanaPanel } from '@/store/interfaz'
@@ -45,6 +46,8 @@ function Fila({ etiqueta, children }: { etiqueta: string; children: React.ReactN
 function Detalles() {
   const id = useInterfaz((e) => e.claseSeleccionada)
   const proyecto = useProyecto((e) => e.proyecto)
+  const actualizar = useProyecto((e) => e.actualizar)
+  const corriendo = useInterfaz((e) => e.corrida.estado === 'corriendo' || e.corrida.estado === 'cancelando')
   const { resultado, excluidas } = useEvaluacion()
   const clase = id ? proyecto.horario.find((c) => c.id === id) : undefined
   if (!clase) {
@@ -73,11 +76,17 @@ function Detalles() {
           {clase.subgrupo && <Badge variant="outline">Subgrupo {letraSubgrupo(clase.subgrupo)}</Badge>}
           {clase.fija && (
             <Badge variant="outline">
-              <Pin /> Fija
+              <Lock /> Fija
             </Badge>
           )}
         </div>
       </div>
+      <FijarClase
+        fija={clase.fija}
+        aviso={clase.fija ? avisoAlDesfijar(proyecto, clase) : null}
+        deshabilitado={corriendo}
+        onCambiar={(fija) => actualizar((p) => fijarClases(p, [clase.id], fija))}
+      />
       <div>
         <Fila etiqueta="Grupo">
           {clase.grupo}
@@ -121,6 +130,38 @@ function Detalles() {
           })}
         </ul>
       </div>
+    </div>
+  )
+}
+
+/** Botón Fijar o Desfijar de la clase seleccionada, con el aviso antes de desfijar (no lo bloquea). */
+export function FijarClase({
+  fija,
+  aviso,
+  deshabilitado,
+  onCambiar,
+}: {
+  fija: boolean
+  aviso: ReturnType<typeof avisoAlDesfijar>
+  deshabilitado: boolean
+  onCambiar: (fija: boolean) => void
+}) {
+  return (
+    <div className="space-y-2 rounded-md border p-2.5 text-sm">
+      <Button size="sm" variant="outline" className="w-full" disabled={deshabilitado} onClick={() => onCambiar(!fija)}>
+        {fija ? <LockOpen /> : <Lock />} {fija ? 'Desfijar' : 'Fijar'}
+      </Button>
+      <p className="text-xs text-muted-foreground">
+        {fija
+          ? 'Fija: al volver a ejecutar con "respetar fijas", el algoritmo no la mueve.'
+          : 'Al volver a ejecutar, lo no fijo se acomoda desde cero. Fíjala para que se quede en este día, hora y salón.'}
+      </p>
+      {aviso && (
+        <p className="flex gap-1.5 text-xs text-amber-700">
+          <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+          <span>Si la desfijas: {textoAvisoDesfijar(aviso)}</span>
+        </p>
+      )}
     </div>
   )
 }

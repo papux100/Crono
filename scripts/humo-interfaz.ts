@@ -463,6 +463,63 @@ try {
   else (fallas++, console.log('FALLA  grupos · alumnos activo con la corrida'))
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
 
+  // Fijar y desfijar (Fase 4), sobre el sintético con el horario de la corrida corta.
+  const fij = await servidor.ssrLoadModule('/src/lib/fijas.ts')
+  archivo.cargarEjemplo('sintetico')
+  useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
+  const virtual = proyectoActual().horario.find((c) => c.fija)!
+  const noFija = proyectoActual().horario.find((c) => c.grupo === '931' && !c.fija)!
+  const total931 = proyectoActual().horario.filter((c) => c.grupo === '931').length
+  useInterfaz.getState().irA('horarios')
+  useInterfaz.getState().verVista('grupo', '931')
+  useInterfaz.getState().seleccionarClase(noFija.id)
+  html2 = render('sintético · horarios 931 con una clase no fija seleccionada')
+  debeContener(html2, 'Fijar todas las de este grupo', 'horarios · fijar todas')
+  debeContener(html2, 'Desfijar todas las de este grupo', 'horarios · desfijar todas')
+  debeContener(html2, `1<!-- --> de <!-- -->${total931}<!-- --> clases fijas`, 'horarios · conteo de fijas')
+  debeContener(html2, 'lo no fijo se acomoda desde cero', 'horarios · nota del modo corrección')
+  debeContener(
+    html2,
+    'Si desfijas <!-- -->931 · Metodología de la Investigación T<!-- -->: <!-- -->Al volver a ejecutar, el algoritmo la pondrá en un salón físico dentro del horario y dejará de ser en línea. Mientras no ejecutes, la evaluación la marca fuera de horario.',
+    'horarios · aviso de la clase virtual',
+  )
+  debeContener(html2, 'aria-label="Fija"', 'horarios · candado en la fija')
+  debeContener(html2, 'border-dashed', 'horarios · contorno punteado en la fija')
+  debeContener(html2, '</svg> <!-- -->Fijar</button>', 'detalles · botón Fijar')
+  noDebeContener(html2, '(modificado)', 'horarios · sin cambios')
+
+  // Fijar la clase seleccionada: Desfijar en el panel y "(modificado)" por las fijas.
+  useProyecto.getState().actualizar((p: Proyecto) => fij.fijarClases(p, [noFija.id], true))
+  html2 = render('sintético · horarios 931 con la clase fijada')
+  debeContener(html2, '</svg> <!-- -->Desfijar</button>', 'detalles · botón Desfijar')
+  debeContener(html2, '(modificado)', 'horarios · barra con una clase fijada')
+  debeContener(html2, 'cambió: las clases fijas', 'horarios · título de la marca')
+  debeContener(html2, `2<!-- --> de <!-- -->${total931}<!-- --> clases fijas`, 'horarios · conteo tras fijar')
+
+  // La clase virtual seleccionada: aviso antes de desfijarla, sin bloquear.
+  useInterfaz.getState().seleccionarClase(virtual.id)
+  html2 = render('sintético · detalles de la clase virtual')
+  debeContener(html2, 'Si la desfijas: <!-- -->Al volver a ejecutar, el algoritmo la pondrá en un salón físico', 'detalles · aviso de la virtual')
+  if (/<button(?![^>]*disabled="")[^>]*>(?:(?!<\/button>).)*Desfijar<\/button>/.test(html2)) console.log('ok     detalles · Desfijar activo con el aviso')
+  else (fallas++, console.log('FALLA  detalles · Desfijar desactivado con el aviso'))
+
+  // Fijar todas: el JSON las lleva fijas; desfijar todas deja la virtual también desfijada.
+  useProyecto.getState().actualizar((p: Proyecto) => fij.fijarClases(p, fij.clasesDelGrupo(p, '931', true).map((c: { id: string }) => c.id), true))
+  if (JSON.parse(JSON.stringify(proyectoActual())).horario.filter((c: { grupo: string; fija: boolean }) => c.grupo === '931').every((c: { fija: boolean }) => c.fija))
+    console.log('ok     guardar · las clases del 931 van fijas en el JSON')
+  else (fallas++, console.log('FALLA  guardar · no todas las del 931 van fijas'))
+  useProyecto.getState().actualizar((p: Proyecto) => fij.fijarClases(p, fij.clasesDelGrupo(p, '931', false).map((c: { id: string }) => c.id), false))
+  debeContener(render('sintético · horarios 931 con todo desfijado'), `0<!-- --> de <!-- -->${total931}<!-- --> clases fijas`, 'horarios · desfijar todas')
+
+  // Desactivado mientras corre el algoritmo.
+  useInterfaz.getState().setCorrida({ estado: 'corriendo' })
+  html2 = render('sintético · horarios con el algoritmo corriendo')
+  for (const boton of ['Fijar todas las de este grupo', 'Fijar']) {
+    if (new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2)) console.log(`ok     horarios · ${boton} desactivado con la corrida`)
+    else (fallas++, console.log(`FALLA  horarios · ${boton} activo con la corrida`))
+  }
+  useInterfaz.getState().setCorrida({ estado: 'inactiva' })
+
   // Volver a cargar el ejemplo quita la marca.
   archivo.cargarEjemplo('sintetico')
   noDebeContener(render('sintético · profesores recién cargado'), '(modificado)', 'profesores · barra superior al recargar')
