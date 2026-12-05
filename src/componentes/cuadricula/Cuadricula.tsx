@@ -40,7 +40,8 @@ export interface BloqueCuadricula {
   fija: boolean
 }
 
-export type TipoSombra = 'restriccion' | 'ocupado' | 'prefiereNo'
+/** restriccionAlgunos: restricción obligatoria solo para algunos grupos (rayado más claro, en Restricciones). */
+export type TipoSombra = 'restriccion' | 'restriccionAlgunos' | 'ocupado' | 'prefiereNo'
 
 export interface SombraCuadricula {
   dia: Dia
@@ -109,6 +110,9 @@ const ESTILO_SOMBRA: Record<TipoSombra, React.CSSProperties> = {
   restriccion: {
     backgroundColor: 'rgb(0 0 0 / 0.03)',
     backgroundImage: 'repeating-linear-gradient(135deg, rgb(0 0 0 / 0.12) 0 2px, transparent 2px 9px)',
+  },
+  restriccionAlgunos: {
+    backgroundImage: 'repeating-linear-gradient(135deg, rgb(0 0 0 / 0.06) 0 2px, transparent 2px 14px)',
   },
   ocupado: { backgroundColor: 'rgb(239 68 68 / 0.18)' },
   prefiereNo: { backgroundColor: 'rgb(245 158 11 / 0.2)' },
@@ -230,7 +234,8 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
                 )}
                 style={{ top: i * ALTO_HORA, height: ALTO_HORA, ...(sombra[0] ? ESTILO_SOMBRA[sombra[0].tipo] : {}) }}
                 title={sombra.map((s) => s.titulo).join('\n') || undefined}
-                data-casilla={acomodar ? `${d}-${h}` : undefined}
+                data-sombra={sombra[0]?.tipo}
+                data-casilla={`${d}-${h}`}
                 data-estado={estado}
                 onClick={acomodando && !fuera ? () => acomodar.onCasilla(d, h) : undefined}
                 onDragOver={
@@ -332,7 +337,12 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
 
 /** Leyenda de los colores de la cuadrícula. */
 export function LeyendaCuadricula({ tipos }: { tipos: readonly TipoSombra[] }) {
-  const nombres: Record<TipoSombra, string> = { restriccion: 'Restricción obligatoria', ocupado: 'No disponible u ocupado', prefiereNo: 'Prefiere no' }
+  const nombres: Record<TipoSombra, string> = {
+    restriccion: 'Restricción obligatoria',
+    restriccionAlgunos: 'Solo para algunos grupos',
+    ocupado: 'No disponible u ocupado',
+    prefiereNo: 'Prefiere no',
+  }
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
       {tipos.map((t) => (

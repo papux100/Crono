@@ -68,7 +68,7 @@ describe('turnoDeRestriccion', () => {
     hasta: 11,
     tipo: 'obligatoria',
     aplicaA: { tipo: 'grupos', ids },
-    ...(turno ? { turno } : {}),
+    ...(turno !== undefined ? { turno } : {}),
   })
   test('el campo turno manda; si no, el turno común de sus grupos', () => {
     const grupos = sintetico().grupos
@@ -78,6 +78,8 @@ describe('turnoDeRestriccion', () => {
     expect(turnoDeRestriccion(r([], 'vespertino'), grupos)).toBe('vespertino')
     expect(turnoDeRestriccion(r([]), grupos)).toBeUndefined()
     expect(turnoDeRestriccion({ ...r([]), aplicaA: { tipo: 'todos' } }, grupos)).toBeUndefined()
+    // null: no recibe grupos nuevos y no se deduce.
+    expect(turnoDeRestriccion(r(['931', '941'], null), grupos)).toBeNull()
   })
 })
 
@@ -168,6 +170,16 @@ describe('restricción por grupos con la lista vacía', () => {
     expect(id).toBe('931')
     expect(idsDe(q, 'actividades-isyte-matutino')).toEqual(['931'])
     expect(idsDe(q, 'sin-turno')).toEqual([])
+  })
+
+  test('con turno null, un grupo nuevo del mismo turno no entra y quitar un grupo conserva el null', () => {
+    const p = sintetico()
+    p.restricciones = p.restricciones.map((r) => (r.id === 'actividades-isyte-matutino' ? { ...r, turno: null } : r))
+    const { proyecto: q } = crearGrupo(p, { semestre: 3, turno: 'matutino', alumnos: 25 })
+    expect(idsDe(q, 'actividades-isyte-matutino')).toEqual(['931', '941', '961'])
+    const sin931 = quitarGrupo(q, '931')
+    expect(idsDe(sin931, 'actividades-isyte-matutino')).toEqual(['941', '961'])
+    expect(sin931.restricciones.find((r) => r.id === 'actividades-isyte-matutino')?.turno).toBeNull()
   })
 })
 

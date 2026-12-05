@@ -51,10 +51,11 @@ export function semestresDisponibles(materias: readonly Materia[]): number[] {
 /**
  * Turno de una restricción por grupos: su campo `turno` (solo de la interfaz) o, si no lo tiene, el
  * turno común de los grupos que lista (si todos son del mismo turno y no es libre). Una lista vacía
- * sin `turno` no tiene turno.
+ * sin `turno` no tiene turno. Con `turno: null` devuelve null: no recibe grupos nuevos y no se deduce.
  */
-export function turnoDeRestriccion(r: Restriccion, grupos: readonly Grupo[]): TurnoGrupo | undefined {
+export function turnoDeRestriccion(r: Restriccion, grupos: readonly Grupo[]): TurnoGrupo | null | undefined {
   if (r.aplicaA.tipo !== 'grupos') return undefined
+  if (r.turno === null) return null
   if (r.turno && r.turno !== 'libre') return r.turno
   const ids = r.aplicaA.ids
   const turnos = new Set(ids.map((id) => grupos.find((g) => g.id === id)?.turno ?? turnoPorClave(id)))

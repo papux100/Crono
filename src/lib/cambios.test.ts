@@ -69,6 +69,8 @@ describe('cambiosDesdeAbrir', () => {
     expect(cambiosCon((p) => p.salones.pop())).toEqual(['los salones'])
     expect(cambiosCon((p) => (p.grupos[0].alumnos = 30))).toEqual(['los grupos'])
     expect(cambiosCon((p) => (p.restricciones[3].aplicaA = { tipo: 'salones', ids: [] }))).toEqual(['las restricciones'])
+    // Sin campo turno (se deduce) contra null (no recibe grupos nuevos).
+    expect(cambiosCon((p) => (p.restricciones[3].turno = null))).toEqual(['las restricciones'])
   })
 
   test('clases fijas: fijar, desfijar y mover una fija; las no fijas no cuentan', () => {

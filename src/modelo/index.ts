@@ -285,12 +285,16 @@ export interface Restriccion {
   tipo: TipoRestriccion
   aplicaA: AplicaA
   /**
-   * Solo de la interfaz (el algoritmo lo ignora): turno de una restricción por grupos, como Actividades
-   * ISyTE matutino. Se llena con el turno de sus grupos la primera vez que hace falta y se conserva
-   * aunque la lista quede vacía; un grupo nuevo entra a las restricciones de su turno. Una lista vacía
-   * sin este campo no recibe grupos nuevos.
+   * Solo de la interfaz (el algoritmo lo ignora): si una restricción por grupos recibe los grupos
+   * nuevos de un turno ("Agregar automáticamente los grupos nuevos de este turno" en Restricciones).
+   * - Sin campo: se deduce del turno común de sus grupos (así funcionan los archivos de antes, como las
+   *   dos de Actividades ISyTE del sintético). Se llena la primera vez que hace falta (al crear o quitar
+   *   un grupo) y se conserva aunque la lista quede vacía. Una lista vacía sin este campo no recibe
+   *   grupos nuevos.
+   * - Un turno: los grupos nuevos de ese turno entran solos.
+   * - null: no recibe grupos nuevos y no se deduce.
    */
-  turno?: Turno
+  turno?: Turno | null
 }
 
 /**

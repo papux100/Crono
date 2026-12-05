@@ -987,62 +987,89 @@ try {
   noDebeContener(html2, '40?', 'salones · la lista sin "?" en la capacidad')
   revisarSiempre(proyectoActual().salones.find((x) => x.id === 'E45-201')!.capacidadPorConfirmar === true, 'salones · capacidadPorConfirmar sigue en los datos')
 
-  // Restricciones: lista, por grupos con "Aplicar a todos", agregar, editar, quitar y solo lectura.
-  const {
-    abrirRestriccion,
-    agregarRestriccionDesdePanel,
-    aplicarATodosDesdePanel,
-    guardarRestriccionDesdePanel,
-    quitarRestriccionDesdePanel,
-  } = await servidor.ssrLoadModule('/src/pantallas/Restricciones.tsx')
+  // Restricciones: lista, vista semanal con todas, editar por grupos, agregar, editar, quitar y solo lectura.
+  const { abrirRestriccion, agregarRestriccionDesdePanel, guardarRestriccionDesdePanel, quitarRestriccionDesdePanel } =
+    await servidor.ssrLoadModule('/src/pantallas/Restricciones.tsx')
+  const lr = await servidor.ssrLoadModule('/src/lib/restricciones.ts')
   const sombraEn = (grupo: string, dia: string, h: number, titulo: string) =>
     armarVista(proyectoActual(), 'grupo', grupo, new Set()).sombras.some(
       (x: { dia: string; hora: number; titulo: string }) => x.dia === dia && x.hora === h && x.titulo === titulo,
     )
+  const restriccion = (id: string) => proyectoActual().restricciones.find((r) => r.id === id)!
+  const borrador = (id: string) => lr.borradorDe(restriccion(id), proyectoActual().grupos)
   archivo.cargarEjemplo('sintetico')
   useInterfaz.getState().irA('restricciones')
   html2 = render('sintético · restricciones')
-  debeContener(html2, 'Aplica a: grupos 931, 941, 961', 'restricciones · Actividades ISyTE matutino por grupos')
-  debeContener(html2, 'Aplica a: grupos 932, 952, 972, 982', 'restricciones · Actividades ISyTE vespertino por grupos')
+  debeContener(html2, 'Grupos 931, 941, 961', 'restricciones · Actividades ISyTE matutino por grupos')
+  debeContener(html2, 'Grupos 932, 952, 972, 982', 'restricciones · Actividades ISyTE vespertino por grupos')
   debeContener(html2, 'Todos los grupos', 'restricciones · hora universitaria para todos')
-  debeContener(html2, 'La semana con las restricciones para todos', 'restricciones · vista previa semanal')
+  debeContener(html2, 'La semana con todas las restricciones', 'restricciones · título de la vista semanal')
+  debeContener(html2, 'Solo para algunos grupos', 'restricciones · leyenda del patrón claro')
+  debeContener(
+    html2,
+    'title="Actividades ISyTE: grupos 931, 941, 961" data-sombra="restriccionAlgunos" data-casilla="jue-10"',
+    'restricciones · jueves de 10 a 11 con el patrón claro y a quién aplica',
+  )
+  debeContener(html2, 'data-sombra="restriccion" data-casilla="jue-11"', 'restricciones · hora universitaria con el patrón normal')
+  debeContener(html2, 'Actividades ISyTE: grupos 932, 952, 972, 982" data-sombra="restriccion" data-casilla="jue-16"', 'restricciones · en una casilla con las dos, manda la de todos')
   debeContener(panelDe(html2), 'Haz clic en una restricción para editarla, o agrega una.', 'restricciones · panel sin nada abierto')
-  revisarSiempre(!sombraEn('932', 'jue', 10, 'Actividades ISyTE'), 'restricciones · el 932 no tiene Actividades ISyTE de 10 a 11 antes de convertirla')
+  revisarSiempre(!sombraEn('932', 'jue', 10, 'Actividades ISyTE'), 'restricciones · el 932 no tiene Actividades ISyTE de 10 a 11 antes de editarla')
 
+  // Abrir Actividades ISyTE matutina: el formulario con grupos elegidos y la casilla automática marcada.
   abrirRestriccion('actividades-isyte-matutino')
   html2 = panelDe(render('sintético · restricción por grupos en el panel'))
-  debeContener(html2, 'Aplica a: <!-- -->grupos 931, 941, 961', 'restricciones · el panel dice a qué grupos aplica')
-  debeContener(html2, 'Aplicar a todos', 'restricciones · botón Aplicar a todos')
-  aplicarATodosDesdePanel('actividades-isyte-matutino')
-  html2 = render('sintético · restricción convertida a todos')
-  revisarSiempre(proyectoActual().restricciones.find((r) => r.id === 'actividades-isyte-matutino')!.aplicaA.tipo === 'todos', 'restricciones · Aplicar a todos la convierte')
-  debeContener(panelDe(html2), 'Editar restricción', 'restricciones · convertida, ya se edita')
+  debeContener(html2, 'aria-label="Editar restricción"', 'restricciones · la de grupos se edita con el formulario')
+  debeContener(html2, 'Grupos elegidos', 'restricciones · opción Grupos elegidos')
+  debeContener(html2, '931 · 3.º · matutino', 'restricciones · casillas de los grupos con semestre y turno')
+  debeContener(html2, 'Matutinos', 'restricciones · atajo Matutinos')
+  debeContener(html2, 'Agregar automáticamente los grupos nuevos de este turno (matutino)', 'restricciones · casilla automática por turno')
+  revisarSiempre(borrador('actividades-isyte-matutino').automatico === true, 'restricciones · la casilla automática sale marcada (se deduce)')
+  noDebeContener(html2, 'Aplicar a todos', 'restricciones · sin el botón Aplicar a todos')
+
+  // Guardar sin tocar no escribe nada; guardarla como "Todos los grupos" la cambia al patrón normal.
+  guardarRestriccionDesdePanel('actividades-isyte-matutino', borrador('actividades-isyte-matutino'))
+  noDebeContener(render('sintético · guardar sin cambios'), '(modificado)', 'restricciones · guardar sin cambios no marca "(modificado)"')
+  guardarRestriccionDesdePanel('actividades-isyte-matutino', { ...borrador('actividades-isyte-matutino'), alcance: 'todos' })
+  html2 = render('sintético · restricción cambiada a todos')
+  revisarSiempre(restriccion('actividades-isyte-matutino').aplicaA.tipo === 'todos', 'restricciones · "Todos los grupos" la cambia')
+  debeContener(html2, 'title="Actividades ISyTE: todos los grupos" data-sombra="restriccion" data-casilla="jue-10"', 'restricciones · jueves de 10 a 11 con el patrón normal')
   debeContener(html2, '(modificado)', 'restricciones · barra modificada')
   debeContener(html2, 'cambió: las restricciones', 'restricciones · título de la marca')
   revisarSiempre(sombraEn('932', 'jue', 10, 'Actividades ISyTE'), 'restricciones · el 932 queda bloqueado el jueves de 10 a 11 en Horarios')
+  revisarSiempre(!('turno' in JSON.parse(JSON.stringify(restriccion('actividades-isyte-matutino')))), 'guardar · el JSON sin turno en la de todos')
 
-  // Agregar desde el panel: para todos; se ve en Horarios y en la validación previa.
+  // Agregar desde el panel con grupos elegidos (atajo Vespertinos); se ve en Horarios y en la validación previa.
   abrirRestriccion(null)
   html2 = panelDe(render('sintético · agregar restricción en el panel'))
   debeContener(html2, 'aria-label="Agregar restricción"', 'restricciones · formulario de agregar en el panel')
-  debeContener(html2, 'Aplica a todos los grupos.', 'restricciones · el formulario dice que aplica a todos')
-  agregarRestriccionDesdePanel({ nombre: 'Junta de academia', dias: ['vie'], desde: 12, hasta: 14, tipo: 'obligatoria' })
+  debeContener(html2, 'Todos los grupos', 'restricciones · el formulario ofrece Todos los grupos')
+  const vespertinos = lr.gruposDelAtajo(proyectoActual().grupos, 'vespertinos')
+  agregarRestriccionDesdePanel(
+    lr.datosDeBorrador(
+      { ...lr.borradorVacio(proyectoActual().configuracion), nombre: 'Junta de academia', dias: ['vie'], desde: '12', hasta: '14', alcance: 'grupos', grupos: vespertinos, automatico: true },
+      proyectoActual().configuracion,
+      proyectoActual().grupos,
+    ),
+  )
   html2 = render('sintético · restricción agregada')
   debeContener(html2, 'Junta de academia', 'restricciones · la nueva en la lista')
   debeContener(panelDe(html2), 'value="Junta de academia"', 'restricciones · la nueva queda abierta')
   const junta = JSON.parse(JSON.stringify(proyectoActual())).restricciones.find((r: { id: string }) => r.id === 'junta-de-academia')
-  revisarSiempre(junta?.aplicaA.tipo === 'todos' && junta.desde === 12 && junta.hasta === 14, 'guardar · el JSON lleva la restricción nueva para todos')
-  revisarSiempre(sombraEn('931', 'vie', 13, 'Junta de academia') && sombraEn('982', 'vie', 12, 'Junta de academia'), 'restricciones · la nueva se ve en Horarios de 931 y 982')
+  revisarSiempre(
+    junta?.aplicaA.tipo === 'grupos' && junta.aplicaA.ids.join() === '932,952,972,982' && junta.turno === 'vespertino',
+    'guardar · el JSON lleva la nueva con los vespertinos y su turno',
+  )
+  revisarSiempre(sombraEn('982', 'vie', 12, 'Junta de academia') && !sombraEn('931', 'vie', 12, 'Junta de academia'), 'restricciones · la nueva se ve en Horarios del 982 y no del 931')
+  debeContener(html2, 'title="Junta de academia: grupos 932, 952, 972, 982" data-sombra="restriccionAlgunos" data-casilla="vie-13"', 'restricciones · la nueva con el patrón claro')
   useInterfaz.getState().irA('ejecutar')
   debeContener(render('sintético · ejecutar con la restricción nueva'), 'Validación previa', 'restricciones · Ejecutar sigue validando')
   useInterfaz.getState().irA('restricciones')
 
   // Editar y quitar.
-  guardarRestriccionDesdePanel('junta-de-academia', { nombre: 'Junta de academia', dias: ['vie'], desde: 12, hasta: 15, tipo: 'preferente' })
+  guardarRestriccionDesdePanel('junta-de-academia', { ...borrador('junta-de-academia'), hasta: '15', tipo: 'preferente', automatico: false })
   revisarSiempre(
-    proyectoActual().restricciones.find((r) => r.id === 'junta-de-academia')!.hasta === 15 &&
-      proyectoActual().restricciones.find((r) => r.id === 'junta-de-academia')!.tipo === 'preferente',
-    'restricciones · editar guarda horas y tipo',
+    restriccion('junta-de-academia').hasta === 15 && restriccion('junta-de-academia').tipo === 'preferente' && restriccion('junta-de-academia').turno === null,
+    'restricciones · editar guarda horas, tipo y la casilla automática apagada (null)',
   )
   useInterfaz.getState().setPanelRestricciones({ abierta: { modo: 'editar', id: 'junta-de-academia' }, quitando: true })
   debeContener(panelDe(render('sintético · confirmación de quitar restricción')), '¿Quitar Junta de academia?', 'restricciones · confirmación de quitar en el panel')
@@ -1059,8 +1086,8 @@ try {
   abrirRestriccion('consejo')
   html2 = render('sintético · restricción de solo lectura')
   debeContener(html2, '(solo lectura)', 'restricciones · marca de solo lectura en la lista')
-  debeContener(panelDe(html2), 'Viene del archivo; esta pantalla solo crea restricciones para todos los grupos.', 'restricciones · nota de solo lectura')
-  noDebeContener(panelDe(html2), 'Aplicar a todos', 'restricciones · la de profesores no se convierte')
+  debeContener(panelDe(html2), 'Viene del archivo; esta pantalla solo edita restricciones para todos los grupos o para grupos elegidos.', 'restricciones · nota de solo lectura')
+  noDebeContener(panelDe(html2), 'aria-label="Editar restricción"', 'restricciones · la de profesores no se edita')
 
   // Con la corrida: Agregar y el formulario del panel desactivados.
   abrirRestriccion('hora-universitaria-1')

@@ -469,7 +469,7 @@ export function FormularioGrupo({
       )}
       <p className="text-xs text-muted-foreground">
         Lleva las materias no optativas de su semestre, sin profesor y con subgrupos donde el grupo completo no cabe en ningún salón. Entra a las restricciones por
-        grupos de su turno (como Actividades ISyTE).
+        grupos que agregan automáticamente los grupos nuevos de su turno (como Actividades ISyTE).
       </p>
       <div className="flex gap-2">
         <Button size="sm" type="submit" disabled={deshabilitado || semestre === null}>
@@ -505,7 +505,7 @@ export function ConfirmarQuitarGrupo({
       </p>
       {resumen.restricciones.length > 0 && (
         <p>
-          Sale de {resumen.restricciones.map((r) => `"${r.nombre}"`).join(', ')}; si una queda sin grupos, se conserva y recibirá al próximo grupo de su turno.
+          Sale de {resumen.restricciones.map((r) => `"${r.nombre}"`).join(', ')}; si una queda sin grupos, se conserva y, si agrega automáticamente los grupos nuevos de su turno, recibirá al próximo.
         </p>
       )}
     </Confirmacion>
