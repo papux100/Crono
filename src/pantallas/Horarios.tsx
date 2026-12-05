@@ -1,14 +1,14 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Lock, LockOpen, TriangleAlert } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Cuadricula, LeyendaCuadricula } from '@/componentes/cuadricula/Cuadricula'
 import { useEvaluacion } from '@/lib/evaluacion'
-import { avisoAlDesfijar, clasesDelGrupo, fijarClases, textoAvisoDesfijar } from '@/lib/fijas'
+import { avisoAlDesfijar, clasesDelGrupo, desfijadasFueraDeHorario, fijarClases, textoDesfijadaFuera } from '@/lib/fijas'
 import { nombreClase } from '@/lib/formato'
 import { armarVista } from '@/lib/vista'
-import type { Proyecto } from '@/modelo'
+import type { Clase, Proyecto } from '@/modelo'
 import { useInterfaz, type TipoVista } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
 
@@ -32,6 +32,7 @@ export function Horarios() {
   }, [proyecto, vista.tipo])
 
   const datos = useMemo(() => armarVista(proyecto, vista.tipo, vista.id, conChoque), [proyecto, vista, conChoque])
+  const desfijadasFuera = useMemo(() => desfijadasFueraDeHorario(proyecto).map((c) => nombreDeClase(proyecto, c)), [proyecto])
   const { configuracion } = proyecto
 
   const cambiarTipo = (tipo: TipoVista) => {
@@ -79,8 +80,11 @@ export function Horarios() {
         </div>
       </div>
 
+      <DesfijadasFuera clases={desfijadasFuera} />
+
       {vista.tipo === 'grupo' && vista.id && datos.bloques.length > 0 && (
         <FijarGrupo
+          key={vista.id}
           proyecto={proyecto}
           grupo={vista.id}
           deshabilitado={corriendo}
@@ -112,9 +116,32 @@ export function Horarios() {
   )
 }
 
+function nombreDeClase(proyecto: Proyecto, c: Clase): string {
+  return nombreClase(c.grupo, proyecto.materias.find((m) => m.id === c.materia)?.nombre ?? c.materia, c.componente, c.subgrupo)
+}
+
 /**
- * Fijar o desfijar todas las clases de un grupo (modo corrección). Antes de desfijar avisa de las que
- * están en salón virtual o fuera del horario; no lo bloquea.
+ * Clases desfijadas que quedaron fuera del horario (la virtual de 21 a 23): el aviso sigue mientras no
+ * se ejecute (el algoritmo las reacomoda) o hasta que se vuelvan a fijar.
+ */
+export function DesfijadasFuera({ clases }: { clases: readonly string[] }) {
+  if (clases.length === 0) return null
+  return (
+    <ul className="space-y-1 rounded-md border border-amber-500/50 p-2.5 text-sm text-amber-700" role="status">
+      {clases.map((nombre) => (
+        <li key={nombre} className="flex gap-1.5">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+          <span>{textoDesfijadaFuera(nombre)}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * Fijar o desfijar todas las clases de un grupo (modo corrección). Después de "Desfijar todas", si
+ * alguna estaba en salón virtual, dice una sola vez cuáles dejarán de ser en línea; no lo bloquea. El
+ * componente lleva `key` del grupo, así que el aviso no pasa a otro grupo.
  */
 export function FijarGrupo({
   proyecto,
@@ -127,23 +154,37 @@ export function FijarGrupo({
   deshabilitado: boolean
   onFijar: (ids: string[], fija: boolean) => void
 }) {
+  const [enLinea, setEnLinea] = useState<string[]>([])
   const porFijar = clasesDelGrupo(proyecto, grupo, true)
   const porDesfijar = clasesDelGrupo(proyecto, grupo, false)
-  const conAviso = porDesfijar.flatMap((c) => {
-    const aviso = avisoAlDesfijar(proyecto, c)
-    return aviso ? [{ clase: c, aviso }] : []
-  })
-  const nombreMateria = (m: string) => proyecto.materias.find((x) => x.id === m)?.nombre ?? m
+  const desfijarTodas = () => {
+    setEnLinea(porDesfijar.filter((c) => avisoAlDesfijar(proyecto, c)?.virtual).map((c) => nombreDeClase(proyecto, c)))
+    onFijar(
+      porDesfijar.map((c) => c.id),
+      false,
+    )
+  }
   return (
     <div className="space-y-2 rounded-md border p-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-muted-foreground">
           {porDesfijar.length} de {porDesfijar.length + porFijar.length} clases fijas
         </span>
-        <Button size="sm" variant="outline" disabled={deshabilitado || porFijar.length === 0} onClick={() => onFijar(porFijar.map((c) => c.id), true)}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={deshabilitado || porFijar.length === 0}
+          onClick={() => {
+            setEnLinea([])
+            onFijar(
+              porFijar.map((c) => c.id),
+              true,
+            )
+          }}
+        >
           <Lock /> Fijar todas las de este grupo
         </Button>
-        <Button size="sm" variant="outline" disabled={deshabilitado || porDesfijar.length === 0} onClick={() => onFijar(porDesfijar.map((c) => c.id), false)}>
+        <Button size="sm" variant="outline" disabled={deshabilitado || porDesfijar.length === 0} onClick={desfijarTodas}>
           <LockOpen /> Desfijar todas las de este grupo
         </Button>
       </div>
@@ -151,18 +192,25 @@ export function FijarGrupo({
         Fijar es el modo corrección: al volver a ejecutar, lo no fijo se acomoda desde cero y, con "respetar fijas", las fijas se quedan donde están. Haz clic en una
         clase para fijarla o desfijarla sola.
       </p>
-      {conAviso.length > 0 && (
-        <ul className="space-y-1 text-xs text-amber-700">
-          {conAviso.map(({ clase: c, aviso }) => (
-            <li key={c.id} className="flex gap-1.5">
-              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
-              <span>
-                Si desfijas {nombreClase(c.grupo, nombreMateria(c.materia), c.componente, c.subgrupo)}: {textoAvisoDesfijar(aviso)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <AvisoDesfijadas clases={enLinea} onCerrar={() => setEnLinea([])} />
+    </div>
+  )
+}
+
+/** Aviso de una sola vez después de "Desfijar todas": las clases en línea que dejarán de serlo. */
+export function AvisoDesfijadas({ clases, onCerrar }: { clases: readonly string[]; onCerrar: () => void }) {
+  if (clases.length === 0) return null
+  const texto =
+    clases.length === 1
+      ? `Al volver a ejecutar, ${clases[0]} dejará de ser en línea: el algoritmo la pondrá en un salón físico dentro del horario.`
+      : `Al volver a ejecutar, estas clases dejarán de ser en línea: ${clases.join('; ')}. El algoritmo las pondrá en salones físicos dentro del horario.`
+  return (
+    <div className="flex flex-wrap items-start gap-2 text-xs text-amber-700" role="status">
+      <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+      <span className="flex-1">{texto}</span>
+      <Button size="sm" variant="outline" className="h-6 text-foreground" onClick={onCerrar}>
+        Entendido
+      </Button>
     </div>
   )
 }

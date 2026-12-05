@@ -51,3 +51,14 @@ export function textoAvisoDesfijar(aviso: AvisoDesfijar): string {
 export function clasesDelGrupo(proyecto: Proyecto, grupo: string, fija: boolean): Clase[] {
   return proyecto.horario.filter((c) => c.grupo === grupo && c.fija !== fija)
 }
+
+/**
+ * Clases no fijas fuera de `horaInicio`–`horaFin` (por ejemplo, la virtual de 21 a 23 recién
+ * desfijada). Horarios las avisa hasta que se ejecute (el algoritmo las reacomoda) o se vuelvan a fijar.
+ */
+export function desfijadasFueraDeHorario(proyecto: Proyecto): Clase[] {
+  return proyecto.horario.filter((c) => !c.fija && avisoAlDesfijar(proyecto, c)?.fueraDeHorario)
+}
+
+/** Mensaje de Horarios para una clase desfijada y fuera del horario. */
+export const textoDesfijadaFuera = (nombre: string) => `${nombre} está desfijada y fuera del horario; ejecuta para reacomodarla.`

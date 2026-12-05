@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Cpu, Lock, LockOpen, TriangleAlert } from 'lucide-react'
 import { esDura } from '@/algoritmo/reglas'
 import { Badge } from '@/components/ui/badge'
@@ -82,8 +83,9 @@ function Detalles() {
         </div>
       </div>
       <FijarClase
+        key={clase.id}
         fija={clase.fija}
-        aviso={clase.fija ? avisoAlDesfijar(proyecto, clase) : null}
+        aviso={avisoAlDesfijar(proyecto, clase)}
         deshabilitado={corriendo}
         onCambiar={(fija) => actualizar((p) => fijarClases(p, [clase.id], fija))}
       />
@@ -134,8 +136,39 @@ function Detalles() {
   )
 }
 
-/** Botón Fijar o Desfijar de la clase seleccionada, con el aviso antes de desfijar (no lo bloquea). */
-export function FijarClase({
+/**
+ * Botón Fijar o Desfijar de la clase seleccionada. Si se desfija aquí una clase en salón virtual o fuera
+ * del horario, avisa qué hará el algoritmo (no lo bloquea). El aviso se va al volver a fijarla o al
+ * elegir otra clase (el componente lleva `key` de la clase).
+ */
+function FijarClase({
+  fija,
+  aviso,
+  deshabilitado,
+  onCambiar,
+}: {
+  fija: boolean
+  /** `avisoAlDesfijar` de la clase, fija o no. */
+  aviso: ReturnType<typeof avisoAlDesfijar>
+  deshabilitado: boolean
+  onCambiar: (fija: boolean) => void
+}) {
+  const [desfijadaAqui, setDesfijadaAqui] = useState(false)
+  return (
+    <FijarClaseVista
+      fija={fija}
+      aviso={!fija && desfijadaAqui ? aviso : null}
+      deshabilitado={deshabilitado}
+      onCambiar={(nueva) => {
+        setDesfijadaAqui(!nueva)
+        onCambiar(nueva)
+      }}
+    />
+  )
+}
+
+/** Vista sin estado (para el humo): `aviso` no nulo se muestra tal cual. */
+export function FijarClaseVista({
   fija,
   aviso,
   deshabilitado,
@@ -157,9 +190,9 @@ export function FijarClase({
           : 'Al volver a ejecutar, lo no fijo se acomoda desde cero. Fíjala para que se quede en este día, hora y salón.'}
       </p>
       {aviso && (
-        <p className="flex gap-1.5 text-xs text-amber-700">
+        <p className="flex gap-1.5 text-xs text-amber-700" role="status">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
-          <span>Si la desfijas: {textoAvisoDesfijar(aviso)}</span>
+          <span>{textoAvisoDesfijar(aviso)}</span>
         </p>
       )}
     </div>

@@ -6,7 +6,7 @@ import { evaluarProyecto } from '../algoritmo/aptitud.ts'
 import { ejecutar } from '../algoritmo/memetico.ts'
 import type { Clase, Proyecto } from '../modelo/index.ts'
 import datosSintetico from '../../datos/sintetico.json'
-import { avisoAlDesfijar, clasesDelGrupo, fijarClases, textoAvisoDesfijar } from './fijas.ts'
+import { avisoAlDesfijar, clasesDelGrupo, desfijadasFueraDeHorario, fijarClases, textoAvisoDesfijar, textoDesfijadaFuera } from './fijas.ts'
 
 const sintetico = () => structuredClone(datosSintetico) as unknown as Proyecto
 const VIRTUAL = '931-metodologia-investigacion-HT-1'
@@ -61,6 +61,28 @@ describe('avisoAlDesfijar', () => {
     const p = sintetico()
     expect(evaluarProyecto(p).desglose.fueraDeHorario.cantidad).toBe(0)
     expect(evaluarProyecto(fijarClases(p, [VIRTUAL], false)).desglose.fueraDeHorario.cantidad).toBe(2)
+  })
+})
+
+describe('desfijadasFueraDeHorario', () => {
+  test('solo las no fijas fuera del horario: aparece al desfijar y se va al fijar o al ejecutar', () => {
+    const p = sintetico()
+    expect(desfijadasFueraDeHorario(p)).toEqual([])
+    const desfijada = fijarClases(p, [VIRTUAL], false)
+    expect(desfijadasFueraDeHorario(desfijada).map((c) => c.id)).toEqual([VIRTUAL])
+    expect(desfijadasFueraDeHorario(fijarClases(desfijada, [VIRTUAL], true))).toEqual([])
+    const ejecutado = { ...desfijada, horario: ejecutar(desfijada, { parametros: { ...CORTA, semilla: 1 } }).horario }
+    expect(desfijadasFueraDeHorario(ejecutado)).toEqual([])
+  })
+
+  test('una no fija en salón virtual dentro del horario no cuenta', () => {
+    const p = sintetico()
+    p.horario[0] = { ...p.horario[0], fija: false, hora: 9 }
+    expect(desfijadasFueraDeHorario(p)).toEqual([])
+  })
+
+  test('mensaje', () => {
+    expect(textoDesfijadaFuera('931 · X T')).toBe('931 · X T está desfijada y fuera del horario; ejecuta para reacomodarla.')
   })
 })
 

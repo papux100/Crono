@@ -465,6 +465,9 @@ try {
 
   // Fijar y desfijar (Fase 4), sobre el sintético con el horario de la corrida corta.
   const fij = await servidor.ssrLoadModule('/src/lib/fijas.ts')
+  const { FijarClaseVista } = await servidor.ssrLoadModule('/src/componentes/PanelDerecho.tsx')
+  const { AvisoDesfijadas } = await servidor.ssrLoadModule('/src/pantallas/Horarios.tsx')
+  const textoFuera = '931 · Metodología de la Investigación T está desfijada y fuera del horario; ejecuta para reacomodarla.'
   archivo.cargarEjemplo('sintetico')
   useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
   const virtual = proyectoActual().horario.find((c) => c.fija)!
@@ -478,11 +481,10 @@ try {
   debeContener(html2, 'Desfijar todas las de este grupo', 'horarios · desfijar todas')
   debeContener(html2, `1<!-- --> de <!-- -->${total931}<!-- --> clases fijas`, 'horarios · conteo de fijas')
   debeContener(html2, 'lo no fijo se acomoda desde cero', 'horarios · nota del modo corrección')
-  debeContener(
-    html2,
-    'Si desfijas <!-- -->931 · Metodología de la Investigación T<!-- -->: <!-- -->Al volver a ejecutar, el algoritmo la pondrá en un salón físico dentro del horario y dejará de ser en línea. Mientras no ejecutes, la evaluación la marca fuera de horario.',
-    'horarios · aviso de la clase virtual',
-  )
+  // Ver el 931 no avisa nada mientras no se desfije.
+  noDebeContener(html2, 'Si desfijas', 'horarios · sin aviso previo de la virtual')
+  noDebeContener(html2, 'dejará de ser en línea', 'horarios · sin aviso de en línea')
+  noDebeContener(html2, 'está desfijada y fuera del horario', 'horarios · sin aviso de desfijada')
   debeContener(html2, 'aria-label="Fija"', 'horarios · candado en la fija')
   debeContener(html2, 'border-dashed', 'horarios · contorno punteado en la fija')
   debeContener(html2, '</svg> <!-- -->Fijar</button>', 'detalles · botón Fijar')
@@ -496,12 +498,48 @@ try {
   debeContener(html2, 'cambió: las clases fijas', 'horarios · título de la marca')
   debeContener(html2, `2<!-- --> de <!-- -->${total931}<!-- --> clases fijas`, 'horarios · conteo tras fijar')
 
-  // La clase virtual seleccionada: aviso antes de desfijarla, sin bloquear.
+  // La clase virtual seleccionada y fija: sin aviso antes de desfijarla, y Desfijar activo.
   useInterfaz.getState().seleccionarClase(virtual.id)
   html2 = render('sintético · detalles de la clase virtual')
-  debeContener(html2, 'Si la desfijas: <!-- -->Al volver a ejecutar, el algoritmo la pondrá en un salón físico', 'detalles · aviso de la virtual')
-  if (/<button(?![^>]*disabled="")[^>]*>(?:(?!<\/button>).)*Desfijar<\/button>/.test(html2)) console.log('ok     detalles · Desfijar activo con el aviso')
-  else (fallas++, console.log('FALLA  detalles · Desfijar desactivado con el aviso'))
+  noDebeContener(html2, 'dejará de ser en línea', 'detalles · sin aviso antes de desfijar')
+  if (/<button(?![^>]*disabled="")[^>]*>(?:(?!<\/button>).)*Desfijar<\/button>/.test(html2)) console.log('ok     detalles · Desfijar activo en la virtual')
+  else (fallas++, console.log('FALLA  detalles · Desfijar desactivado en la virtual'))
+
+  // El aviso de Detalles después de presionar Desfijar (estado local: se renderiza la vista con el aviso).
+  const htmlAvisoDetalles = renderToString(
+    createElement(FijarClaseVista, { fija: false, aviso: fij.avisoAlDesfijar(proyectoActual(), virtual), deshabilitado: false, onCambiar: () => {} }),
+  )
+  debeContener(
+    htmlAvisoDetalles,
+    'Al volver a ejecutar, el algoritmo la pondrá en un salón físico dentro del horario y dejará de ser en línea. Mientras no ejecutes, la evaluación la marca fuera de horario.',
+    'detalles · aviso tras desfijar la virtual',
+  )
+  noDebeContener(
+    renderToString(createElement(FijarClaseVista, { fija: true, aviso: null, deshabilitado: false, onCambiar: () => {} })),
+    'Al volver a ejecutar, el algoritmo',
+    'detalles · sin aviso en una fija',
+  )
+
+  // El aviso de una sola vez de "Desfijar todas".
+  const htmlEnLinea = renderToString(createElement(AvisoDesfijadas, { clases: ['931 · Metodología de la Investigación T'], onCerrar: () => {} }))
+  debeContener(htmlEnLinea, 'Al volver a ejecutar, 931 · Metodología de la Investigación T dejará de ser en línea', 'horarios · aviso tras desfijar todas')
+  debeContener(htmlEnLinea, 'Entendido', 'horarios · aviso con Entendido')
+  if (renderToString(createElement(AvisoDesfijadas, { clases: [], onCerrar: () => {} })) === '') console.log('ok     horarios · sin clases en línea, sin aviso')
+  else (fallas++, console.log('FALLA  horarios · aviso sin clases en línea'))
+
+  // Desfijada y fuera del horario: aviso en Horarios (en cualquier vista) hasta volver a fijarla o ejecutar.
+  useProyecto.getState().actualizar((p: Proyecto) => fij.fijarClases(p, [virtual.id], false))
+  debeContener(render('sintético · horarios 931 con la virtual desfijada'), textoFuera, 'horarios · virtual desfijada y fuera')
+  useInterfaz.getState().verVista('salon', proyectoActual().salones[0].id)
+  debeContener(render('sintético · horarios por salón con la virtual desfijada'), textoFuera, 'horarios · aviso en otra vista')
+  useInterfaz.getState().verVista('grupo', '931')
+  useProyecto.getState().actualizar((p: Proyecto) => fij.fijarClases(p, [virtual.id], true))
+  noDebeContener(render('sintético · horarios 931 con la virtual fijada otra vez'), textoFuera, 'horarios · aviso fuera al volver a fijar')
+  useProyecto.getState().actualizar((p: Proyecto) => fij.fijarClases(p, [virtual.id], false))
+  const reacomodado = ejecutar(proyectoActual(), { parametros: { semilla: 1, poblacion: 4, generaciones: 1, tipo: 'genetico' } })
+  useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: reacomodado.horario }))
+  noDebeContener(render('sintético · horarios 931 tras ejecutar'), textoFuera, 'horarios · aviso fuera al ejecutar')
+  useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
 
   // Fijar todas: el JSON las lleva fijas; desfijar todas deja la virtual también desfijada.
   useProyecto.getState().actualizar((p: Proyecto) => fij.fijarClases(p, fij.clasesDelGrupo(p, '931', true).map((c: { id: string }) => c.id), true))
@@ -509,7 +547,9 @@ try {
     console.log('ok     guardar · las clases del 931 van fijas en el JSON')
   else (fallas++, console.log('FALLA  guardar · no todas las del 931 van fijas'))
   useProyecto.getState().actualizar((p: Proyecto) => fij.fijarClases(p, fij.clasesDelGrupo(p, '931', false).map((c: { id: string }) => c.id), false))
-  debeContener(render('sintético · horarios 931 con todo desfijado'), `0<!-- --> de <!-- -->${total931}<!-- --> clases fijas`, 'horarios · desfijar todas')
+  html2 = render('sintético · horarios 931 con todo desfijado')
+  debeContener(html2, `0<!-- --> de <!-- -->${total931}<!-- --> clases fijas`, 'horarios · desfijar todas')
+  debeContener(html2, textoFuera, 'horarios · virtual desfijada con desfijar todas')
 
   // Desactivado mientras corre el algoritmo.
   useInterfaz.getState().setCorrida({ estado: 'corriendo' })
