@@ -49,7 +49,7 @@ try {
   for (const ejemplo of ['sintetico', 'publicado'] as const) {
     archivo.cargarEjemplo(ejemplo)
     const ui = useInterfaz.getState()
-    for (const pantalla of ['horarios', 'evaluacion', 'ejecutar', 'profesores', 'grupos'] as const) {
+    for (const pantalla of ['horarios', 'evaluacion', 'ejecutar', 'profesores', 'grupos', 'salones'] as const) {
       ui.irA(pantalla)
       const html = render(`${ejemplo} · ${pantalla}`)
       if (ejemplo === 'publicado' && pantalla === 'evaluacion') {
@@ -70,6 +70,14 @@ try {
       if (ejemplo === 'sintetico' && pantalla === 'profesores') {
         debeContener(html, 'Materias que puede impartir', 'sintético · profesores')
         debeContener(html, 'role="switch" aria-checked="true"', 'sintético · profesores (cualquier materia)')
+      }
+      if (pantalla === 'salones') {
+        debeContener(html, 'Salón <!-- -->', `${ejemplo} · salones`)
+        debeContener(html, 'Agregar salón', `${ejemplo} · salones`)
+        debeContener(html, 'placeholder="Buscar por id"', `${ejemplo} · salones con búsqueda`)
+        // El publicado ya trae laboratorios que no caben: no avisa al abrir.
+        noDebeContener(html, 'Recalcular subgrupos', `${ejemplo} · salones sin aviso de subgrupos al abrir`)
+        noDebeContener(html, '(modificado)', `${ejemplo} · salones sin cambios`)
       }
       if (pantalla === 'profesores' || pantalla === 'grupos') {
         if (ejemplo === 'sintetico' || pantalla === 'grupos') debeContener(html, 'placeholder="Buscar por id"', `${ejemplo} · ${pantalla} con búsqueda`)
@@ -294,6 +302,98 @@ try {
     if (new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2)) console.log(`ok     profesores · ${boton} desactivado con la corrida`)
     else (fallas++, console.log(`FALLA  profesores · ${boton} activo con la corrida`))
   }
+  useInterfaz.getState().setCorrida({ estado: 'inactiva' })
+
+  // Salones (Fase 2), sobre el sintético con el horario de la corrida corta.
+  const sal = await servidor.ssrLoadModule('/src/lib/salones.ts')
+  const subg = await servidor.ssrLoadModule('/src/lib/subgrupos.ts')
+  const { ConfirmarQuitarSalon } = await servidor.ssrLoadModule('/src/pantallas/Salones.tsx')
+  const { AvisoSubgruposVista } = await servidor.ssrLoadModule('/src/componentes/AvisoSubgrupos.tsx')
+  archivo.cargarEjemplo('sintetico')
+  useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
+  useInterfaz.getState().irA('salones')
+  useInterfaz.getState().verSalon('E45-LAB ISYTE')
+  html2 = render('sintético · salones E45-LAB ISYTE')
+  debeContener(html2, 'Salón <!-- -->E45-LAB ISYTE', 'salones · seleccionado')
+  noDebeContener(html2, 'ya no caben en este salón', 'salones · sin aviso antes del cambio')
+
+  // Capacidad bajada a 20: aviso de capacidad, aviso de subgrupos, error en Ejecutar y "(modificado)".
+  useProyecto.getState().actualizar((p: Proyecto) => sal.cambiarSalon(p, 'E45-LAB ISYTE', { capacidad: 20 }))
+  html2 = render('sintético · salones E45-LAB ISYTE con capacidad 20')
+  debeContener(html2, 'con más alumnos que la capacidad', 'salones · aviso de capacidad')
+  debeContener(html2, 'Ir a Ejecutar', 'salones · aviso de capacidad')
+  debeContener(html2, 'Recalcular subgrupos', 'salones · aviso de subgrupos')
+  debeContener(html2, 'pasaría a subgrupos A y B', 'salones · aviso de subgrupos')
+  debeContener(html2, '(modificado)', 'salones · barra con capacidad cambiada')
+  debeContener(html2, 'cambió: los salones', 'salones · título de la marca')
+  useInterfaz.getState().irA('ejecutar')
+  html2 = render('sintético · ejecutar con E45-LAB ISYTE de 20')
+  debeContener(html2, 'ningún salón cumple capacidad', 'ejecutar · salonQueCumpla tras bajar la capacidad')
+  if (correrDesactivado(html2)) console.log('ok     ejecutar · Correr desactivado por salonQueCumpla')
+  else (fallas++, console.log('FALLA  ejecutar · Correr activo con salonQueCumpla'))
+  const guardadoSalon = JSON.parse(JSON.stringify(proyectoActual())) as Proyecto
+  const labGuardado = guardadoSalon.salones.find((x) => x.id === 'E45-LAB ISYTE')
+  if (labGuardado?.capacidad === 20 && !('capacidadPorConfirmar' in labGuardado)) console.log('ok     guardar · el JSON lleva la capacidad nueva')
+  else (fallas++, console.log('FALLA  guardar · el JSON no lleva la capacidad nueva'))
+
+  // Recalcular: los subgrupos coinciden otra vez y desaparece el error.
+  const recalculo = subg.recalcularSubgrupos(proyectoActual())
+  useProyecto.getState().actualizar(() => recalculo.proyecto)
+  html2 = render('sintético · ejecutar tras recalcular subgrupos')
+  noDebeContener(html2, 'ningún salón cumple capacidad', 'ejecutar · sin salonQueCumpla tras recalcular')
+  useInterfaz.getState().irA('salones')
+  noDebeContener(render('sintético · salones tras recalcular'), 'Recalcular subgrupos', 'salones · sin aviso tras recalcular')
+  const htmlResumen = renderToString(
+    createElement(AvisoSubgruposVista, {
+      proyecto: proyectoActual(),
+      diferencias: [],
+      nuevas: new Set(),
+      resumen: { cambiadas: recalculo.cambiadas.length, clasesQuitadas: recalculo.clasesQuitadas, fijasAfectadas: ['931 · X T'] },
+      onRecalcular: () => {},
+      onCerrar: () => {},
+    }),
+  )
+  debeContener(htmlResumen, 'Subgrupos recalculados', 'salones · resumen del recálculo')
+  debeContener(htmlResumen, 'No se tocaron estas clases fijas', 'salones · fijas afectadas')
+
+  // Agregar un salón.
+  useProyecto.getState().actualizar((p: Proyecto) => sal.agregarSalon(p, 'E45-302', 30))
+  useInterfaz.getState().verSalon('E45-302')
+  debeContener(render('sintético · salones con E45-302 agregado'), 'Salón <!-- -->E45-302', 'salones · agregado')
+
+  // Quitar un salón con una clase fija: la confirmación ofrece reubicarla; al quitarlo, la fija queda en
+  // el salón elegido y las no fijas salen del horario.
+  const enSalon = proyectoActual().horario.filter((c) => c.salon === 'E45-301')
+  const fijaQ = enSalon[0]
+  useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: p.horario.map((c) => (c.id === fijaQ.id ? { ...c, fija: true } : c)) }))
+  const elegidos = sal.eleccionesIniciales(proyectoActual(), 'E45-301')
+  const htmlQuitar = renderToString(
+    createElement(ConfirmarQuitarSalon, { proyecto: proyectoActual(), id: 'E45-301', elegidos, onElegir: () => {}, onConfirmar: () => {}, onCancelar: () => {} }),
+  )
+  debeContener(htmlQuitar, 'Tiene 1 clase fija', 'salones · confirmación con la fija')
+  debeContener(htmlQuitar, `${enSalon.length - 1} clases no fijas salen`, 'salones · confirmación con las no fijas')
+  const destino = elegidos[fijaQ.id]
+  useProyecto.getState().actualizar((p: Proyecto) => sal.quitarSalon(p, 'E45-301', elegidos))
+  const tras = proyectoActual()
+  const movida = tras.horario.find((c) => c.id === fijaQ.id)
+  const okQuitar =
+    !!destino && movida?.salon === destino && movida?.fija && movida?.dia === fijaQ.dia && movida?.hora === fijaQ.hora &&
+    !tras.horario.some((c) => c.salon === 'E45-301') && !JSON.stringify(tras).includes('"E45-301"')
+  if (okQuitar) console.log(`ok     salones · quitar E45-301: la fija pasa a ${destino} y no quedan referencias`)
+  else (fallas++, console.log(`FALLA  salones · quitar E45-301 (destino ${destino}, movida ${JSON.stringify(movida)})`))
+  useInterfaz.getState().verSalon(null)
+  debeContener(render('sintético · salones tras quitar E45-301'), 'Salón <!-- -->', 'salones · tras quitar')
+
+  // Edición desactivada mientras corre el algoritmo.
+  useInterfaz.getState().setCorrida({ estado: 'corriendo' })
+  html2 = render('sintético · salones con el algoritmo corriendo')
+  debeContener(html2, 'El algoritmo está corriendo; la edición se reactiva al terminar.', 'salones · corriendo')
+  for (const boton of ['Agregar salón', 'Quitar salón', 'Restablecer']) {
+    if (new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2)) console.log(`ok     salones · ${boton} desactivado con la corrida`)
+    else (fallas++, console.log(`FALLA  salones · ${boton} activo con la corrida`))
+  }
+  if (/<input[^>]*type="checkbox"[^>]*disabled=""/.test(html2) && !/<input(?![^>]*disabled="")[^>]*type="checkbox"/.test(html2)) console.log('ok     salones · casillas desactivadas')
+  else (fallas++, console.log('FALLA  salones · casillas activas con la corrida'))
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
 
   // Volver a cargar el ejemplo quita la marca.

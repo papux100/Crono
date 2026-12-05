@@ -43,6 +43,7 @@ export function cargar(proyecto: Proyecto, origen: Origen, alAbrir: Proyecto = p
   ui.setProyectoAlAbrir(structuredClone(alAbrir))
   if (!proyecto.profesores.some((p) => p.id === ui.profesorEditado)) ui.verProfesor(proyecto.profesores[0]?.id ?? null)
   if (!proyecto.grupos.some((g) => g.id === ui.grupoEditado)) ui.verGrupo(proyecto.grupos[0]?.id ?? null)
+  if (!proyecto.salones.some((s) => s.id === ui.salonEditado)) ui.verSalon(proyecto.salones[0]?.id ?? null)
   const { tipo, id } = ui.vista
   const ids =
     tipo === 'grupo' ? proyecto.grupos.map((g) => g.id) : tipo === 'profesor' ? proyecto.profesores.map((p) => p.id) : proyecto.salones.map((s) => s.id)

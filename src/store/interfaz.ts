@@ -6,7 +6,7 @@ import { proyectoVacio, type Proyecto } from '@/modelo'
 // clase seleccionada, origen del proyecto, la corrida del algoritmo, lo que se edita en cada pantalla
 // y la copia del proyecto al abrirlo (para Restablecer y para marcar "(modificado)").
 
-export type Pantalla = 'horarios' | 'evaluacion' | 'ejecutar' | 'profesores' | 'grupos'
+export type Pantalla = 'horarios' | 'evaluacion' | 'ejecutar' | 'profesores' | 'grupos' | 'salones'
 export type TipoVista = 'grupo' | 'profesor' | 'salon'
 export type PestanaPanel = 'detalles' | 'algoritmo'
 
@@ -43,6 +43,8 @@ interface EstadoInterfaz {
   profesorEditado: string | null
   /** Grupo seleccionado en la pantalla Grupos y asignaciones. */
   grupoEditado: string | null
+  /** Salón seleccionado en la pantalla Salones. */
+  salonEditado: string | null
   /**
    * Copia del proyecto al abrirlo (archivo o ejemplo). Si la app arranca con el respaldo de un
    * ejemplo, es el ejemplo; si no, el respaldo. Restablecer vuelve a ella y "(modificado)" compara
@@ -58,6 +60,7 @@ interface EstadoInterfaz {
   setRespaldo: (fecha: Date | null) => void
   verProfesor: (id: string | null) => void
   verGrupo: (id: string | null) => void
+  verSalon: (id: string | null) => void
   setProyectoAlAbrir: (proyecto: Proyecto) => void
 }
 
@@ -71,6 +74,7 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   respaldo: null,
   profesorEditado: null,
   grupoEditado: null,
+  salonEditado: null,
   proyectoAlAbrir: proyectoVacio(),
   irA: (pantalla) => set({ pantalla }),
   verVista: (tipo, id) => set({ vista: { tipo, id } }),
@@ -81,5 +85,6 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   setRespaldo: (respaldo) => set({ respaldo }),
   verProfesor: (profesorEditado) => set({ profesorEditado }),
   verGrupo: (grupoEditado) => set({ grupoEditado }),
+  verSalon: (salonEditado) => set({ salonEditado }),
   setProyectoAlAbrir: (proyectoAlAbrir) => set({ proyectoAlAbrir }),
 }))

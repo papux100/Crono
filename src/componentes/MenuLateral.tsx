@@ -17,7 +17,7 @@ const SECCIONES: { titulo: string; opciones: Opcion[] }[] = [
       { nombre: 'Grupos y asignaciones', icono: Users, pantalla: 'grupos' },
       { nombre: 'Restricciones', icono: Ban },
       { nombre: 'Profesores', icono: User, pantalla: 'profesores' },
-      { nombre: 'Salones', icono: DoorOpen },
+      { nombre: 'Salones', icono: DoorOpen, pantalla: 'salones' },
       { nombre: 'Configuración', icono: Settings },
     ],
   },

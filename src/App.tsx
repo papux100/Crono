@@ -6,6 +6,7 @@ import { Evaluacion } from '@/pantallas/Evaluacion'
 import { Grupos } from '@/pantallas/Grupos'
 import { Horarios } from '@/pantallas/Horarios'
 import { Profesores } from '@/pantallas/Profesores'
+import { Salones } from '@/pantallas/Salones'
 import { useInterfaz } from '@/store/interfaz'
 
 // Diseño general (docs/contexto.md, sección 6): barra superior, menú izquierdo, contenido al centro
@@ -23,6 +24,7 @@ function App() {
           {pantalla === 'ejecutar' && <Ejecutar />}
           {pantalla === 'profesores' && <Profesores />}
           {pantalla === 'grupos' && <Grupos />}
+          {pantalla === 'salones' && <Salones />}
         </main>
         <PanelDerecho />
       </div>
