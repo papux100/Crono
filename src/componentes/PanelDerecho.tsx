@@ -11,6 +11,7 @@ import { NOMBRE_COMPONENTE, NOMBRE_DIA, letraSubgrupo, nombreClase, numero, rang
 import { alumnosPorBloque } from '@/modelo'
 import { useInterfaz, type PestanaPanel } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
+import { conNombresDeProfesor, nombreProfesor } from '@/lib/profesores'
 
 export function PanelDerecho() {
   const pestana = useInterfaz((e) => e.pestana)
@@ -94,7 +95,7 @@ function Detalles() {
           {clase.grupo}
           {alumnos !== null && <span className="text-muted-foreground"> · {alumnos} alumnos</span>}
         </Fila>
-        <Fila etiqueta="Profesor">{clase.profesor ?? <span className="text-muted-foreground">sin asignar</span>}</Fila>
+        <Fila etiqueta="Profesor">{clase.profesor ? nombreProfesor(proyecto.profesores, clase.profesor) : <span className="text-muted-foreground">sin asignar</span>}</Fila>
         <Fila etiqueta="Salón">
           {clase.salon}
           {salon && !salon.virtual && (
@@ -125,7 +126,7 @@ function Detalles() {
                 <Badge variant={esDura(v.regla) && !fuera ? 'destructive' : 'outline'} className="mr-1">
                   {esDura(v.regla) ? 'dura' : `+${numero(v.penalizacion)}`}
                 </Badge>
-                {v.mensaje}
+                {conNombresDeProfesor(v.mensaje, proyecto.profesores)}
                 {fuera && <span className="text-muted-foreground"> (excluida)</span>}
               </li>
             )

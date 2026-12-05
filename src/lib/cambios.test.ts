@@ -36,8 +36,17 @@ describe('cambiosDesdeAbrir', () => {
 
   test('profesores agregados o quitados, y disponibilidad', () => {
     expect(cambiosCon((p) => p.profesores.pop())).toEqual(['se agregaron o quitaron profesores'])
-    expect(cambiosCon((p) => (p.profesores[0].ocupado = []))).toEqual(['la disponibilidad o las materias de algún profesor'])
-    expect(cambiosCon((p) => (p.profesores[1].materias = []))).toEqual(['la disponibilidad o las materias de algún profesor'])
+    expect(cambiosCon((p) => (p.profesores[0].ocupado = []))).toEqual(['los datos de algún profesor (nombre, disponibilidad o materias)'])
+    expect(cambiosCon((p) => (p.profesores[1].materias = []))).toEqual(['los datos de algún profesor (nombre, disponibilidad o materias)'])
+  })
+
+  test('nombre de un profesor', () => {
+    expect(cambiosCon((p) => (p.profesores[0].nombre = 'Ana'))).toEqual(['los datos de algún profesor (nombre, disponibilidad o materias)'])
+  })
+
+  test('carrera o periodo', () => {
+    expect(cambiosCon((p) => (p.configuracion.carrera = 'ISC'))).toEqual(['la carrera o el periodo'])
+    expect(cambiosCon((p) => (p.configuracion.periodo = '2027-1'))).toEqual(['la carrera o el periodo'])
   })
 
   test('profesor o subgrupos de una asignación', () => {

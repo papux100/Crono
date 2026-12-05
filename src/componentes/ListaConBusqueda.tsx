@@ -1,5 +1,5 @@
 // Lista de la columna izquierda de las pantallas de datos (Profesores, Salones, Grupos): campo de
-// búsqueda por id y la lista con su propio desplazamiento, para cualquier cantidad de elementos.
+// búsqueda por id (o nombre) y la lista con su propio desplazamiento, para cualquier cantidad de elementos.
 
 import { useState, type ReactNode } from 'react'
 import { Search } from 'lucide-react'
@@ -21,11 +21,24 @@ interface Props<T extends { id: string }> {
   fila: (item: T, activo: boolean) => ReactNode
   /** Texto del tooltip de cada fila. */
   titulo?: (item: T) => string | undefined
+  /** Texto extra en que también se busca (el nombre de un profesor); con él, "Buscar por id o nombre". */
+  textoBusqueda?: (item: T) => string | undefined
 }
 
-export function ListaConBusqueda<T extends { id: string }>({ etiqueta, items, seleccionado, onSeleccionar, encabezado, acciones, fila, titulo }: Props<T>) {
+export function ListaConBusqueda<T extends { id: string }>({
+  etiqueta,
+  items,
+  seleccionado,
+  onSeleccionar,
+  encabezado,
+  acciones,
+  fila,
+  titulo,
+  textoBusqueda,
+}: Props<T>) {
   const [texto, setTexto] = useState('')
-  const visibles = filtrarPorId(items, texto)
+  const visibles = filtrarPorId(items, texto, textoBusqueda)
+  const porQue = textoBusqueda ? 'id o nombre' : 'id'
   return (
     <div className="flex min-h-0 flex-col gap-2 self-start">
       {acciones && <div className="flex flex-wrap gap-1">{acciones}</div>}
@@ -33,8 +46,8 @@ export function ListaConBusqueda<T extends { id: string }>({ etiqueta, items, se
         <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input
           type="search"
-          placeholder="Buscar por id"
-          aria-label={`Buscar en ${etiqueta.toLowerCase()} por id`}
+          placeholder={`Buscar por ${porQue}`}
+          aria-label={`Buscar en ${etiqueta.toLowerCase()} por ${porQue}`}
           className="h-8 pl-7 text-sm"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
@@ -60,7 +73,7 @@ export function ListaConBusqueda<T extends { id: string }>({ etiqueta, items, se
           )
         })}
         {visibles.length === 0 && (
-          <p className="px-2 py-1.5 text-sm text-muted-foreground">{items.length === 0 ? 'Sin elementos.' : `Ningún id contiene "${texto.trim()}".`}</p>
+          <p className="px-2 py-1.5 text-sm text-muted-foreground">{items.length === 0 ? 'Sin elementos.' : `Ningún ${textoBusqueda ? 'id ni nombre' : 'id'} contiene "${texto.trim()}".`}</p>
         )}
       </nav>
       <p className="px-2 text-xs text-muted-foreground">

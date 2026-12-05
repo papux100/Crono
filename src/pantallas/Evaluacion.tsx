@@ -11,6 +11,7 @@ import { numero } from '@/lib/formato'
 import { PESOS_POR_DEFECTO } from '@/modelo'
 import { useInterfaz } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
+import { conNombresDeProfesor } from '@/lib/profesores'
 
 const TODOS = '*'
 
@@ -214,7 +215,7 @@ export function Evaluacion() {
                       <span className="w-14 shrink-0 text-right tabular-nums text-muted-foreground">
                         {v.tipo === 'dura' ? `${v.cantidad} h` : `+${numero(v.penalizacion)}`}
                       </span>
-                      <span>{v.mensaje}</span>
+                      <span>{conNombresDeProfesor(v.mensaje, proyecto.profesores)}</span>
                     </button>
                   </li>
                 ))}

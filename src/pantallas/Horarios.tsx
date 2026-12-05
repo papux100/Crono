@@ -7,6 +7,7 @@ import { Cuadricula, LeyendaCuadricula } from '@/componentes/cuadricula/Cuadricu
 import { useEvaluacion } from '@/lib/evaluacion'
 import { avisoAlDesfijar, clasesDelGrupo, desfijadasFueraDeHorario, fijarClases, textoDesfijadaFuera } from '@/lib/fijas'
 import { nombreClase } from '@/lib/formato'
+import { nombreProfesor } from '@/lib/profesores'
 import { armarVista } from '@/lib/vista'
 import type { Clase, Proyecto } from '@/modelo'
 import { useInterfaz, type TipoVista } from '@/store/interfaz'
@@ -27,7 +28,7 @@ export function Horarios() {
 
   const opciones = useMemo(() => {
     if (vista.tipo === 'grupo') return proyecto.grupos.map((g) => ({ id: g.id, nombre: `${g.id} · ${g.semestre}.º semestre · ${g.alumnos} alumnos · ${g.turno}` }))
-    if (vista.tipo === 'profesor') return proyecto.profesores.map((p) => ({ id: p.id, nombre: p.id }))
+    if (vista.tipo === 'profesor') return proyecto.profesores.map((p) => ({ id: p.id, nombre: nombreProfesor(proyecto.profesores, p.id) }))
     return proyecto.salones.map((s) => ({ id: s.id, nombre: s.virtual ? `${s.id} · en línea` : `${s.id} · ${s.capacidad} lugares${s.computadoras ? ' · cómputo' : ''}` }))
   }, [proyecto, vista.tipo])
 

@@ -5,7 +5,16 @@ import { describe, expect, test } from 'vitest'
 import { clase, proyectoBase } from '../algoritmo/prueba-util.ts'
 import { evaluarProyecto } from '../algoritmo/aptitud.ts'
 import type { Proyecto } from '../modelo/index.ts'
-import { agregarProfesor, quitarProfesor, resumenQuitarProfesor, siguienteIdProfesor, vecinoAlQuitar } from './profesores.ts'
+import {
+  agregarProfesor,
+  cambiarNombreProfesor,
+  conNombresDeProfesor,
+  nombreProfesor,
+  quitarProfesor,
+  resumenQuitarProfesor,
+  siguienteIdProfesor,
+  vecinoAlQuitar,
+} from './profesores.ts'
 
 describe('siguienteIdProfesor', () => {
   test('el mayor más 1, con 2 dígitos', () => {
@@ -88,5 +97,35 @@ describe('vecinoAlQuitar', () => {
     expect(vecinoAlQuitar(['P01', 'P02', 'P03'], 'P02')).toBe('P03')
     expect(vecinoAlQuitar(['P01', 'P02', 'P03'], 'P03')).toBe('P02')
     expect(vecinoAlQuitar(['P01'], 'P01')).toBeNull()
+  })
+})
+
+describe('nombre del profesor', () => {
+  const profesores = [{ id: 'P1', nombre: 'Ana' }, { id: 'P10' }, { id: 'P05', nombre: 'Luis Pérez' }, { id: 'E-1.x', nombre: 'Raro' }]
+
+  test('nombreProfesor: con nombre, sin nombre y sin profesor', () => {
+    expect(nombreProfesor(profesores, 'P05')).toBe('P05 · Luis Pérez')
+    expect(nombreProfesor(profesores, 'P10')).toBe('P10')
+    expect(nombreProfesor(profesores, 'P99')).toBe('P99')
+    expect(nombreProfesor(profesores, null)).toBe('Sin profesor')
+  })
+
+  test('cambiarNombreProfesor quita espacios de los extremos y borra el campo si queda vacío; no muta', () => {
+    const p = proyectoBase()
+    const id = p.profesores[0].id
+    const conNombre = cambiarNombreProfesor(p, id, '  Ana López ')
+    expect(conNombre.profesores[0].nombre).toBe('Ana López')
+    expect(p.profesores[0].nombre).toBeUndefined()
+    const sinNombre = cambiarNombreProfesor(conNombre, id, '   ')
+    expect('nombre' in sinNombre.profesores[0]).toBe(false)
+    expect(sinNombre.profesores[0].id).toBe(id)
+  })
+
+  test('conNombresDeProfesor solo cambia ids completos de profesores con nombre', () => {
+    expect(conNombresDeProfesor('P1 y P10 chocan; P05: 3 h.', profesores)).toBe('P1 · Ana y P10 chocan; P05 · Luis Pérez: 3 h.')
+    expect(conNombresDeProfesor('(P1, P05 y P10)', profesores)).toBe('(P1 · Ana, P05 · Luis Pérez y P10)')
+    expect(conNombresDeProfesor('XP1, P1a, P1-2', profesores)).toBe('XP1, P1a, P1-2')
+    expect(conNombresDeProfesor('E-1.x no puede', profesores)).toBe('E-1.x · Raro no puede')
+    expect(conNombresDeProfesor('Sin cambios', [{ id: 'P01' }])).toBe('Sin cambios')
   })
 })

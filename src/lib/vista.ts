@@ -6,6 +6,7 @@ import { LETRA_COMPONENTE, letraSubgrupo, nombreClase } from '@/lib/formato'
 import type { Proyecto, Restriccion } from '@/modelo'
 import type { TipoVista } from '@/store/interfaz'
 import { colorMateria } from './colores'
+import { nombreProfesor } from './profesores'
 
 export interface Vista {
   bloques: BloqueCuadricula[]
@@ -29,12 +30,14 @@ export function armarVista(proyecto: Proyecto, tipo: TipoVista, id: string | nul
   if (!id) return { bloques: [], sombras: [], horas: 0, conChoque: 0 }
   const indiceMateria = new Map(proyecto.materias.map((m, i) => [m.id, i]))
   const nombreMateria = new Map(proyecto.materias.map((m) => [m.id, m.nombre]))
+  // "P05 · Ana" o "P05"; sin profesor no se muestra nada.
+  const profesor = (id: string | null) => id && nombreProfesor(proyecto.profesores, id)
 
   const clases = proyecto.horario.filter((c) => (tipo === 'grupo' ? c.grupo : tipo === 'profesor' ? c.profesor : c.salon) === id)
   const bloques: BloqueCuadricula[] = clases.map((c) => {
     const materia = nombreMateria.get(c.materia) ?? c.materia
     const partes =
-      tipo === 'grupo' ? [c.salon, c.profesor] : tipo === 'profesor' ? [c.grupo, c.salon] : [c.grupo, c.profesor]
+      tipo === 'grupo' ? [c.salon, profesor(c.profesor)] : tipo === 'profesor' ? [c.grupo, c.salon] : [c.grupo, profesor(c.profesor)]
     return {
       id: c.id,
       dia: c.dia,

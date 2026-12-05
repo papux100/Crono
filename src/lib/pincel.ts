@@ -123,11 +123,12 @@ function mismasMaterias(a: readonly string[] | undefined, b: readonly string[] |
 }
 
 /**
- * Disponibilidad (`ocupado`, `prefiereNo`, `maxHorasDia`) y materias que puede impartir de un
- * profesor iguales a las de otro, sin importar el orden.
+ * Datos de un profesor que se editan en Profesores iguales a los de otro: nombre, disponibilidad
+ * (`ocupado`, `prefiereNo`, `maxHorasDia`) y materias que puede impartir, sin importar el orden.
  */
-export function mismaDisponibilidad(a: Profesor, b: Profesor): boolean {
+export function mismosDatosProfesor(a: Profesor, b: Profesor): boolean {
   return (
+    (a.nombre ?? '') === (b.nombre ?? '') &&
     (a.maxHorasDia ?? null) === (b.maxHorasDia ?? null) &&
     mismasCasillas(a.ocupado, b.ocupado) &&
     mismasCasillas(a.prefiereNo, b.prefiereNo) &&
@@ -141,6 +142,6 @@ export function disponibilidadModificada(actuales: readonly Profesor[], alAbrir:
   const previos = new Map(alAbrir.map((p) => [p.id, p]))
   return actuales.some((p) => {
     const previo = previos.get(p.id)
-    return !previo || !mismaDisponibilidad(p, previo)
+    return !previo || !mismosDatosProfesor(p, previo)
   })
 }

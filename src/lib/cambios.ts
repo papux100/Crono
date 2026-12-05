@@ -9,7 +9,7 @@
 // Usa rutas relativas (no `@/`) para que Vitest la cargue sin alias.
 
 import type { Casilla, Clase, Grupo, Proyecto, Restriccion, Salon } from '../modelo/index.ts'
-import { mismaDisponibilidad } from './pincel.ts'
+import { mismosDatosProfesor } from './pincel.ts'
 
 const claveCasilla = ([dia, hora]: Casilla) => `${dia}:${hora}`
 
@@ -83,8 +83,11 @@ const claveAsignacion = (a: { grupo: string; materia: string; componente: string
  */
 export function cambiosDesdeAbrir(actual: Proyecto, alAbrir: Proyecto): string[] {
   const cambios: string[] = []
+  const c = actual.configuracion
+  const c0 = alAbrir.configuracion
+  if (c.carrera !== c0.carrera || c.periodo !== c0.periodo) cambios.push('la carrera o el periodo')
   if (!mismosIds(actual.profesores, alAbrir.profesores)) cambios.push('se agregaron o quitaron profesores')
-  if (algunoCambio(actual.profesores, alAbrir.profesores, mismaDisponibilidad)) cambios.push('la disponibilidad o las materias de algún profesor')
+  if (algunoCambio(actual.profesores, alAbrir.profesores, mismosDatosProfesor)) cambios.push('los datos de algún profesor (nombre, disponibilidad o materias)')
 
   const previas = new Map(alAbrir.asignaciones.map((a) => [claveAsignacion(a), a]))
   const asignacionCambiada = actual.asignaciones.some((a) => {

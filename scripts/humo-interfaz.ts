@@ -80,7 +80,8 @@ try {
         noDebeContener(html, '(modificado)', `${ejemplo} · salones sin cambios`)
       }
       if (pantalla === 'profesores' || pantalla === 'grupos') {
-        if (ejemplo === 'sintetico' || pantalla === 'grupos') debeContener(html, 'placeholder="Buscar por id"', `${ejemplo} · ${pantalla} con búsqueda`)
+        if (pantalla === 'grupos') debeContener(html, 'placeholder="Buscar por id"', `${ejemplo} · grupos con búsqueda`)
+        if (ejemplo === 'sintetico' && pantalla === 'profesores') debeContener(html, 'placeholder="Buscar por id o nombre"', 'sintético · profesores con búsqueda por nombre')
       }
       if (ejemplo === 'sintetico' && pantalla === 'grupos') {
         debeContener(html, 'Grupo <!-- -->931', 'sintético · grupos')
@@ -250,7 +251,7 @@ try {
   useInterfaz.getState().verProfesor(idRespaldo)
   html2 = render(`sintético · respaldo con ${idRespaldo} modificado`)
   debeContener(html2, '(modificado)', 'respaldo · barra superior')
-  debeContener(html2, 'Desde que se abrió el proyecto cambió: la disponibilidad o las materias de algún profesor.', 'respaldo · título de la marca')
+  debeContener(html2, 'Desde que se abrió el proyecto cambió: los datos de algún profesor (nombre, disponibilidad o materias).', 'respaldo · título de la marca')
   if (/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Restablecer/.test(html2)) (fallas++, console.log('FALLA  respaldo · Restablecer desactivado'))
   else console.log('ok     respaldo · Restablecer activo')
 
@@ -560,6 +561,67 @@ try {
     if (new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2)) console.log(`ok     horarios · ${boton} desactivado con la corrida`)
     else (fallas++, console.log(`FALLA  horarios · ${boton} activo con la corrida`))
   }
+  useInterfaz.getState().setCorrida({ estado: 'inactiva' })
+
+  // Nombres de profesor, carrera y periodo (nuevas funcionalidades, Fase 1), sobre el sintético con el
+  // horario de la corrida corta.
+  const prf = await servidor.ssrLoadModule('/src/lib/profesores.ts')
+  const dpr = await servidor.ssrLoadModule('/src/lib/proyecto.ts')
+  const { DatosProyectoEditor } = await servidor.ssrLoadModule('/src/componentes/BarraSuperior.tsx')
+  archivo.cargarEjemplo('sintetico')
+  useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
+  const deAna = proyectoActual().horario.find((c) => c.grupo === '931' && c.profesor)!
+  const ana = deAna.profesor!
+  const conNombre = `${ana} · Ana Prueba`
+  useProyecto.getState().actualizar((p: Proyecto) => prf.cambiarNombreProfesor(p, ana, '  Ana Prueba '))
+  useInterfaz.getState().irA('profesores')
+  useInterfaz.getState().verProfesor(ana)
+  html2 = render('sintético · profesores con nombre')
+  debeContener(html2, `Profesor <!-- -->${conNombre}`, 'profesores · título con nombre')
+  debeContener(html2, 'value="Ana Prueba"', 'profesores · campo Nombre')
+  debeContener(html2, 'Ana Prueba</span>', 'profesores · nombre en la lista')
+  debeContener(html2, '(modificado)', 'profesores · barra con nombre')
+  debeContener(html2, 'cambió: los datos de algún profesor (nombre, disponibilidad o materias)', 'profesores · título de la marca con nombre')
+  if (/<button(?![^>]*disabled="")[^>]*>(?:(?!<\/button>).)*Restablecer<\/button>/.test(html2)) console.log('ok     profesores · Restablecer activo con el nombre')
+  else (fallas++, console.log('FALLA  profesores · Restablecer desactivado con el nombre'))
+  useInterfaz.getState().irA('horarios')
+  useInterfaz.getState().verVista('grupo', '931')
+  useInterfaz.getState().seleccionarClase(deAna.id)
+  html2 = render('sintético · horarios 931 con nombre de profesor')
+  debeContener(html2, conNombre, 'horarios · tarjeta y detalles con nombre')
+  useInterfaz.getState().verVista('profesor', ana)
+  debeContener(render('sintético · horarios por profesor con nombre'), conNombre, 'horarios · vista por profesor con nombre')
+  // Que no pueda impartir sus materias: Grupos y la validación de Ejecutar lo nombran con su nombre.
+  useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, profesores: p.profesores.map((x) => (x.id === ana ? { ...x, materias: [] } : x)) }))
+  useInterfaz.getState().irA('grupos')
+  useInterfaz.getState().verGrupo('931')
+  debeContener(render('sintético · grupos con nombre de profesor'), `${conNombre}<!-- --> no puede impartir esta materia.`, 'grupos · error con nombre')
+  useInterfaz.getState().irA('ejecutar')
+  debeContener(render('sintético · ejecutar con nombre de profesor'), `${conNombre} no puede impartir`, 'ejecutar · validación con nombre')
+  if (JSON.parse(JSON.stringify(proyectoActual())).profesores.find((x: { id: string }) => x.id === ana).nombre === 'Ana Prueba')
+    console.log('ok     guardar · el JSON lleva el nombre sin espacios')
+  else (fallas++, console.log('FALLA  guardar · el JSON no lleva el nombre'))
+
+  // Carrera y periodo: el editor y la barra.
+  const htmlEditor = renderToString(createElement(DatosProyectoEditor, { inicial: { carrera: 'ISyTE', periodo: '2026-2' }, onGuardar: () => {}, onCancelar: () => {} }))
+  debeContener(htmlEditor, 'aria-label="Carrera"', 'barra · editor con Carrera')
+  debeContener(htmlEditor, 'value="2026-2"', 'barra · editor con el periodo')
+  debeContener(
+    renderToString(createElement(DatosProyectoEditor, { inicial: { carrera: ' ', periodo: '2026-2' }, onGuardar: () => {}, onCancelar: () => {} })),
+    'La carrera no puede quedar vacía.',
+    'barra · editor con carrera vacía',
+  )
+  useProyecto.getState().actualizar((p: Proyecto) => dpr.cambiarDatosProyecto(p, { carrera: 'ISC', periodo: '2027-1' }))
+  html2 = render('sintético · barra con carrera y periodo editados')
+  debeContener(html2, 'ISC<!-- --> · <!-- -->2027-1', 'barra · carrera y periodo nuevos')
+  debeContener(html2, 'la carrera o el periodo', 'barra · título de la marca')
+  useInterfaz.getState().setCorrida({ estado: 'corriendo' })
+  if (/<button[^>]*disabled=""[^>]*title="Editar carrera y periodo"|<button[^>]*title="Editar carrera y periodo"[^>]*disabled=""/.test(render('sintético · barra con la corrida')))
+    console.log('ok     barra · carrera y periodo desactivados con la corrida')
+  else (fallas++, console.log('FALLA  barra · carrera y periodo activos con la corrida'))
+  useInterfaz.getState().irA('profesores')
+  if (/<input[^>]*id="profesor-nombre"[^>]*disabled=""|<input[^>]*disabled=""[^>]*id="profesor-nombre"/.test(render('sintético · profesores con la corrida'))) console.log('ok     profesores · Nombre desactivado con la corrida')
+  else (fallas++, console.log('FALLA  profesores · Nombre activo con la corrida'))
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
 
   // Volver a cargar el ejemplo quita la marca.

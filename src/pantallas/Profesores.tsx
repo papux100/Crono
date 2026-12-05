@@ -18,8 +18,17 @@ import { Confirmacion } from '@/componentes/Confirmacion'
 import { ListaConBusqueda } from '@/componentes/ListaConBusqueda'
 import { materiasAsignadas, puedeImpartir } from '@/lib/asignaciones'
 import { useEvaluacion } from '@/lib/evaluacion'
-import { agregarProfesor, quitarProfesor, resumenQuitarProfesor, vecinoAlQuitar, type ResumenQuitarProfesor } from '@/lib/profesores'
-import { aplicarPincel, mismaDisponibilidad, resumenAviso, violacionesDelProfesor, type Pincel, type ResumenAviso } from '@/lib/pincel'
+import {
+  agregarProfesor,
+  cambiarNombreProfesor,
+  conNombresDeProfesor,
+  nombreProfesor,
+  quitarProfesor,
+  resumenQuitarProfesor,
+  vecinoAlQuitar,
+  type ResumenQuitarProfesor,
+} from '@/lib/profesores'
+import { aplicarPincel, mismosDatosProfesor, resumenAviso, violacionesDelProfesor, type Pincel, type ResumenAviso } from '@/lib/pincel'
 import { cn } from '@/lib/utils'
 import { armarVista } from '@/lib/vista'
 import type { Casilla, Materia, Profesor, Proyecto } from '@/modelo'
@@ -108,18 +117,8 @@ export function Profesores() {
   const pintar = (casillas: Casilla[]) => cambiarProfesor((p) => ({ ...p, ...aplicarPincel(p, pincel, casillas) }))
   const ponerMaximo = (max: number | null) =>
     cambiarProfesor(({ maxHorasDia: _anterior, ...resto }) => (max === null ? resto : { ...resto, maxHorasDia: max }))
-  const restablecer = () =>
-    previo &&
-    cambiarProfesor(({ maxHorasDia: _max, materias: _materias, ...resto }) => {
-      const copia = structuredClone(previo)
-      return {
-        ...resto,
-        ocupado: copia.ocupado,
-        prefiereNo: copia.prefiereNo,
-        ...(copia.maxHorasDia !== undefined ? { maxHorasDia: copia.maxHorasDia } : {}),
-        ...(copia.materias !== undefined ? { materias: copia.materias } : {}),
-      }
-    })
+  // Restablecer regresa todos los datos del profesor (nombre, disponibilidad, máximo y materias) a la copia al abrir.
+  const restablecer = () => previo && cambiarProfesor(() => structuredClone(previo))
   const ponerMaterias = (materias: string[] | null) =>
     cambiarProfesor(({ materias: _anterior, ...resto }) => (materias === null ? resto : { ...resto, materias }))
 
@@ -145,15 +144,22 @@ export function Profesores() {
 
       <div className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="mr-2 text-xl font-semibold">Profesor {profesor.id}</h1>
+          <h1 className="mr-2 text-xl font-semibold">Profesor {nombreProfesor(proyecto.profesores, profesor.id)}</h1>
           <span className="text-sm text-muted-foreground">
             {plural(vista.bloques.length, 'clase', 'clases')} en el horario actual · {vista.horas} h
           </span>
         </div>
+        <CampoNombre
+          key={`${profesor.id}:${profesor.nombre ?? ''}`}
+          valor={profesor.nombre ?? ''}
+          deshabilitado={corriendo}
+          onCambiar={(texto) => actualizar((p) => cambiarNombreProfesor(p, profesor.id, texto))}
+        />
 
         {confirmando === profesor.id && (
           <ConfirmarQuitarProfesor
             id={profesor.id}
+            nombre={nombreProfesor(proyecto.profesores, profesor.id)}
             resumen={resumenQuitarProfesor(proyecto, profesor.id)}
             deshabilitado={corriendo}
             onConfirmar={() => quitar(profesor.id)}
@@ -200,8 +206,8 @@ export function Profesores() {
             variant="outline"
             size="sm"
             className="ml-auto"
-            disabled={corriendo || !previo || mismaDisponibilidad(profesor, previo)}
-            title={previo ? 'Regresa la disponibilidad, el máximo de horas y las materias a como estaban al abrir el proyecto' : 'Este profesor no estaba al abrir el proyecto'}
+            disabled={corriendo || !previo || mismosDatosProfesor(profesor, previo)}
+            title={previo ? 'Regresa el nombre, la disponibilidad, el máximo de horas y las materias a como estaban al abrir el proyecto' : 'Este profesor no estaba al abrir el proyecto'}
             onClick={restablecer}
           >
             <RotateCcw /> Restablecer
@@ -223,7 +229,7 @@ export function Profesores() {
           Clic o arrastre para pintar casillas; clic en un día o en una hora para la columna o la fila completa. Las clases (azul) no se editan aquí.
         </p>
 
-        {revision && <RevisionDelProfesor revision={revision} />}
+        {revision && <RevisionDelProfesor revision={{ ...revision, mensaje: conNombresDeProfesor(revision.mensaje, proyecto.profesores) }} />}
 
         <MateriasQuePuedeImpartir proyecto={proyecto} profesor={profesor} deshabilitado={corriendo} onCambiar={ponerMaterias} />
       </div>
@@ -240,19 +246,22 @@ function MarcaNivel({ nivel }: { nivel: RevisionProfesor['nivel'] }) {
 /** Confirmación para quitar un profesor: cuántas asignaciones y clases quedan sin profesor. */
 export function ConfirmarQuitarProfesor({
   id,
+  nombre = id,
   resumen,
   deshabilitado,
   onConfirmar,
   onCancelar,
 }: {
   id: string
+  /** "P05 · Ana" o el id. */
+  nombre?: string
   resumen: ResumenQuitarProfesor
   deshabilitado?: boolean
   onConfirmar: () => void
   onCancelar: () => void
 }) {
   return (
-    <Confirmacion titulo={`¿Quitar a ${id}?`} confirmar={`Quitar ${id}`} deshabilitado={deshabilitado} onConfirmar={onConfirmar} onCancelar={onCancelar}>
+    <Confirmacion titulo={`¿Quitar a ${nombre}?`} confirmar={`Quitar ${id}`} deshabilitado={deshabilitado} onConfirmar={onConfirmar} onCancelar={onCancelar}>
       <p>
         {resumen.asignaciones === 0
           ? 'No tiene asignaciones.'
@@ -295,18 +304,49 @@ function ListaProfesores({
           <span title="Horas asignadas / horas disponibles en la semana">asignadas / disponibles</span>
         </>
       }
-      titulo={(p) => porId.get(p.id)?.mensaje}
+      titulo={(p) => {
+        const mensaje = porId.get(p.id)?.mensaje
+        return mensaje && conNombresDeProfesor(mensaje, profesores)
+      }}
+      textoBusqueda={(p) => p.nombre}
       fila={(p, activo) => {
         const r = porId.get(p.id)
         return (
           <>
-            <span className="font-medium">{p.id}</span>
+            <span className="shrink-0 font-medium">{p.id}</span>
+            {p.nombre && <span className={cn('min-w-0 truncate text-xs', !activo && 'text-muted-foreground')}>{p.nombre}</span>}
             {r && <MarcaNivel nivel={r.nivel} />}
-            <span className={cn('ml-auto tabular-nums', !activo && 'text-muted-foreground')}>{r ? `${r.horas} / ${r.casillas} h` : '—'}</span>
+            <span className={cn('ml-auto shrink-0 tabular-nums', !activo && 'text-muted-foreground')}>{r ? `${r.horas} / ${r.casillas} h` : '—'}</span>
           </>
         )
       }}
     />
+  )
+}
+
+/**
+ * Nombre del profesor (opcional). Se guarda al salir del campo o con Enter, sin espacios en los
+ * extremos; vacío lo quita. El id no cambia.
+ */
+function CampoNombre({ valor, deshabilitado, onCambiar }: { valor: string; deshabilitado: boolean; onCambiar: (texto: string) => void }) {
+  const [texto, setTexto] = useState(valor)
+  const guardar = () => texto.trim() !== valor && onCambiar(texto)
+  return (
+    <div className="flex items-center gap-2">
+      <Label htmlFor="profesor-nombre" className="text-xs text-muted-foreground">
+        Nombre
+      </Label>
+      <Input
+        id="profesor-nombre"
+        className="h-8 w-72"
+        placeholder="Opcional; en todas partes se verá junto al código"
+        value={texto}
+        disabled={deshabilitado}
+        onChange={(e) => setTexto(e.target.value)}
+        onBlur={guardar}
+        onKeyDown={(e) => e.key === 'Enter' && guardar()}
+      />
+    </div>
   )
 }
 

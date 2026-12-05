@@ -21,7 +21,7 @@ describe('abrirRespaldo', () => {
     expect(useProyecto.getState().proyecto).toBe(proyecto)
     expect(useInterfaz.getState().origen).toBe('sintetico')
     expect(useInterfaz.getState().proyectoAlAbrir).toEqual(ejemplo('sintetico'))
-    expect(cambiosDesdeAbrir(proyecto, useInterfaz.getState().proyectoAlAbrir)).toEqual(['la disponibilidad o las materias de algún profesor'])
+    expect(cambiosDesdeAbrir(proyecto, useInterfaz.getState().proyectoAlAbrir)).toEqual(['los datos de algún profesor (nombre, disponibilidad o materias)'])
   })
 
   test('el horario publicado también usa su ejemplo', () => {

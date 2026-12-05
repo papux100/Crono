@@ -40,7 +40,7 @@ import {
   type ResumenQuitarGrupo,
   type TurnoGrupo,
 } from '@/lib/grupos'
-import { vecinoAlQuitar } from '@/lib/profesores'
+import { conNombresDeProfesor, nombreProfesor, vecinoAlQuitar } from '@/lib/profesores'
 import { LETRA_COMPONENTE } from '@/lib/formato'
 import { cn } from '@/lib/utils'
 import type { Grupo, Proyecto } from '@/modelo'
@@ -184,7 +184,7 @@ export function Grupos() {
             <AlertDescription>
               <ul className="list-disc pl-4">
                 {violaciones.slice(0, MAX_MENSAJES).map((v, i) => (
-                  <li key={i}>{v.mensaje}</li>
+                  <li key={i}>{conNombresDeProfesor(v.mensaje, proyecto.profesores)}</li>
                 ))}
                 {violaciones.length > MAX_MENSAJES && <li>y {violaciones.length - MAX_MENSAJES} más.</li>}
               </ul>
@@ -224,7 +224,7 @@ export function Grupos() {
                 >
                   <TableCell>
                     <div className="font-medium">{materia?.nombre ?? a.materia}</div>
-                    {error && <div className="text-xs text-destructive">{error.profesor} no puede impartir esta materia.</div>}
+                    {error && <div className="text-xs text-destructive">{nombreProfesor(proyecto.profesores, error.profesor ?? null)} no puede impartir esta materia.</div>}
                     {sinProfesor && <div className="text-xs text-amber-700">Sin profesor.</div>}
                   </TableCell>
                   <TableCell>
@@ -243,12 +243,12 @@ export function Grupos() {
                         <SelectItem value={SIN_PROFESOR}>Sin profesor</SelectItem>
                         {actualNoPermitido && (
                           <SelectItem value={actual.id}>
-                            {actual.id} (no puede impartir)
+                            {nombreProfesor(proyecto.profesores, actual.id)} (no puede impartir)
                           </SelectItem>
                         )}
                         {opciones.map((p) => (
                           <SelectItem key={p.id} value={p.id}>
-                            {p.id}
+                            {nombreProfesor(proyecto.profesores, p.id)}
                           </SelectItem>
                         ))}
                       </SelectContent>

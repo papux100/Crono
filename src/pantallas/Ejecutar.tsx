@@ -19,6 +19,7 @@ import { revisarIds } from '@/lib/ids'
 import { ALGORITMO_POR_DEFECTO, type ParametrosAlgoritmo, type TipoAlgoritmo } from '@/modelo'
 import { useInterfaz } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
+import { conNombresDeProfesor, nombreProfesor } from '@/lib/profesores'
 
 const MOTIVO: Record<MotivoParo, string> = {
   generaciones: 'llegó al máximo de generaciones',
@@ -77,7 +78,7 @@ export function Ejecutar() {
                     <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" />
                   )}
                   <span>
-                    <span className="font-medium">{h.nivel === 'error' ? 'Error' : 'Aviso'}:</span> {h.mensaje}
+                    <span className="font-medium">{h.nivel === 'error' ? 'Error' : 'Aviso'}:</span> {conNombresDeProfesor(h.mensaje, proyecto.profesores)}
                   </span>
                 </li>
               ))}
@@ -102,8 +103,8 @@ export function Ejecutar() {
                         {g.nivel !== 'ok' && <Badge variant={g.nivel === 'error' ? 'destructive' : 'secondary'}>{g.nivel}</Badge>}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{g.horasGrupo}</TableCell>
-                      <TableCell className="max-w-48 truncate" title={g.profesores.join(', ')}>
-                        {g.profesores.join(', ')}
+                      <TableCell className="max-w-48 truncate" title={g.profesores.map((id) => nombreProfesor(proyecto.profesores, id)).join(', ')}>
+                        {g.profesores.map((id) => nombreProfesor(proyecto.profesores, id)).join(', ')}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
                         {g.horas} / {g.casillas}
