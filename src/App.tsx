@@ -6,6 +6,7 @@ import { Evaluacion } from '@/pantallas/Evaluacion'
 import { Grupos } from '@/pantallas/Grupos'
 import { Horarios } from '@/pantallas/Horarios'
 import { MapaCurricular } from '@/pantallas/MapaCurricular'
+import { Restricciones } from '@/pantallas/Restricciones'
 import { Profesores } from '@/pantallas/Profesores'
 import { Salones } from '@/pantallas/Salones'
 import { useInterfaz } from '@/store/interfaz'
@@ -27,6 +28,7 @@ function App() {
           {pantalla === 'grupos' && <Grupos />}
           {pantalla === 'salones' && <Salones />}
           {pantalla === 'mapa' && <MapaCurricular />}
+          {pantalla === 'restricciones' && <Restricciones />}
         </main>
         <PanelDerecho />
       </div>

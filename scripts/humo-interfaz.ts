@@ -52,7 +52,7 @@ try {
   for (const ejemplo of ['sintetico', 'publicado'] as const) {
     archivo.cargarEjemplo(ejemplo)
     const ui = useInterfaz.getState()
-    for (const pantalla of ['horarios', 'evaluacion', 'ejecutar', 'profesores', 'grupos', 'salones', 'mapa'] as const) {
+    for (const pantalla of ['horarios', 'evaluacion', 'ejecutar', 'profesores', 'grupos', 'salones', 'mapa', 'restricciones'] as const) {
       ui.irA(pantalla)
       const html = render(`${ejemplo} · ${pantalla}`)
       if (ejemplo === 'publicado' && pantalla === 'evaluacion') {
@@ -664,9 +664,10 @@ try {
   const { ConfirmarLimpiarHorario } = await servidor.ssrLoadModule('/src/pantallas/Horarios.tsx')
   const datosNuevos = { carrera: 'ISC', periodo: '2027-1' }
   archivo.cargar(dpr.proyectoNuevo(archivo.ejemplo('sintetico'), datosNuevos, 'blanco'), 'nuevo')
-  for (const pantalla of ['horarios', 'evaluacion', 'ejecutar', 'profesores', 'grupos', 'salones', 'mapa'] as const) {
+  for (const pantalla of ['horarios', 'evaluacion', 'ejecutar', 'profesores', 'grupos', 'salones', 'mapa', 'restricciones'] as const) {
     useInterfaz.getState().irA(pantalla)
     html2 = render(`en blanco · ${pantalla}`)
+    if (pantalla === 'restricciones') debeContener(html2, 'Hora universitaria', 'en blanco · trae las horas universitarias')
     if (pantalla === 'mapa') debeContener(html2, 'No hay materias.', 'en blanco · mapa')
     debeContener(html2, 'Proyecto nuevo', `en blanco · ${pantalla} con su origen`)
     noDebeContener(html2, '(modificado)', `en blanco · ${pantalla} sin cambios`)
@@ -690,16 +691,28 @@ try {
     console.log('ok     en blanco · solo la configuración, con la carrera nueva')
   else (fallas++, console.log('FALLA  en blanco · no está vacío'))
 
-  // Plantilla ISyTE: materias, salones y restricciones; un grupo nuevo entra solo a Actividades ISyTE.
+  // Plantilla ISyTE: materias y salones del sintético, y las horas universitarias más Actividades ISyTE
+  // (jueves de 10 a 11), todas para todos: un grupo nuevo queda bloqueado el jueves de 10 a 11.
   archivo.cargar(dpr.proyectoNuevo(archivo.ejemplo('sintetico'), datosNuevos, 'plantilla'), 'nuevo')
   const sint = archivo.ejemplo('sintetico')
   if (proyectoActual().materias.length === sint.materias.length && proyectoActual().salones.length === sint.salones.length && proyectoActual().grupos.length === 0)
     console.log('ok     plantilla · materias y salones del sintético, sin grupos')
   else (fallas++, console.log('FALLA  plantilla · contenido inesperado'))
   useProyecto.getState().actualizar((p: Proyecto) => grp.crearGrupo(p, { semestre: 3, turno: 'matutino', alumnos: 25 }).proyecto)
-  const actividades = proyectoActual().restricciones.find((r) => r.id === 'actividades-isyte-matutino')!
-  if (actividades.aplicaA.tipo === 'grupos' && actividades.aplicaA.ids.join() === '931') console.log('ok     plantilla · 931 entra a Actividades ISyTE matutino')
-  else (fallas++, console.log('FALLA  plantilla · 931 no entró a Actividades ISyTE matutino'))
+  revisarSiempre(
+    proyectoActual().restricciones.map((r: { nombre: string; desde: number; aplicaA: { tipo: string } }) => `${r.nombre} ${r.desde} ${r.aplicaA.tipo}`).join(' | ') ===
+      'Hora universitaria 11 todos | Hora universitaria 16 todos | Actividades ISyTE 10 todos',
+    'plantilla · horas universitarias y Actividades ISyTE, para todos',
+  )
+  const { armarVista } = await servidor.ssrLoadModule('/src/lib/vista.ts')
+  const sombras931 = armarVista(proyectoActual(), 'grupo', '931', new Set()).sombras
+  revisarSiempre(
+    sombras931.some((x: { dia: string; hora: number; titulo: string }) => x.dia === 'jue' && x.hora === 10 && x.titulo === 'Actividades ISyTE'),
+    'plantilla · Horarios del 931 sombrea el jueves de 10 a 11 (Actividades ISyTE)',
+  )
+  useInterfaz.getState().irA('horarios')
+  useInterfaz.getState().verVista('grupo', '931')
+  debeContener(render('plantilla · horarios del 931'), 'title="Actividades ISyTE"', 'plantilla · sombra de Actividades ISyTE en la cuadrícula')
   useInterfaz.getState().irA('grupos')
   useInterfaz.getState().verGrupo('931')
   debeContener(render('plantilla · grupos con 931'), 'Proyecto nuevo<!-- --> (modificado)', 'plantilla · (modificado) tras crear un grupo')
@@ -962,6 +975,99 @@ try {
   revisar(botonInactivo(html2, 'Mover columna a la derecha (3.º semestre)'), 'mapa · flechas desactivadas con la corrida')
   revisar(/<fieldset disabled=""[^>]*>(?:(?!<\/fieldset>).)*aria-label="Semestre de la materia"/.test(panelDe(html2)), 'mapa · selector de semestre desactivado con la corrida')
   noDebeContener(html2, 'draggable="true"', 'mapa · nada se arrastra con la corrida')
+  useInterfaz.getState().setCorrida({ estado: 'inactiva' })
+
+  // Salones: la capacidad por confirmar ya no se muestra (sigue en los datos).
+  archivo.cargarEjemplo('sintetico')
+  useInterfaz.getState().irA('salones')
+  useInterfaz.getState().verSalon('E45-201')
+  html2 = render('sintético · salones E45-201')
+  debeContener(html2, 'Salón <!-- -->E45-201', 'salones · E45-201 seleccionado')
+  noDebeContener(html2, '(por confirmar)', 'salones · sin marca de capacidad por confirmar')
+  noDebeContener(html2, '40?', 'salones · la lista sin "?" en la capacidad')
+  revisarSiempre(proyectoActual().salones.find((x) => x.id === 'E45-201')!.capacidadPorConfirmar === true, 'salones · capacidadPorConfirmar sigue en los datos')
+
+  // Restricciones: lista, por grupos con "Aplicar a todos", agregar, editar, quitar y solo lectura.
+  const {
+    abrirRestriccion,
+    agregarRestriccionDesdePanel,
+    aplicarATodosDesdePanel,
+    guardarRestriccionDesdePanel,
+    quitarRestriccionDesdePanel,
+  } = await servidor.ssrLoadModule('/src/pantallas/Restricciones.tsx')
+  const sombraEn = (grupo: string, dia: string, h: number, titulo: string) =>
+    armarVista(proyectoActual(), 'grupo', grupo, new Set()).sombras.some(
+      (x: { dia: string; hora: number; titulo: string }) => x.dia === dia && x.hora === h && x.titulo === titulo,
+    )
+  archivo.cargarEjemplo('sintetico')
+  useInterfaz.getState().irA('restricciones')
+  html2 = render('sintético · restricciones')
+  debeContener(html2, 'Aplica a: grupos 931, 941, 961', 'restricciones · Actividades ISyTE matutino por grupos')
+  debeContener(html2, 'Aplica a: grupos 932, 952, 972, 982', 'restricciones · Actividades ISyTE vespertino por grupos')
+  debeContener(html2, 'Todos los grupos', 'restricciones · hora universitaria para todos')
+  debeContener(html2, 'La semana con las restricciones para todos', 'restricciones · vista previa semanal')
+  debeContener(panelDe(html2), 'Haz clic en una restricción para editarla, o agrega una.', 'restricciones · panel sin nada abierto')
+  revisarSiempre(!sombraEn('932', 'jue', 10, 'Actividades ISyTE'), 'restricciones · el 932 no tiene Actividades ISyTE de 10 a 11 antes de convertirla')
+
+  abrirRestriccion('actividades-isyte-matutino')
+  html2 = panelDe(render('sintético · restricción por grupos en el panel'))
+  debeContener(html2, 'Aplica a: <!-- -->grupos 931, 941, 961', 'restricciones · el panel dice a qué grupos aplica')
+  debeContener(html2, 'Aplicar a todos', 'restricciones · botón Aplicar a todos')
+  aplicarATodosDesdePanel('actividades-isyte-matutino')
+  html2 = render('sintético · restricción convertida a todos')
+  revisarSiempre(proyectoActual().restricciones.find((r) => r.id === 'actividades-isyte-matutino')!.aplicaA.tipo === 'todos', 'restricciones · Aplicar a todos la convierte')
+  debeContener(panelDe(html2), 'Editar restricción', 'restricciones · convertida, ya se edita')
+  debeContener(html2, '(modificado)', 'restricciones · barra modificada')
+  debeContener(html2, 'cambió: las restricciones', 'restricciones · título de la marca')
+  revisarSiempre(sombraEn('932', 'jue', 10, 'Actividades ISyTE'), 'restricciones · el 932 queda bloqueado el jueves de 10 a 11 en Horarios')
+
+  // Agregar desde el panel: para todos; se ve en Horarios y en la validación previa.
+  abrirRestriccion(null)
+  html2 = panelDe(render('sintético · agregar restricción en el panel'))
+  debeContener(html2, 'aria-label="Agregar restricción"', 'restricciones · formulario de agregar en el panel')
+  debeContener(html2, 'Aplica a todos los grupos.', 'restricciones · el formulario dice que aplica a todos')
+  agregarRestriccionDesdePanel({ nombre: 'Junta de academia', dias: ['vie'], desde: 12, hasta: 14, tipo: 'obligatoria' })
+  html2 = render('sintético · restricción agregada')
+  debeContener(html2, 'Junta de academia', 'restricciones · la nueva en la lista')
+  debeContener(panelDe(html2), 'value="Junta de academia"', 'restricciones · la nueva queda abierta')
+  const junta = JSON.parse(JSON.stringify(proyectoActual())).restricciones.find((r: { id: string }) => r.id === 'junta-de-academia')
+  revisarSiempre(junta?.aplicaA.tipo === 'todos' && junta.desde === 12 && junta.hasta === 14, 'guardar · el JSON lleva la restricción nueva para todos')
+  revisarSiempre(sombraEn('931', 'vie', 13, 'Junta de academia') && sombraEn('982', 'vie', 12, 'Junta de academia'), 'restricciones · la nueva se ve en Horarios de 931 y 982')
+  useInterfaz.getState().irA('ejecutar')
+  debeContener(render('sintético · ejecutar con la restricción nueva'), 'Validación previa', 'restricciones · Ejecutar sigue validando')
+  useInterfaz.getState().irA('restricciones')
+
+  // Editar y quitar.
+  guardarRestriccionDesdePanel('junta-de-academia', { nombre: 'Junta de academia', dias: ['vie'], desde: 12, hasta: 15, tipo: 'preferente' })
+  revisarSiempre(
+    proyectoActual().restricciones.find((r) => r.id === 'junta-de-academia')!.hasta === 15 &&
+      proyectoActual().restricciones.find((r) => r.id === 'junta-de-academia')!.tipo === 'preferente',
+    'restricciones · editar guarda horas y tipo',
+  )
+  useInterfaz.getState().setPanelRestricciones({ abierta: { modo: 'editar', id: 'junta-de-academia' }, quitando: true })
+  debeContener(panelDe(render('sintético · confirmación de quitar restricción')), '¿Quitar Junta de academia?', 'restricciones · confirmación de quitar en el panel')
+  quitarRestriccionDesdePanel('junta-de-academia')
+  html2 = render('sintético · restricción quitada')
+  noDebeContener(html2, 'Junta de academia', 'restricciones · quitada')
+  debeContener(panelDe(html2), 'Haz clic en una restricción', 'restricciones · panel cerrado al quitar')
+
+  // Solo lectura: una por profesores que venga en el archivo.
+  useProyecto.getState().actualizar((p: Proyecto) => ({
+    ...p,
+    restricciones: [...p.restricciones, { id: 'consejo', nombre: 'Consejo técnico', dias: ['lun'], desde: 7, hasta: 8, tipo: 'obligatoria', aplicaA: { tipo: 'profesores', ids: ['P03'] } }],
+  }))
+  abrirRestriccion('consejo')
+  html2 = render('sintético · restricción de solo lectura')
+  debeContener(html2, '(solo lectura)', 'restricciones · marca de solo lectura en la lista')
+  debeContener(panelDe(html2), 'Viene del archivo; esta pantalla solo crea restricciones para todos los grupos.', 'restricciones · nota de solo lectura')
+  noDebeContener(panelDe(html2), 'Aplicar a todos', 'restricciones · la de profesores no se convierte')
+
+  // Con la corrida: Agregar y el formulario del panel desactivados.
+  abrirRestriccion('hora-universitaria-1')
+  useInterfaz.getState().setCorrida({ estado: 'corriendo' })
+  html2 = render('sintético · restricciones con la corrida')
+  revisarSiempre(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Agregar restricción<\/button>/.test(html2), 'restricciones · Agregar desactivado con la corrida')
+  debeContener(panelDe(html2), '<fieldset disabled=""', 'restricciones · formulario del panel desactivado con la corrida')
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
 
   // Volver a cargar el ejemplo quita la marca.

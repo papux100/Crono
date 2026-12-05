@@ -4,7 +4,6 @@
 // Usa rutas relativas (no `@/`) para que Vitest la cargue sin alias.
 
 import type { Clase, Proyecto, Restriccion } from '../modelo/index.ts'
-import { turnoDeRestriccion } from './grupos.ts'
 
 export interface DatosProyecto {
   carrera: string
@@ -36,21 +35,33 @@ function configuracionDe(base: Proyecto, datos: DatosProyecto): Proyecto['config
   return structuredClone({ ...base.configuracion, carrera: datos.carrera.trim(), periodo: datos.periodo.trim() })
 }
 
+/** Hora universitaria: jueves de 11 a 12 y de 16 a 17, obligatoria, para todos. Va en los dos proyectos nuevos. */
+export const HORAS_UNIVERSITARIAS: readonly Restriccion[] = [
+  { id: 'hora-universitaria-1', nombre: 'Hora universitaria', dias: ['jue'], desde: 11, hasta: 12, tipo: 'obligatoria', aplicaA: { tipo: 'todos' } },
+  { id: 'hora-universitaria-2', nombre: 'Hora universitaria', dias: ['jue'], desde: 16, hasta: 17, tipo: 'obligatoria', aplicaA: { tipo: 'todos' } },
+]
+
 /**
- * Plantilla ISyTE: configuración, materias, salones y restricciones de `base` (el ejemplo sintético),
- * sin grupos, asignaciones, profesores ni horario. Las restricciones por grupos guardan su turno
- * (`turnoDeRestriccion`) y quedan con la lista vacía, así un grupo nuevo entra solo a las de su turno;
- * las de profesores quedan vacías porque no hay profesores.
+ * Hora ISyTE (Actividades ISyTE): jueves de 10 a 11, obligatoria, para todos los grupos. El ejemplo
+ * sintético trae otra versión (por turno, con una vespertina de 16 a 17) que fue un supuesto equivocado
+ * y se conserva para reproducir los resultados del reporte.
+ */
+export const ACTIVIDADES_ISYTE: Restriccion = {
+  id: 'actividades-isyte',
+  nombre: 'Actividades ISyTE',
+  dias: ['jue'],
+  desde: 10,
+  hasta: 11,
+  tipo: 'obligatoria',
+  aplicaA: { tipo: 'todos' },
+}
+
+/**
+ * Plantilla ISyTE: configuración, materias y salones de `base` (el ejemplo sintético), sin grupos,
+ * asignaciones, profesores ni horario. Restricciones: las dos horas universitarias y Actividades ISyTE,
+ * todas para todos los grupos (no copia las del sintético).
  */
 export function plantillaISyTE(base: Proyecto, datos: DatosProyecto): Proyecto {
-  const restricciones = base.restricciones.map((r): Restriccion => {
-    if (r.aplicaA.tipo === 'grupos') {
-      const turno = turnoDeRestriccion(r, base.grupos)
-      return { ...structuredClone(r), ...(turno ? { turno } : {}), aplicaA: { tipo: 'grupos', ids: [] } }
-    }
-    if (r.aplicaA.tipo === 'profesores') return { ...structuredClone(r), aplicaA: { tipo: 'profesores', ids: [] } }
-    return structuredClone(r)
-  })
   return {
     configuracion: configuracionDe(base, datos),
     materias: structuredClone(base.materias),
@@ -58,14 +69,23 @@ export function plantillaISyTE(base: Proyecto, datos: DatosProyecto): Proyecto {
     asignaciones: [],
     profesores: [],
     salones: structuredClone(base.salones),
-    restricciones,
+    restricciones: structuredClone([...HORAS_UNIVERSITARIAS, ACTIVIDADES_ISYTE]),
     horario: [],
   }
 }
 
-/** En blanco: solo la configuración de `base`; todo lo demás vacío. */
+/** En blanco: la configuración de `base` y las dos horas universitarias; todo lo demás vacío. */
 export function proyectoEnBlanco(base: Proyecto, datos: DatosProyecto): Proyecto {
-  return { configuracion: configuracionDe(base, datos), materias: [], grupos: [], asignaciones: [], profesores: [], salones: [], restricciones: [], horario: [] }
+  return {
+    configuracion: configuracionDe(base, datos),
+    materias: [],
+    grupos: [],
+    asignaciones: [],
+    profesores: [],
+    salones: [],
+    restricciones: structuredClone([...HORAS_UNIVERSITARIAS]),
+    horario: [],
+  }
 }
 
 export function proyectoNuevo(base: Proyecto, datos: DatosProyecto, inicio: Inicio): Proyecto {

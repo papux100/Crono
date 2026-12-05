@@ -40,7 +40,10 @@ Duras (si se violan, el horario no es válido):
 - Horario de 7:00 a 21:00 (transporte urbano). Días y horas configurables. Excepción: una clase fija en salón virtual (ver sección 4).
 - Restricciones obligatorias:
   - Hora universitaria: jueves de 11 a 12 y de 16 a 17, para todos.
-  - Actividades ISyTE: jueves de 10 a 11 para los matutinos y de 16 a 17 para los vespertinos. La vespertina coincide con la hora universitaria de 16 a 17.
+  - Actividades ISyTE (Hora ISyTE): jueves de 10 a 11, para todos los grupos (corregido en diciembre de 2026).
+    - Antes se suponía una matutina de 10 a 11 y una vespertina de 16 a 17, por turno. La vespertina fue un supuesto equivocado.
+    - `datos/sintetico.json` y `datos/isyte-2026-2.json` conservan esas dos restricciones por grupos para reproducir los resultados del reporte; no se cambian.
+    - Los proyectos nuevos ya usan la correcta (ver Nuevo proyecto en la sección 6).
 - Todas las horas HC, HL y HT de cada materia se cubren en la semana: las duraciones de los bloques del componente suman sus horas, con cualquier número de bloques. Si el componente está en subgrupos, se programan los dos subgrupos.
 - Un profesor, un grupo o un salón no tienen dos sesiones a la misma hora (con las excepciones de subgrupos y salón virtual de la sección 4). Los subgrupos son mitades fijas del grupo: la A puede estar en clase mientras la B está en otra, pero el mismo profesor no puede dar dos bloques a la vez (tampoco la A y la B de su laboratorio), y dos bloques en el mismo salón siempre chocan.
 - El profesor solo da clase en su disponibilidad y no pasa de su `maxHorasDia` (horas distintas del día).
@@ -285,7 +288,7 @@ Diseño general: menú izquierdo (Datos: Mapa curricular, Grupos y asignaciones,
 
 1. Mapa curricular: columnas por semestre, tarjetas de materia con HC, HL, HT y requisitos; agregar y quitar semestres y materias.
 2. Grupos y asignaciones: tabla de grupos; para el grupo seleccionado, tabla materia, componente, horas y profesor (select). Marca componentes sin profesor.
-3. Restricciones: lista con nombre, cuándo, tipo y a quién aplica; vista previa semanal. Se dibujan en todas las cuadrículas y solo se quitan desde aquí.
+3. Restricciones: lista con nombre, días, desde, hasta, tipo y a quién aplica; vista previa semanal. Se dibujan en todas las cuadrículas y solo se quitan desde aquí. Las que se crean aquí aplican a todos los grupos.
 4. Profesores: lista + cuadrícula con pincel "No disponible" (rojo) y "Prefiere no" (ámbar); clases asignadas en azul; resumen de horas.
 5. Salones: lista + cuadrícula de ocupación por otros programas (rojo); capacidad, tipo, edificio, computadoras y proyector.
 6. Configuración: días activos, hora inicial y final (7 a 21 por defecto), periodo, formato de exportación.
@@ -308,7 +311,7 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
     - Su estado vive en `useInterfaz` (`panelMapa`, `panelGrupos`, `panelSalones`), no en la pantalla; así el humo los abre y los revisa con el render completo. `cargar` los cierra.
     - Al abrir uno, la pestaña pasa a Detalles. Los campos van uno debajo de otro, al ancho del panel.
     - Mientras corre el algoritmo, el formulario queda dentro de un `<fieldset disabled>`, con una nota.
-  - De los editores de datos están activos Mapa curricular, Profesores, Grupos y asignaciones y Salones; los demás y la Vista general aparecen en el menú desactivados ("pronto").
+  - De los editores de datos están activos Mapa curricular, Grupos y asignaciones, Restricciones, Profesores y Salones. Configuración y la Vista general aparecen en el menú desactivados ("pronto").
 - Al abrir, carga el respaldo de localStorage; si no hay, `datos/sintetico.json`. Arranca en Horarios con el grupo 931.
   - `cargar(proyecto, origen, alAbrir = proyecto)` toma la copia al abrir. Si el respaldo viene de un ejemplo (origen `sintetico` o `publicado`), `abrirRespaldo` usa como copia el ejemplo (`ejemplo(origen)`), no el respaldo: después de recargar la página sigue "(modificado)" y Restablecer regresa al ejemplo. Con otro origen (`archivo`, `corrida` o `nuevo`), la copia es la que guarda el respaldo (`alAbrir`, diciembre de 2026); un respaldo de antes, sin ella, usa el propio respaldo. Así, un proyecto nuevo, un archivo abierto o uno que ya pasó por una corrida conservan su base al recargar. El respaldo también guarda si había cambios sin guardar (`sinGuardar`).
 - Barra superior:
@@ -321,8 +324,12 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
     - las clases fijas (cuáles son y su día, hora, duración y salón).
     - Las posiciones de las clases no fijas no cuentan: una corrida las cambia todas y eso ya lo dice el origen.
   - Nuevo proyecto (diciembre de 2026): formulario bajo la barra (`FormularioNuevoProyecto`) con carrera, periodo y "Empezar con" (`proyectoNuevo` en `src/lib/proyecto.ts`, con el ejemplo sintético como base):
-    - Plantilla ISyTE (`plantillaISyTE`): configuración, materias, salones y restricciones del sintético; sin grupos, asignaciones, profesores ni horario. Las restricciones por grupos quedan con la lista vacía y su turno en `Restriccion.turno`, así que los grupos nuevos entran solos a las de su turno; las de profesores quedan vacías.
-    - En blanco (`proyectoEnBlanco`): solo la configuración.
+    - Plantilla ISyTE (`plantillaISyTE`): configuración, materias y salones del sintético; sin grupos, asignaciones, profesores ni horario. Restricciones, todas obligatorias y para todos:
+      - las dos horas universitarias (`HORAS_UNIVERSITARIAS`: jueves de 11 a 12 y de 16 a 17);
+      - Actividades ISyTE (`ACTIVIDADES_ISYTE`: jueves de 10 a 11).
+      - Ya no copia las restricciones del sintético. Hasta diciembre de 2026 copiaba las dos por grupos con la lista vacía y su turno.
+    - En blanco (`proyectoEnBlanco`): la configuración y las dos horas universitarias.
+    - `crearGrupo` sigue agregando el grupo a las restricciones por grupos de su turno, para los proyectos que las traigan (con `Restriccion.turno`). Las nuevas aplican a todos y no lo necesitan.
     - Si hay cambios sin guardar, avisa arriba del formulario y ofrece "Guardar antes". El proyecto nuevo se carga con origen `nuevo` ("Proyecto nuevo") y es la base de "(modificado)" y Restablecer, también después de recargar.
   - Abrir (`.json`, con revisión de la forma) y Guardar (descarga `crono-<periodo>.json` y marca el proyecto como guardado).
   - Cargar ejemplo (sintético) y Cargar horario publicado (`datos/horario-real.json`). Los dos van incluidos en el build.
@@ -404,8 +411,18 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
     - "Quitar semestre" solo si no tiene grupos (`puedeQuitarSemestre`); si tiene materias, la confirmación dice que se borran (`quitarSemestre`, con `quitarMaterias`).
     - Reordenar columnas arrastrando el encabezado, o con las flechas "Mover columna a la izquierda o derecha" (`reordenarColumnas`): la posición es el número de semestre. Entre vecinas se intercambian; más lejos, las de en medio se recorren. Las materias cambian de semestre según su nueva columna; los grupos conservan su clave y su semestre y reciben las materias que ahora están en su semestre; las restricciones por semestre se quedan con su número. La confirmación dice qué semestres cambian ("4.º → 7.º, 5.º → 4.º…") y, por grupo, qué sale y qué entra (`textoEfectoPorGrupo`). Las columnas que quedan sin materias ni grupos se conservan como vacías (`columnasVacias`).
   - `AvisoSubgrupos` arriba (cómputo o proyector pueden cambiar los subgrupos). "(modificado)" cuenta "las materias". Mientras corre el algoritmo, todo se desactiva y nada se arrastra.
+- Restricciones (`src/pantallas/Restricciones.tsx`, diciembre de 2026; lógica en `src/lib/restricciones.ts`; no cambia el algoritmo, las reglas ni `datos/`):
+  - Toda restricción que se crea o edita aquí aplica a todos los grupos (`aplicaA: { tipo: 'todos' }`). El id sale del nombre (`slugUnico` de `src/lib/ids.ts`, el mismo de `idDeMateria`).
+  - Tabla con nombre, días, desde, hasta, tipo y a quién aplica. Debajo, la semana con las que aplican a todos: obligatorias rayadas y preferentes en ámbar.
+  - Clic en una fila la abre en el panel derecho (`PanelRestricciones`, estado en `useInterfaz.panelRestricciones`). Formulario con nombre, días activos, desde, hasta y tipo; Guardar y Quitar (con confirmación en el panel), o Agregar y Cancelar.
+  - Validación (`validarRestriccion`): nombre no vacío, al menos un día activo, horas enteras con desde < hasta, dentro de `horaInicio` y `horaFin` (hasta es exclusiva).
+  - Según su alcance (`clasificar`):
+    - para todos: se editan y se quitan;
+    - por grupos (como las dos de Actividades ISyTE del sintético): "Aplica a: grupos 931, 941, 961", con "Aplicar a todos" (`aplicarATodos`, que quita `turno`) y Quitar;
+    - por profesores, salones o semestres: solo lectura, con la nota "Viene del archivo; esta pantalla solo crea restricciones para todos los grupos."
+  - Los cambios se ven en las cuadrículas y en la validación previa, que leen `proyecto.restricciones`. "(modificado)" cuenta "las restricciones". Mientras corre el algoritmo, todo se desactiva.
 - Salones (`src/pantallas/Salones.tsx`, diciembre de 2026; lógica en `src/lib/salones.ts` y `src/lib/subgrupos.ts`; no cambia el algoritmo, las reglas ni `datos/`):
-  - A la izquierda, la lista con búsqueda, con la capacidad (con "?" si está por confirmar) y si es de cómputo.
+  - A la izquierda, la lista con búsqueda, con la capacidad y si es de cómputo. `capacidadPorConfirmar` sigue en los datos, pero la interfaz ya no lo muestra (diciembre de 2026: se quitaron el "?" de la lista y el "(por confirmar)" del campo).
   - Datos editables: edificio, tipo, capacidad (entero de 1 o más; desactivada si es virtual), computadoras, proyector y virtual. El id solo se escribe al crear. Cambiar la capacidad quita `capacidadPorConfirmar` (`cambiarSalon`).
   - La misma cuadrícula con pincel que Profesores (`Cuadricula` y `aplicarPincel`), con los pinceles Ocupado y Borrar: pinta `Salon.ocupado` (ocupado por otro programa). No hay "prefiere no". Las clases del horario actual van en azul.
   - Restablecer regresa los datos y las horas ocupadas del salón a la copia al abrir (`restablecerSalon`, `mismoSalon`).
@@ -453,6 +470,7 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
   - Mapa curricular: `materias.test.ts` (id generado, validación, agregar a 931 y 932 sin tocar otros semestres, subgrupos por capacidad, optativa o semestre sin grupos, quitar con fijas y `Profesor.materias` vacía con el aviso, renombrar que conserva id, asignaciones, clases y `Profesor.materias`, horas de 0 a más, a 0 y otro número, HL de 2 a 0 y HT de 2 a 3 en la misma edición (las clases borradas y las reprogramadas se cuentan por separado), fijas que exceden, optativa en las dos direcciones, materias agregadas a mano y una corrida corta que cubre la materia nueva) y `cambios.test.ts` (las materias cuentan como cambio). El humo renderiza el mapa con los dos ejemplos y en blanco, el formulario (id generado y fijo), la confirmación, agregar (Grupos la muestra sin profesor), renombrar, quitar con la fija contada, "(modificado)", el JSON y los botones desactivados con la corrida.
   - Mover materias y semestres: `materias.test.ts` (mover del 6.º al 7.º: sale de 961 y entra a 972; `siguienteSemestre` y `puedeQuitarSemestre`; quitar un semestre sin grupos; intercambiar vecinas con la restricción por semestre intacta y el texto por grupo; llevar la columna 4.º a la posición del 7.º; optativas y materias agregadas a mano; una columna vacía que se mueve).  El humo: flechas (la primera no va a la izquierda), "Quitar semestre" desactivado con grupos, el 9.º vacío (se quita, no marca "(modificado)" y desactiva Agregar semestre), mover una materia con el selector de semestre del panel (la confirmación sale ahí y la materia entra a 972) y soltando una tarjeta, reordenar 3.º y 4.º (931 recibe las del 4.º y conserva su semestre), "(modificado)" y todo desactivado y sin arrastre con la corrida, con el selector del panel dentro del `fieldset` desactivado.
   - Formularios en el panel: `panel-mapa.test.ts` (`npm test`): `borradorCambiado`, `datosDeBorrador`, abrir otra tarjeta con y sin cambios, Cancelar, Descartar, Guardar desde el aviso (también con confirmación de por medio), guardar sin efecto y con efecto, borrador inválido, agregar que deja abierta la nueva, quitar que cierra, desmarcar optativa, mover por arrastre y `recargar`. El humo revisa que las tarjetas ya no tengan lápiz, basura ni "Mover a", el panel vacío, la tarjeta resaltada, el formulario vacío con el semestre de la columna, las confirmaciones debajo del formulario, el aviso de cambios sin guardar con sus tres botones y lo que hace cada uno, y, en Grupos y Salones, que el formulario y la confirmación salen en el panel (y no en el centro), que al crear o agregar queda seleccionado, que el panel se cierra y el `fieldset` desactivado con la corrida.
+  - Restricciones: `restricciones.test.ts` (`npm test`): validación, `datosDeBorrador`, `clasificar` y `textoAplicaA` con las del sintético, agregar con id único y para todos, que bloquee a todos en la aptitud, editar y quitar (las de solo lectura no se tocan) y "Aplicar a todos" (el 932 queda bloqueado el jueves de 10 a 11). `proyecto.test.ts`: las restricciones de las dos plantillas y un grupo nuevo de cualquier turno bloqueado el jueves de 10 a 11. El humo renderiza Restricciones con los dos ejemplos y en blanco, convierte la de Actividades ISyTE matutina, agrega, edita y quita una restricción (Horarios, JSON, "(modificado)" y Ejecutar), muestra una por profesores de solo lectura, revisa lo desactivado con la corrida y que Salones ya no muestre la capacidad por confirmar.
 - Etiqueta `entrega-2026-2`: la versión entregada el 3 de diciembre de 2026 (commit `670f1ff`). Lo posterior no cambia `src/algoritmo/` ni `datos/`: `git diff --stat entrega-2026-2 -- src/algoritmo datos` queda vacío, y la demo con semilla 6 sigue en 0 duras y 465 blandas.
 
 ## 7. Experimentos para el artículo
@@ -533,6 +551,7 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
     - Hora universitaria: jueves de 11 a 12 y de 16 a 17, para todos.
     - `actividades-isyte-matutino`: jueves de 10 a 11, para 931, 941 y 961.
     - `actividades-isyte-vespertino`: jueves de 16 a 17, para 932, 952, 972 y 982. Coincide con la hora universitaria.
+    - La Hora ISyTE real es jueves de 10 a 11 para todos los grupos. La vespertina fue un supuesto equivocado que se conserva en estos archivos para reproducir los resultados del reporte (sección 3).
 - `datos/sintetico.json`: lo genera `npm run generar:sintetico` (`scripts/generar-sintetico.ts`) a partir del archivo base, con semilla fija 20262; cada corrida produce el mismo archivo.
   - 18 profesores (P01 a P18), con los perfiles que definió el equipo:
     - 4 de tiempo completo: lunes a viernes de 7 a 21, con 2 o 3 bloques ocupados de 2 a 4 h.

@@ -23,6 +23,7 @@
 import { nombreClase, type Asignacion, type Clase, type Componente, type IdMateria, type Materia, type Proyecto } from '../modelo/index.ts'
 import { unirLista } from './cambios.ts'
 import { asignacionesDelGrupo } from './grupos.ts'
+import { slugUnico } from './ids.ts'
 import { nombreProfesor } from './profesores.ts'
 
 export const SEMESTRE_MIN = 3
@@ -44,16 +45,7 @@ export type DatosMateria = Omit<Materia, 'id'>
 
 /** Slug del nombre (sin acentos, minúsculas, guiones), único sin distinguir mayúsculas: base, base-2… */
 export function idDeMateria(nombre: string, existentes: readonly string[]): IdMateria {
-  const base =
-    nombre
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'materia'
-  const usados = new Set(existentes.map((x) => x.toLowerCase()))
-  if (!usados.has(base)) return base
-  for (let n = 2; ; n++) if (!usados.has(`${base}-${n}`)) return `${base}-${n}`
+  return slugUnico(nombre, existentes, 'materia')
 }
 
 export interface TextoMateria {

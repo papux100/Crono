@@ -14,6 +14,7 @@ import { useProyecto } from '@/store/proyecto'
 import { conNombresDeProfesor, nombreProfesor } from '@/lib/profesores'
 import { PanelGrupos } from '@/pantallas/Grupos'
 import { PanelMapa } from '@/pantallas/MapaCurricular'
+import { PanelRestricciones } from '@/pantallas/Restricciones'
 import { PanelSalones } from '@/pantallas/Salones'
 
 export function PanelDerecho() {
@@ -39,12 +40,13 @@ export function PanelDerecho() {
   )
 }
 
-/** Lo que muestra la pestaña Detalles según la pantalla: los formularios de Mapa curricular, Grupos y Salones, o la clase seleccionada. */
+/** Lo que muestra la pestaña Detalles según la pantalla: los formularios de Mapa curricular, Grupos, Salones y Restricciones, o la clase seleccionada. */
 function ContenidoDetalles() {
   const pantalla = useInterfaz((e) => e.pantalla)
   if (pantalla === 'mapa') return <PanelMapa />
   if (pantalla === 'grupos') return <PanelGrupos />
   if (pantalla === 'salones') return <PanelSalones />
+  if (pantalla === 'restricciones') return <PanelRestricciones />
   return <Detalles />
 }
 

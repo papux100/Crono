@@ -7,7 +7,7 @@ import { proyectoVacio, type Proyecto } from '@/modelo'
 // clase seleccionada, origen del proyecto, la corrida del algoritmo, lo que se edita en cada pantalla
 // y la copia del proyecto al abrirlo (para Restablecer y para marcar "(modificado)").
 
-export type Pantalla = 'horarios' | 'evaluacion' | 'ejecutar' | 'profesores' | 'grupos' | 'salones' | 'mapa'
+export type Pantalla = 'horarios' | 'evaluacion' | 'ejecutar' | 'profesores' | 'grupos' | 'salones' | 'mapa' | 'restricciones'
 export type TipoVista = 'grupo' | 'profesor' | 'salon'
 export type PestanaPanel = 'detalles' | 'algoritmo'
 
@@ -41,6 +41,13 @@ export interface PanelSalones {
   quitando: { id: string; elegidos: Record<string, string | null> } | null
 }
 
+/** Panel derecho de Restricciones: la restricción abierta (o el formulario de una nueva) y si se confirma quitarla. */
+export interface PanelRestricciones {
+  abierta: { modo: 'editar'; id: string } | { modo: 'agregar' } | null
+  quitando: boolean
+}
+
+export const PANEL_RESTRICCIONES_INICIAL: PanelRestricciones = { abierta: null, quitando: false }
 export const PANEL_GRUPOS_INICIAL: PanelGrupos = { creando: false, quitando: null }
 export const PANEL_SALONES_INICIAL: PanelSalones = { agregando: false, quitando: null }
 
@@ -74,10 +81,11 @@ interface EstadoInterfaz {
   guardado: Proyecto | null
   /** Semestres vacíos agregados con "Agregar semestre" en el Mapa curricular (solo en la sesión; no cambian el proyecto). */
   semestresVacios: number[]
-  /** Lo que muestra el panel derecho en Mapa curricular, Grupos y asignaciones y Salones (solo en la sesión). */
+  /** Lo que muestra el panel derecho en Mapa curricular, Grupos y asignaciones, Salones y Restricciones (solo en la sesión). */
   panelMapa: EstadoPanelMapa
   panelGrupos: PanelGrupos
   panelSalones: PanelSalones
+  panelRestricciones: PanelRestricciones
   irA: (pantalla: Pantalla) => void
   verVista: (tipo: TipoVista, id: string | null) => void
   seleccionarClase: (id: string | null) => void
@@ -95,6 +103,7 @@ interface EstadoInterfaz {
   setPanelMapa: (panel: EstadoPanelMapa) => void
   setPanelGrupos: (panel: PanelGrupos) => void
   setPanelSalones: (panel: PanelSalones) => void
+  setPanelRestricciones: (panel: PanelRestricciones) => void
   /** Cierra los formularios y confirmaciones del panel (al abrir otro proyecto). */
   limpiarPaneles: () => void
 }
@@ -118,6 +127,7 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   panelMapa: PANEL_MAPA_INICIAL,
   panelGrupos: PANEL_GRUPOS_INICIAL,
   panelSalones: PANEL_SALONES_INICIAL,
+  panelRestricciones: PANEL_RESTRICCIONES_INICIAL,
   irA: (pantalla) => set({ pantalla }),
   verVista: (tipo, id) => set({ vista: { tipo, id } }),
   seleccionarClase: (id) => set(id ? { claseSeleccionada: id, pestana: 'detalles' } : { claseSeleccionada: null }),
@@ -134,5 +144,7 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   setPanelMapa: (panelMapa) => set({ panelMapa, ...pestanaAlAbrir(!!panelMapa.abierta) }),
   setPanelGrupos: (panelGrupos) => set({ panelGrupos, ...pestanaAlAbrir(panelGrupos.creando || !!panelGrupos.quitando) }),
   setPanelSalones: (panelSalones) => set({ panelSalones, ...pestanaAlAbrir(panelSalones.agregando || !!panelSalones.quitando) }),
-  limpiarPaneles: () => set({ panelMapa: PANEL_MAPA_INICIAL, panelGrupos: PANEL_GRUPOS_INICIAL, panelSalones: PANEL_SALONES_INICIAL }),
+  setPanelRestricciones: (panelRestricciones) => set({ panelRestricciones, ...pestanaAlAbrir(!!panelRestricciones.abierta) }),
+  limpiarPaneles: () =>
+    set({ panelMapa: PANEL_MAPA_INICIAL, panelGrupos: PANEL_GRUPOS_INICIAL, panelSalones: PANEL_SALONES_INICIAL, panelRestricciones: PANEL_RESTRICCIONES_INICIAL }),
 }))

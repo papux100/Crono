@@ -155,7 +155,7 @@ export function Salones() {
           <>
             <span className="truncate font-medium">{s.id}</span>
             <span className={cn('ml-auto shrink-0 text-xs tabular-nums', !activo && 'text-muted-foreground')}>
-              {s.virtual ? 'en línea' : `${s.capacidad}${s.capacidadPorConfirmar ? '?' : ''}${s.computadoras ? ' · cómputo' : ''}`}
+              {s.virtual ? 'en línea' : `${s.capacidad}${s.computadoras ? ' · cómputo' : ''}`}
             </span>
           </>
         )}
@@ -307,7 +307,7 @@ function DatosDelSalon({ salon, deshabilitado, onCambiar }: { salon: Salon; desh
       </div>
       <div className="space-y-1">
         <Label htmlFor="salon-capacidad" className="text-xs text-muted-foreground">
-          Capacidad{salon.capacidadPorConfirmar && <span className="text-amber-700"> (por confirmar)</span>}
+          Capacidad
         </Label>
         <Input
           id="salon-capacidad"

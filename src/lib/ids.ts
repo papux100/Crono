@@ -8,6 +8,23 @@
 import type { Proyecto } from '../modelo/index.ts'
 
 /**
+ * Id generado de un nombre: slug sin acentos, en minúsculas y con guiones, único sin distinguir
+ * mayúsculas (base, base-2, base-3…). Con un nombre sin letras ni números usa `porDefecto`.
+ */
+export function slugUnico(nombre: string, existentes: readonly string[], porDefecto: string): string {
+  const base =
+    nombre
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || porDefecto
+  const usados = new Set(existentes.map((x) => x.toLowerCase()))
+  if (!usados.has(base)) return base
+  for (let n = 2; ; n++) if (!usados.has(`${base}-${n}`)) return `${base}-${n}`
+}
+
+/**
  * Error del id nuevo, o null si sirve: no vacío, sin espacios al inicio ni al final, y distinto de
  * los existentes sin distinguir mayúsculas (E45-301 y e45-301 se confunden a la vista).
  */
