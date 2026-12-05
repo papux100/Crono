@@ -90,8 +90,25 @@ export function resumenQuitarSalon(proyecto: Proyecto, id: IdSalon): ResumenQuit
   }
 }
 
-const seEnciman = (a: { dia: string; hora: number; duracion: number }, b: { dia: string; hora: number; duracion: number }) =>
-  a.dia === b.dia && a.hora < b.hora + b.duracion && b.hora < a.hora + a.duracion
+type Lugar = Pick<Clase, 'dia' | 'hora' | 'duracion'>
+
+const seEnciman = (a: Lugar, b: Lugar) => a.dia === b.dia && a.hora < b.hora + b.duracion && b.hora < a.hora + a.duracion
+
+/**
+ * El salón está libre en ese lugar: un virtual siempre; uno físico, sin `ocupado` en esas horas, sin
+ * restricción obligatoria por salones que lo nombre y sin otra clase de `otras` que se encime. No revisa
+ * capacidad ni equipo (eso es `salonCumple`).
+ */
+export function salonLibre(proyecto: Proyecto, salon: Salon, lugar: Lugar, otras: readonly Clase[]): boolean {
+  if (salon.virtual) return true
+  const horas = Array.from({ length: lugar.duracion }, (_, i) => lugar.hora + i)
+  if (salon.ocupado.some(([d, h]) => d === lugar.dia && horas.includes(h))) return false
+  const bloqueado = proyecto.restricciones.some(
+    (r) => r.tipo === 'obligatoria' && loNombra(r, salon.id) && r.dias.includes(lugar.dia) && horas.some((h) => h >= r.desde && h < r.hasta),
+  )
+  if (bloqueado) return false
+  return !otras.some((c) => c.salon === salon.id && seEnciman(c, lugar))
+}
 
 /**
  * Salones a los que se puede mover una clase fija del salón que se quita, conservando día y hora:
@@ -113,7 +130,6 @@ export function salonesAlternativos(
   const materia = proyecto.materias.find((m) => m.id === clase.materia)
   const alumnos = grupo ? alumnosPorBloque(grupo.alumnos, clase.subgrupo ? 2 : 1) : 0
   const dentro = clase.hora >= horaInicio && clase.hora + clase.duracion <= horaFin
-  const horas = Array.from({ length: clase.duracion }, (_, i) => clase.hora + i)
 
   // Dónde quedan las demás clases si se quita el salón: las del salón quitado solo si son fijas ya elegidas.
   const otras = proyecto.horario.flatMap((c): Clase[] => {
@@ -127,13 +143,7 @@ export function salonesAlternativos(
     if (s.id === quitado) return false
     if (dentro ? s.virtual : !s.virtual) return false
     if (materia ? !salonCumple(s, materia, clase.componente, alumnos) : !s.virtual && s.capacidad < alumnos) return false
-    if (s.virtual) return true
-    if (s.ocupado.some(([d, h]) => d === clase.dia && horas.includes(h))) return false
-    const bloqueado = proyecto.restricciones.some(
-      (r) => r.tipo === 'obligatoria' && loNombra(r, s.id) && r.dias.includes(clase.dia) && horas.some((h) => h >= r.desde && h < r.hasta),
-    )
-    if (bloqueado) return false
-    return !otras.some((c) => c.salon === s.id && seEnciman(c, clase))
+    return salonLibre(proyecto, s, clase, otras)
   })
 }
 

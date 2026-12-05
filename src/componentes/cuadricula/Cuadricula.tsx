@@ -1,6 +1,7 @@
 // Cuadrícula semanal reutilizable: columnas por día, filas por hora. Recibe los bloques ya armados
 // (texto, color, carril) y las casillas sombreadas, así sirve para las vistas por grupo, profesor y
-// salón, y para pintar la disponibilidad en la pantalla Profesores (prop `pintar`).
+// salón, para pintar la disponibilidad en la pantalla Profesores (prop `pintar`) y para acomodar clases
+// a mano en Horarios (prop `acomodar`).
 //
 // Colores (docs/contexto.md, sección 6): blanco disponible, gris rayado restricción, rojo no
 // disponible u ocupado, ámbar prefiere no, color de la materia en las clases, borde rojo si la
@@ -61,6 +62,25 @@ export interface PintarCuadricula {
   deshabilitado?: boolean
 }
 
+/**
+ * Acomodar clases a mano (Horarios): clic en una casilla, soltar algo en ella y arrastrar las clases.
+ * Mientras se coloca o se mueve algo, cada casilla de inicio se pinta en verde (`ok`) o en rojo
+ * (`choque`), con `data-estado`; donde el bloque se sale del horario (`fuera`) no se puede soltar.
+ */
+export interface AcomodarCuadricula {
+  /** Estado de cada casilla de inicio ("lun-7") mientras se coloca o se mueve algo; null si no. */
+  estados: ReadonlyMap<string, 'ok' | 'choque' | 'fuera'> | null
+  /** Clic en una casilla del horario configurado. */
+  onCasilla: (dia: Dia, hora: number) => void
+  /** Se soltó lo que se arrastra en una casilla (donde cabe). */
+  onSoltar: (dia: Dia, hora: number) => void
+  /** Empieza a arrastrarse una clase de la cuadrícula. */
+  onArrastrarClase: (id: string) => void
+  /** Terminó el arrastre (se haya soltado o no). */
+  onTerminarArrastre: () => void
+  deshabilitado?: boolean
+}
+
 interface Arrastre {
   desde: Casilla
   hasta: Casilla
@@ -75,9 +95,15 @@ interface Props {
   seleccionado?: string | null
   onSeleccionar?: (id: string) => void
   pintar?: PintarCuadricula
+  acomodar?: AcomodarCuadricula
 }
 
 const ALTO_HORA = 56
+
+const ESTILO_ACOMODO = {
+  ok: 'bg-emerald-500/25 ring-1 ring-inset ring-emerald-600/50',
+  choque: 'bg-red-500/20 ring-1 ring-inset ring-red-600/50',
+} as const
 
 const ESTILO_SOMBRA: Record<TipoSombra, React.CSSProperties> = {
   restriccion: {
@@ -88,7 +114,7 @@ const ESTILO_SOMBRA: Record<TipoSombra, React.CSSProperties> = {
   prefiereNo: { backgroundColor: 'rgb(245 158 11 / 0.2)' },
 }
 
-export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], seleccionado, onSeleccionar, pintar }: Props) {
+export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], seleccionado, onSeleccionar, pintar, acomodar }: Props) {
   // El rango se amplía si hay bloques fuera del horario (p. ej. la clase virtual fija de 21 a 23).
   const desde = Math.min(horaInicio, ...bloques.map((b) => b.inicio))
   const hasta = Math.max(horaFin, ...bloques.map((b) => b.inicio + b.duracion))
@@ -130,6 +156,11 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
     if (!activo || !arrastre) return new Set<string>()
     return new Set(casillasRectangulo(dias, horaInicio, horaFin, arrastre.desde, arrastre.hasta).map(([d, h]) => `${d}:${h}`))
   }, [activo, arrastre, dias, horaInicio, horaFin])
+
+  // Acomodar: con algo por colocar o arrastrándose (`estados`), los bloques dejan pasar los clics y el
+  // soltar a la casilla de abajo.
+  const acomodando = !!acomodar && !acomodar.deshabilitado
+  const estados = acomodando ? acomodar.estados : null
 
   return (
     <div
@@ -186,12 +217,38 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
             const sombra = sombras.filter((s) => s.dia === d && s.hora === h)
             const fuera = h < horaInicio || h >= horaFin
             const pintable = activo && !fuera
+            const estado = estados && !fuera ? (estados.get(`${d}-${h}`) ?? 'fuera') : undefined
+            const soltable = acomodando && (estado === 'ok' || estado === 'choque')
             return (
               <div
                 key={h}
-                className={cn('absolute inset-x-0 border-b border-dashed', fuera && 'bg-muted/60', pintable && 'cursor-crosshair select-none')}
+                className={cn(
+                  'absolute inset-x-0 border-b border-dashed',
+                  fuera && 'bg-muted/60',
+                  pintable && 'cursor-crosshair select-none',
+                  soltable && 'cursor-pointer',
+                )}
                 style={{ top: i * ALTO_HORA, height: ALTO_HORA, ...(sombra[0] ? ESTILO_SOMBRA[sombra[0].tipo] : {}) }}
                 title={sombra.map((s) => s.titulo).join('\n') || undefined}
+                data-casilla={acomodar ? `${d}-${h}` : undefined}
+                data-estado={estado}
+                onClick={acomodando && !fuera ? () => acomodar.onCasilla(d, h) : undefined}
+                onDragOver={
+                  soltable
+                    ? (e) => {
+                        e.preventDefault()
+                        e.dataTransfer.dropEffect = 'move'
+                      }
+                    : undefined
+                }
+                onDrop={
+                  soltable
+                    ? (e) => {
+                        e.preventDefault()
+                        acomodar.onSoltar(d, h)
+                      }
+                    : undefined
+                }
                 onPointerDown={
                   pintable
                     ? (e) => {
@@ -203,6 +260,7 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
                 }
                 onPointerEnter={pintable && arrastre ? () => setArrastre({ desde: arrastre.desde, hasta: [d, h] }) : undefined}
               >
+                {(estado === 'ok' || estado === 'choque') && <div className={cn('pointer-events-none absolute inset-0.5 rounded-sm', ESTILO_ACOMODO[estado])} />}
                 {vistaPrevia.has(`${d}:${h}`) && (
                   <div
                     className="pointer-events-none absolute inset-0.5 rounded-sm opacity-70 ring-2 ring-inset ring-foreground/40"
@@ -221,9 +279,21 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
                 onClick={() => onSeleccionar?.(b.id)}
                 title={`${b.nombre}\n${b.detalle}`}
                 tabIndex={pintar ? -1 : undefined}
+                draggable={acomodando || undefined}
+                onDragStart={
+                  acomodando
+                    ? (e) => {
+                        e.dataTransfer.setData('text/plain', b.id)
+                        e.dataTransfer.effectAllowed = 'move'
+                        acomodar.onArrastrarClase(b.id)
+                      }
+                    : undefined
+                }
+                onDragEnd={acomodando ? () => acomodar.onTerminarArrastre() : undefined}
                 className={cn(
                   'absolute overflow-hidden rounded-sm border-l-4 px-1 py-0.5 text-left leading-tight shadow-xs transition-shadow hover:shadow-md',
                   pintar && 'pointer-events-none opacity-85',
+                  estados && 'pointer-events-none opacity-60',
                   b.choque && 'ring-2 ring-red-600 ring-inset',
                   b.fija && 'border-y border-r border-dashed border-current [border-left-style:solid]',
                   seleccionado === b.id && 'outline-2 outline-offset-1 outline-primary',

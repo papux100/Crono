@@ -12,6 +12,7 @@ import { alumnosPorBloque } from '@/modelo'
 import { useInterfaz, type PestanaPanel } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
 import { conNombresDeProfesor, nombreProfesor } from '@/lib/profesores'
+import { AcomodarClase, PorAsignar, ZonaRegresar } from '@/pantallas/Acomodo'
 import { PanelGrupos } from '@/pantallas/Grupos'
 import { PanelMapa } from '@/pantallas/MapaCurricular'
 import { PanelRestricciones } from '@/pantallas/Restricciones'
@@ -40,13 +41,24 @@ export function PanelDerecho() {
   )
 }
 
-/** Lo que muestra la pestaña Detalles según la pantalla: los formularios de Mapa curricular, Grupos, Salones y Restricciones, o la clase seleccionada. */
+/**
+ * Lo que muestra la pestaña Detalles según la pantalla: los formularios de Mapa curricular, Grupos,
+ * Salones y Restricciones, o la clase seleccionada. En Horarios, sin clase seleccionada, los bloques por
+ * asignar; ahí se puede soltar una clase para regresarla.
+ */
 function ContenidoDetalles() {
   const pantalla = useInterfaz((e) => e.pantalla)
   if (pantalla === 'mapa') return <PanelMapa />
   if (pantalla === 'grupos') return <PanelGrupos />
   if (pantalla === 'salones') return <PanelSalones />
   if (pantalla === 'restricciones') return <PanelRestricciones />
+  if (pantalla === 'horarios') {
+    return (
+      <ZonaRegresar>
+        <Detalles acomodar />
+      </ZonaRegresar>
+    )
+  }
   return <Detalles />
 }
 
@@ -59,7 +71,7 @@ function Fila({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   )
 }
 
-function Detalles() {
+function Detalles({ acomodar = false }: { acomodar?: boolean }) {
   const id = useInterfaz((e) => e.claseSeleccionada)
   const proyecto = useProyecto((e) => e.proyecto)
   const actualizar = useProyecto((e) => e.actualizar)
@@ -67,6 +79,7 @@ function Detalles() {
   const { resultado, excluidas } = useEvaluacion()
   const clase = id ? proyecto.horario.find((c) => c.id === id) : undefined
   if (!clase) {
+    if (acomodar) return <PorAsignar />
     return <p className="pt-2 text-sm text-muted-foreground">Haz clic en un bloque de la cuadrícula para ver sus detalles.</p>
   }
   const materia = proyecto.materias.find((m) => m.id === clase.materia)
@@ -104,6 +117,7 @@ function Detalles() {
         deshabilitado={corriendo}
         onCambiar={(fija) => actualizar((p) => fijarClases(p, [clase.id], fija))}
       />
+      {acomodar && <AcomodarClase clase={clase} />}
       <div>
         <Fila etiqueta="Grupo">
           {clase.grupo}

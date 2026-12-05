@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { Progreso, ResultadoCorrida } from '@/algoritmo/memetico'
+import type { Movimiento } from '@/lib/colocar'
 import { PANEL_MAPA_INICIAL, type EstadoPanelMapa } from '@/lib/panel-mapa'
 import { proyectoVacio, type Proyecto } from '@/modelo'
 
@@ -86,6 +87,14 @@ interface EstadoInterfaz {
   panelGrupos: PanelGrupos
   panelSalones: PanelSalones
   panelRestricciones: PanelRestricciones
+  /** Horarios, modo de clic: el bloque o la clase que se coloca con el siguiente clic en una casilla. */
+  colocando: Movimiento | null
+  /** Horarios: lo que se arrastra (el `dataTransfer` no se puede leer en `dragover`). */
+  arrastre: Movimiento | null
+  /** Horarios: "Ver todos" en los bloques por asignar. */
+  porAsignarTodos: boolean
+  /** Horarios: aviso del salón de la última clase colocada o movida (ocupado, ninguno cumple). */
+  avisoColocar: string | null
   irA: (pantalla: Pantalla) => void
   verVista: (tipo: TipoVista, id: string | null) => void
   seleccionarClase: (id: string | null) => void
@@ -104,7 +113,11 @@ interface EstadoInterfaz {
   setPanelGrupos: (panel: PanelGrupos) => void
   setPanelSalones: (panel: PanelSalones) => void
   setPanelRestricciones: (panel: PanelRestricciones) => void
-  /** Cierra los formularios y confirmaciones del panel (al abrir otro proyecto). */
+  setColocando: (mov: Movimiento | null) => void
+  setArrastre: (mov: Movimiento | null) => void
+  setPorAsignarTodos: (todos: boolean) => void
+  setAvisoColocar: (aviso: string | null) => void
+  /** Cierra los formularios y confirmaciones del panel y el acomodo a mano de Horarios (al abrir otro proyecto). */
   limpiarPaneles: () => void
 }
 
@@ -128,6 +141,10 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   panelGrupos: PANEL_GRUPOS_INICIAL,
   panelSalones: PANEL_SALONES_INICIAL,
   panelRestricciones: PANEL_RESTRICCIONES_INICIAL,
+  colocando: null,
+  arrastre: null,
+  porAsignarTodos: false,
+  avisoColocar: null,
   irA: (pantalla) => set({ pantalla }),
   verVista: (tipo, id) => set({ vista: { tipo, id } }),
   seleccionarClase: (id) => set(id ? { claseSeleccionada: id, pestana: 'detalles' } : { claseSeleccionada: null }),
@@ -145,6 +162,19 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   setPanelGrupos: (panelGrupos) => set({ panelGrupos, ...pestanaAlAbrir(panelGrupos.creando || !!panelGrupos.quitando) }),
   setPanelSalones: (panelSalones) => set({ panelSalones, ...pestanaAlAbrir(panelSalones.agregando || !!panelSalones.quitando) }),
   setPanelRestricciones: (panelRestricciones) => set({ panelRestricciones, ...pestanaAlAbrir(!!panelRestricciones.abierta) }),
+  setColocando: (colocando) => set({ colocando }),
+  setArrastre: (arrastre) => set({ arrastre }),
+  setPorAsignarTodos: (porAsignarTodos) => set({ porAsignarTodos }),
+  setAvisoColocar: (avisoColocar) => set({ avisoColocar }),
   limpiarPaneles: () =>
-    set({ panelMapa: PANEL_MAPA_INICIAL, panelGrupos: PANEL_GRUPOS_INICIAL, panelSalones: PANEL_SALONES_INICIAL, panelRestricciones: PANEL_RESTRICCIONES_INICIAL }),
+    set({
+      panelMapa: PANEL_MAPA_INICIAL,
+      panelGrupos: PANEL_GRUPOS_INICIAL,
+      panelSalones: PANEL_SALONES_INICIAL,
+      panelRestricciones: PANEL_RESTRICCIONES_INICIAL,
+      colocando: null,
+      arrastre: null,
+      porAsignarTodos: false,
+      avisoColocar: null,
+    }),
 }))

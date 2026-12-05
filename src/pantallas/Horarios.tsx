@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Eraser, Lock, LockOpen, TriangleAlert } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Cuadricula, LeyendaCuadricula } from '@/componentes/cuadricula/Cuadricula'
+import { vistaPrevia } from '@/lib/colocar'
 import { useEvaluacion } from '@/lib/evaluacion'
 import { avisoAlDesfijar, clasesDelGrupo, desfijadasFueraDeHorario, fijarClases, textoDesfijadaFuera } from '@/lib/fijas'
 import { nombreClase } from '@/lib/formato'
@@ -14,6 +15,7 @@ import { armarVista } from '@/lib/vista'
 import type { Clase, Proyecto } from '@/modelo'
 import { useInterfaz, type TipoVista } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
+import { acomodarEn, arrastrarClase, BarraAcomodo, marcarParaColocar, terminarArrastre } from './Acomodo'
 
 const NOMBRE_TIPO: Record<TipoVista, string> = { grupo: 'Grupo', profesor: 'Profesor', salon: 'Salón' }
 
@@ -26,7 +28,9 @@ export function Horarios() {
   const irA = useInterfaz((e) => e.irA)
   const actualizar = useProyecto((e) => e.actualizar)
   const corriendo = useInterfaz((e) => e.corrida.estado === 'corriendo' || e.corrida.estado === 'cancelando')
-  const { conChoque } = useEvaluacion()
+  const { conChoque, excluidas } = useEvaluacion()
+  const colocando = useInterfaz((e) => e.colocando)
+  const arrastre = useInterfaz((e) => e.arrastre)
   const [limpiando, setLimpiando] = useState(false)
   const limpiar = resumenLimpiar(proyecto)
 
@@ -39,6 +43,24 @@ export function Horarios() {
   const datos = useMemo(() => armarVista(proyecto, vista.tipo, vista.id, conChoque), [proyecto, vista, conChoque])
   const desfijadasFuera = useMemo(() => desfijadasFueraDeHorario(proyecto).map((c) => nombreDeClase(proyecto, c)), [proyecto])
   const { configuracion } = proyecto
+
+  // Vista previa mientras se coloca o se mueve algo: verde sin violaciones duras nuevas, rojo con ellas.
+  const movimiento = corriendo ? null : (arrastre ?? colocando)
+  const salonVista = vista.tipo === 'salon' ? (vista.id ?? undefined) : undefined
+  const estados = useMemo(
+    () => (movimiento ? vistaPrevia(proyecto, movimiento, excluidas, salonVista) : null),
+    [proyecto, movimiento, excluidas, salonVista],
+  )
+
+  // Escape cancela el modo de clic.
+  useEffect(() => {
+    if (!colocando) return
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') marcarParaColocar(null)
+    }
+    window.addEventListener('keydown', alTeclear)
+    return () => window.removeEventListener('keydown', alTeclear)
+  }, [colocando])
 
   const cambiarTipo = (tipo: TipoVista) => {
     const lista = tipo === 'grupo' ? proyecto.grupos : tipo === 'profesor' ? proyecto.profesores : proyecto.salones
@@ -102,6 +124,8 @@ export function Horarios() {
 
       <DesfijadasFuera clases={desfijadasFuera} />
 
+      <BarraAcomodo />
+
       {vista.tipo === 'grupo' && vista.id && datos.bloques.length > 0 && (
         <FijarGrupo
           key={vista.id}
@@ -128,7 +152,7 @@ export function Horarios() {
           <button type="button" className="underline" onClick={() => irA('ejecutar')}>
             Ve a Ejecutar
           </button>{' '}
-          para generar uno.
+          para generar uno, o acomoda a mano los bloques por asignar del panel derecho.
         </p>
       )}
 
@@ -140,6 +164,14 @@ export function Horarios() {
         sombras={datos.sombras}
         seleccionado={seleccionada}
         onSeleccionar={seleccionarClase}
+        acomodar={{
+          estados,
+          onCasilla: acomodarEn,
+          onSoltar: acomodarEn,
+          onArrastrarClase: arrastrarClase,
+          onTerminarArrastre: terminarArrastre,
+          deshabilitado: corriendo,
+        }}
       />
       <LeyendaCuadricula tipos={vista.tipo === 'profesor' ? ['restriccion', 'ocupado', 'prefiereNo'] : vista.tipo === 'salon' ? ['restriccion', 'ocupado'] : ['restriccion']} />
     </div>

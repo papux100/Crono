@@ -1070,6 +1070,102 @@ try {
   debeContener(panelDe(html2), '<fieldset disabled=""', 'restricciones · formulario del panel desactivado con la corrida')
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
 
+  // Horarios: acomodar clases a mano en modo de clic (colocar, mover, regresar y cambiar salón).
+  const acomodo = await servidor.ssrLoadModule('/src/pantallas/Acomodo.tsx')
+  const col = await servidor.ssrLoadModule('/src/lib/colocar.ts')
+  type Mov = { tipo: 'bloque'; clave: string } | { tipo: 'clase'; id: string }
+  const primeraOk = (mov: Mov, salon?: string): [string, number] => {
+    const estados: Map<string, string> = col.vistaPrevia(proyectoActual(), mov, [], salon)
+    const clave = [...estados].find(([, e]) => e === 'ok')![0]
+    const [dia, hora] = clave.split('-')
+    return [dia, Number(hora)]
+  }
+  const porAsignar931 = () => col.delaVista(col.bloquesPorAsignar(proyectoActual()), { tipo: 'grupo', id: '931' }, false)
+  const horasDe = (bs: { duracion: number }[]) => bs.reduce((s, b) => s + b.duracion, 0)
+  archivo.cargarEjemplo('sintetico')
+  useInterfaz.getState().irA('horarios')
+  useInterfaz.getState().verVista('grupo', '931')
+  const antes931 = porAsignar931()
+  html2 = render('sintético · horarios con bloques por asignar')
+  debeContener(panelDe(html2), `${antes931.length} bloques por asignar (${horasDe(antes931)} h)`, 'acomodo · conteo del 931 en el panel')
+  debeContener(panelDe(html2), 'Ver todos', 'acomodo · interruptor Ver todos')
+  debeContener(panelDe(html2), 'aria-checked="false"', 'acomodo · Ver todos apagado')
+  debeContener(html2, 'draggable="true"', 'acomodo · bloques arrastrables')
+  noDebeContener(html2, 'data-estado=', 'acomodo · sin vista previa si no se coloca nada')
+  useInterfaz.getState().setPorAsignarTodos(true)
+  const todosLos = col.bloquesPorAsignar(proyectoActual())
+  debeContener(panelDe(render('sintético · ver todos')), `${todosLos.length} bloques por asignar (${horasDe(todosLos)} h)`, 'acomodo · Ver todos cuenta todo el horario')
+  useInterfaz.getState().setPorAsignarTodos(false)
+
+  // Colocar: clic en el bloque y luego en una casilla verde.
+  const bloque0 = antes931[0]
+  acomodo.marcarParaColocar({ tipo: 'bloque', clave: bloque0.clave })
+  html2 = render('sintético · colocando un bloque')
+  debeContener(html2, 'Colocando ', 'acomodo · barra de lo que se coloca')
+  debeContener(panelDe(html2), 'aria-pressed="true"', 'acomodo · el bloque queda marcado en el panel')
+  debeContener(html2, 'data-estado="ok"', 'acomodo · casillas verdes')
+  debeContener(html2, 'data-estado="choque"', 'acomodo · casillas rojas (hora universitaria)')
+  revisarSiempre(html2.includes('data-casilla="jue-11" data-estado="choque"'), 'acomodo · el jueves de 11 a 12 en rojo')
+  const [dia1, hora1] = primeraOk({ tipo: 'bloque', clave: bloque0.clave })
+  acomodo.acomodarEn(dia1, hora1)
+  const puesta = proyectoActual().horario.find((c) => c.grupo === '931' && c.materia === bloque0.materia && c.componente === bloque0.componente && c.fija && c.dia === dia1)
+  revisarSiempre(!!puesta && puesta.hora === hora1 && puesta.profesor === bloque0.profesor, 'acomodo · la clase colocada es fija, con su profesor, en la casilla')
+  revisarSiempre(useInterfaz.getState().claseSeleccionada === puesta?.id && useInterfaz.getState().colocando === null, 'acomodo · queda seleccionada y sale del modo de clic')
+  html2 = render('sintético · clase colocada')
+  debeContener(html2, '(modificado)', 'acomodo · barra modificada')
+  debeContener(html2, 'cambió: las clases fijas', 'acomodo · título de la marca')
+  debeContener(panelDe(html2), 'Quitar del horario', 'acomodo · Detalles con Quitar del horario')
+  debeContener(panelDe(html2), 'aria-label="Salón de la clase"', 'acomodo · Detalles con el salón')
+  revisarSiempre(JSON.parse(JSON.stringify(proyectoActual())).horario.some((c: { id: string; fija: boolean }) => c.id === puesta?.id && c.fija), 'guardar · el JSON lleva la clase colocada a mano')
+  acomodo.acomodarEn('mar', 20)
+  revisarSiempre(useInterfaz.getState().claseSeleccionada === null, 'acomodo · clic en una casilla sin nada por colocar quita la selección')
+  const despues931 = porAsignar931()
+  revisarSiempre(horasDe(despues931) === horasDe(antes931) - bloque0.duracion, 'acomodo · las horas colocadas salen de por asignar')
+  debeContener(panelDe(render('sintético · panel después de colocar')), `${despues931.length} bloques por asignar`, 'acomodo · el panel cuenta lo que falta')
+
+  // Mover con "Mover" de Detalles y luego clic en una casilla; en la vista por salón cambia el salón.
+  const idPuesta = puesta!.id
+  useInterfaz.getState().seleccionarClase(idPuesta)
+  acomodo.marcarParaColocar({ tipo: 'clase', id: idPuesta })
+  html2 = render('sintético · moviendo una clase')
+  debeContener(html2, 'Moviendo ', 'acomodo · barra de lo que se mueve')
+  debeContener(panelDe(html2), 'Haz clic en una casilla de la cuadrícula para moverla.', 'acomodo · Detalles en modo mover')
+  const otraOk = [...col.vistaPrevia(proyectoActual(), { tipo: 'clase', id: idPuesta }, [])].find(
+    ([k, e]: [string, string]) => e === 'ok' && k !== `${dia1}-${hora1}`,
+  )![0] as string
+  acomodo.acomodarEn(otraOk.split('-')[0], Number(otraOk.split('-')[1]))
+  const claseMovida = proyectoActual().horario.find((c) => c.id === idPuesta)!
+  revisarSiempre(`${claseMovida.dia}-${claseMovida.hora}` === otraOk && claseMovida.fija, 'acomodo · la clase movida queda en la casilla nueva, fija')
+  useInterfaz.getState().verVista('salon', 'E45-301')
+  acomodo.marcarParaColocar({ tipo: 'clase', id: idPuesta })
+  const [dia3, hora3] = primeraOk({ tipo: 'clase', id: idPuesta }, 'E45-301')
+  acomodo.acomodarEn(dia3, hora3)
+  revisarSiempre(proyectoActual().horario.find((c) => c.id === idPuesta)!.salon === 'E45-301', 'acomodo · en la vista por salón, mover cambia el salón')
+  acomodo.cambiarSalonDesdeDetalles(idPuesta, 'E45-201')
+  revisarSiempre(proyectoActual().horario.find((c) => c.id === idPuesta)!.salon === 'E45-201', 'acomodo · cambiar el salón desde Detalles')
+  useInterfaz.getState().verVista('grupo', '931')
+
+  // Regresar con "Quitar del horario".
+  acomodo.regresarAlPanel(idPuesta)
+  revisarSiempre(!proyectoActual().horario.some((c) => c.id === idPuesta), 'acomodo · Quitar del horario la quita')
+  revisarSiempre(useInterfaz.getState().claseSeleccionada === null, 'acomodo · sin selección después de regresarla')
+  debeContener(panelDe(render('sintético · clase regresada')), `${antes931.length} bloques por asignar (${horasDe(antes931)} h)`, 'acomodo · vuelve a por asignar')
+
+  // Con la corrida: nada se coloca ni se arrastra.
+  useInterfaz.getState().setCorrida({ estado: 'corriendo' })
+  acomodo.marcarParaColocar({ tipo: 'bloque', clave: bloque0.clave })
+  revisarSiempre(useInterfaz.getState().colocando === null, 'acomodo · con la corrida no entra al modo de clic')
+  html2 = render('sintético · acomodo con la corrida')
+  debeContener(panelDe(html2), 'Mientras corre el algoritmo no se acomodan clases.', 'acomodo · nota con la corrida')
+  noDebeContener(html2, 'draggable="true"', 'acomodo · nada se arrastra con la corrida')
+  revisarSiempre(/<button[^>]*disabled=""[^>]*data-bloque=/.test(panelDe(html2)), 'acomodo · bloques del panel desactivados con la corrida')
+  useInterfaz.getState().seleccionarClase(proyectoActual().horario[0].id)
+  html2 = panelDe(render('sintético · Detalles con la corrida'))
+  revisarSiempre(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Quitar del horario<\/button>/.test(html2), 'acomodo · Quitar del horario desactivado con la corrida')
+  revisarSiempre(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Mover<\/button>/.test(html2), 'acomodo · Mover desactivado con la corrida')
+  useInterfaz.getState().setCorrida({ estado: 'inactiva' })
+  useInterfaz.getState().seleccionarClase(null)
+
   // Volver a cargar el ejemplo quita la marca.
   archivo.cargarEjemplo('sintetico')
   noDebeContener(render('sintético · profesores recién cargado'), '(modificado)', 'profesores · barra superior al recargar')
