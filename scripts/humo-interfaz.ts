@@ -798,6 +798,71 @@ try {
   else (fallas++, console.log('FALLA  mapa · Quitar activo con la corrida'))
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
 
+  // Mapa curricular: mover materias y semestres por el menú (nuevas funcionalidades, Fase 4).
+  const escaparRe = (t: string) => t.replace(/[()]/g, (x) => `\\${x}`)
+  const botonActivo = (html: string, etiqueta: string) => new RegExp(`<button(?![^>]*disabled="")[^>]*aria-label="${escaparRe(etiqueta)}"`).test(html)
+  const botonInactivo = (html: string, etiqueta: string) =>
+    new RegExp(`<button[^>]*disabled=""[^>]*aria-label="${escaparRe(etiqueta)}"|<button[^>]*aria-label="${escaparRe(etiqueta)}"[^>]*disabled=""`).test(html)
+  const revisar = (ok: boolean, nombre: string) => (ok ? console.log(`ok     ${nombre}`) : (fallas++, console.log(`FALLA  ${nombre}`)))
+  archivo.cargarEjemplo('sintetico')
+  useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
+  useInterfaz.getState().irA('mapa')
+  html2 = render('sintético · mapa con controles de mover')
+  revisar(botonActivo(html2, 'Mover columna a la izquierda (4.º semestre)'), 'mapa · mover columna a la izquierda activo')
+  revisar(botonInactivo(html2, 'Mover columna a la izquierda (3.º semestre)'), 'mapa · la primera columna no va más a la izquierda')
+  revisar(botonInactivo(html2, 'Quitar 3.º semestre'), 'mapa · no se quita un semestre con grupos')
+  debeContener(html2, 'Mover a 7.º semestre', 'mapa · menú Mover a')
+  debeContener(html2, 'draggable="true"', 'mapa · tarjetas y columnas arrastrables')
+  revisar(/<button(?![^>]*disabled="")[^>]*>(?:(?!<\/button>).)*Agregar semestre<\/button>/.test(html2), 'mapa · Agregar semestre activo hasta 9')
+  // Agregar el 9.º (vacío, en la sesión): se puede quitar y ya no se puede agregar otro.
+  useInterfaz.getState().setSemestresVacios([9])
+  html2 = render('sintético · mapa con el 9.º vacío')
+  debeContener(html2, 'aria-label="9.º semestre"', 'mapa · columna 9.º')
+  revisar(botonActivo(html2, 'Quitar 9.º semestre'), 'mapa · el 9.º vacío se puede quitar')
+  revisar(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Agregar semestre<\/button>/.test(html2), 'mapa · Agregar semestre desactivado en 9')
+  noDebeContener(html2, '(modificado)', 'mapa · un semestre vacío no cambia el proyecto')
+  // Mover una materia del 6.º al 7.º: sale de 961 y entra a 972.
+  const deSexto = proyectoActual().materias.find((m) => m.semestre === 6)!
+  const materiaMovida = mat.moverMateria(proyectoActual(), deSexto.id, 7)
+  const lineasMover = mat.textoEfecto(materiaMovida.efecto, proyectoActual())
+  revisar(lineasMover[0].startsWith('Se agrega a 972 sin profesor') && lineasMover[1].startsWith('Se quita de 961'), `mapa · confirmación de mover: ${lineasMover.join(' ')}`)
+  useProyecto.getState().actualizar((p: Proyecto) => mat.moverMateria(p, deSexto.id, 7).proyecto)
+  useInterfaz.getState().irA('grupos')
+  useInterfaz.getState().verGrupo('972')
+  debeContener(render('sintético · grupos 972 con la materia movida'), deSexto.nombre, 'grupos · la materia movida entra a 972')
+  // Reordenar: la columna 3.º a la derecha intercambia 3.º y 4.º; 931 recibe las de 4.º.
+  const columnas = mat.semestresDelMapa(proyectoActual(), [9])
+  const reorden = mat.reordenarColumnas(proyectoActual(), columnas, 0, 1)
+  const htmlReorden = renderToString(
+    createElement(ConfirmarCambioMapa, {
+      titulo: '¿Mover la columna?',
+      confirmar: 'Mover columna',
+      lineas: mat.textoEfectoPorGrupo(reorden.efecto, proyectoActual()),
+      onConfirmar: () => {},
+      onCancelar: () => {},
+    }),
+  )
+  debeContener(htmlReorden, '931: salen ', 'mapa · confirmación de reordenar por grupo')
+  debeContener(htmlReorden, 'sin profesor', 'mapa · confirmación de reordenar con lo que entra')
+  const cuarto = proyectoActual().materias.find((m) => m.semestre === 4 && !m.optativa)!
+  useProyecto.getState().actualizar((p: Proyecto) => mat.reordenarColumnas(p, columnas, 0, 1).proyecto)
+  useInterfaz.getState().verGrupo('931')
+  html2 = render('sintético · grupos 931 tras reordenar')
+  debeContener(html2, cuarto.nombre, 'grupos · 931 recibe las materias del 4.º')
+  debeContener(html2, '(modificado)', 'mapa · barra modificada tras reordenar')
+  revisar(proyectoActual().grupos.find((g) => g.id === '931')!.semestre === 3, 'grupos · 931 conserva su semestre')
+  // Quitar el 9.º vacío.
+  useInterfaz.getState().setSemestresVacios([])
+  useInterfaz.getState().irA('mapa')
+  noDebeContener(render('sintético · mapa sin el 9.º'), 'aria-label="9.º semestre"', 'mapa · 9.º quitado')
+  // Con la corrida, nada se mueve.
+  useInterfaz.getState().setCorrida({ estado: 'corriendo' })
+  html2 = render('sintético · mapa de mover con la corrida')
+  revisar(botonInactivo(html2, 'Mover columna a la derecha (3.º semestre)'), 'mapa · flechas desactivadas con la corrida')
+  revisar(/<select[^>]*aria-label="Mover [^"]+ a otro semestre"[^>]*disabled=""/.test(html2), 'mapa · Mover a desactivado con la corrida')
+  noDebeContener(html2, 'draggable="true"', 'mapa · nada se arrastra con la corrida')
+  useInterfaz.getState().setCorrida({ estado: 'inactiva' })
+
   // Volver a cargar el ejemplo quita la marca.
   archivo.cargarEjemplo('sintetico')
   noDebeContener(render('sintético · profesores recién cargado'), '(modificado)', 'profesores · barra superior al recargar')

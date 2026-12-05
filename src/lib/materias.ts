@@ -345,3 +345,94 @@ export function textoEfecto(efecto: Efecto, proyecto: Pick<Proyecto, 'materias' 
   if (lineas.length === 0) lineas.push('No cambia ningún grupo.')
   return lineas
 }
+
+// ---------------------------------------------------------------------------
+// Mover materias y semestres (Fase 4)
+// ---------------------------------------------------------------------------
+
+/** Cambia el semestre de una materia, con la misma propagación: sale de los grupos del anterior y entra a los del nuevo. */
+export function moverMateria(proyecto: Proyecto, id: IdMateria, semestre: number): { proyecto: Proyecto; efecto: Efecto } {
+  return editarMateria(proyecto, id, { semestre })
+}
+
+/** El siguiente semestre para "Agregar semestre": el mayor más 1 (3 si no hay), o null si pasaría de 9. */
+export function siguienteSemestre(columnas: readonly number[]): number | null {
+  const siguiente = columnas.length ? Math.max(...columnas) + 1 : SEMESTRE_MIN
+  return siguiente <= SEMESTRE_MAX ? siguiente : null
+}
+
+/** Un semestre se puede quitar solo si no tiene grupos. */
+export const puedeQuitarSemestre = (proyecto: Pick<Proyecto, 'grupos'>, semestre: number) => !proyecto.grupos.some((g) => g.semestre === semestre)
+
+/** Quita un semestre sin grupos: borra sus materias (optativas incluidas) con `quitarMaterias`. */
+export function quitarSemestre(proyecto: Proyecto, semestre: number): { proyecto: Proyecto; efecto: Efecto; materias: Materia[] } {
+  const materias = proyecto.materias.filter((m) => m.semestre === semestre)
+  return {
+    ...quitarMaterias(
+      proyecto,
+      materias.map((m) => m.id),
+    ),
+    materias,
+  }
+}
+
+/**
+ * Lleva la columna `desde` a la posición `hasta` (índices de `columnas`). La posición k conserva su
+ * número de semestre `columnas[k]`: entre vecinas se intercambian; más lejos, las de en medio se
+ * recorren. Las materias toman el semestre de su nueva columna; los grupos conservan su clave y su
+ * semestre y reciben las materias que ahora tocan a su semestre (con la propagación de
+ * `aplicarMaterias`). Las restricciones por semestre se quedan con su número.
+ */
+export function reordenarColumnas(
+  proyecto: Proyecto,
+  columnas: readonly number[],
+  desde: number,
+  hasta: number,
+): { proyecto: Proyecto; efecto: Efecto; nuevoSemestre: Map<number, number> } {
+  const orden = [...columnas]
+  const [movida] = orden.splice(desde, 1)
+  orden.splice(hasta, 0, movida)
+  // La columna que queda en la posición k (antes el semestre orden[k]) pasa a ser el semestre columnas[k].
+  const nuevoSemestre = new Map(orden.map((anterior, k) => [anterior, columnas[k]]))
+  const r = aplicarMaterias(
+    proyecto,
+    proyecto.materias.map((m) => (nuevoSemestre.has(m.semestre) ? { ...m, semestre: nuevoSemestre.get(m.semestre)! } : m)),
+  )
+  return { ...r, nuevoSemestre }
+}
+
+/** Semestres de `columnas` que quedan sin materias ni grupos (para conservarlos como columnas vacías). */
+export function columnasVacias(proyecto: Pick<Proyecto, 'materias' | 'grupos'>, columnas: readonly number[]): number[] {
+  return columnas.filter((s) => !proyecto.materias.some((m) => m.semestre === s) && !proyecto.grupos.some((g) => g.semestre === s))
+}
+
+/**
+ * El efecto por grupo (para cambios de muchas materias, como reordenar columnas): "931: salen Lenguaje
+ * C y Organización de Computadoras (6 asignaciones y 10 clases, 1 fija); entran Paradigmas de la
+ * Programación sin profesor (3 asignaciones)."
+ */
+export function textoEfectoPorGrupo(efecto: Efecto, proyecto: Pick<Proyecto, 'materias' | 'profesores'>): string[] {
+  const nombre = (id: string) => proyecto.materias.find((m) => m.id === id)?.nombre ?? id
+  const lineas: string[] = []
+  for (const grupo of [...new Set(efecto.cambios.map((c) => c.grupo))]) {
+    const de = (tipo: CambioEnGrupo['tipo']) => efecto.cambios.filter((c) => c.grupo === grupo && c.tipo === tipo)
+    const partes: string[] = []
+    const salen = de('sale')
+    if (salen.length) {
+      const detalle = borrados(suma(salen, 'asignacionesBorradas'), suma(salen, 'clasesQuitadas'), suma(salen, 'fijasQuitadas'))
+      partes.push(`sale${salen.length === 1 ? '' : 'n'} ${unirLista(salen.map((c) => nombre(c.materia)))}${detalle ? ` (${detalle})` : ''}`)
+    }
+    const entran = de('entra')
+    if (entran.length) {
+      const n = suma(entran, 'asignacionesNuevas')
+      partes.push(`entra${entran.length === 1 ? '' : 'n'} ${unirLista(entran.map((c) => nombre(c.materia)))} sin profesor (${plural(n, 'asignación', 'asignaciones')})`)
+    }
+    const horas = de('horas')
+    if (horas.length) partes.push(`cambian las horas de ${unirLista(horas.map((c) => nombre(c.materia)))}`)
+    lineas.push(`${grupo}: ${partes.join('; ')}.`)
+  }
+  for (const id of efecto.profesoresSinMaterias) lineas.push(`${nombreProfesor(proyecto.profesores, id)} queda sin materias que pueda impartir.`)
+  if (lineas.length === 0) lineas.push('No cambia ningún grupo.')
+  return lineas
+}
+

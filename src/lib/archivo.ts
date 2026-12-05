@@ -42,6 +42,7 @@ export function cargar(proyecto: Proyecto, origen: Origen, alAbrir: Proyecto = p
   ui.seleccionarClase(null)
   ui.setProyectoAlAbrir(structuredClone(alAbrir))
   ui.setGuardado(proyecto)
+  ui.setSemestresVacios([])
   if (!proyecto.profesores.some((p) => p.id === ui.profesorEditado)) ui.verProfesor(proyecto.profesores[0]?.id ?? null)
   if (!proyecto.grupos.some((g) => g.id === ui.grupoEditado)) ui.verGrupo(proyecto.grupos[0]?.id ?? null)
   if (!proyecto.salones.some((s) => s.id === ui.salonEditado)) ui.verSalon(proyecto.salones[0]?.id ?? null)

@@ -56,6 +56,8 @@ interface EstadoInterfaz {
    * cambios sin guardar al recargar la página. Hay cambios sin guardar si el proyecto actual no es este.
    */
   guardado: Proyecto | null
+  /** Semestres vacíos agregados con "Agregar semestre" en el Mapa curricular (solo en la sesión; no cambian el proyecto). */
+  semestresVacios: number[]
   irA: (pantalla: Pantalla) => void
   verVista: (tipo: TipoVista, id: string | null) => void
   seleccionarClase: (id: string | null) => void
@@ -68,6 +70,7 @@ interface EstadoInterfaz {
   verSalon: (id: string | null) => void
   setProyectoAlAbrir: (proyecto: Proyecto) => void
   setGuardado: (proyecto: Proyecto | null) => void
+  setSemestresVacios: (semestres: number[]) => void
 }
 
 export const useInterfaz = create<EstadoInterfaz>()((set) => ({
@@ -83,6 +86,7 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   salonEditado: null,
   proyectoAlAbrir: proyectoVacio(),
   guardado: null,
+  semestresVacios: [],
   irA: (pantalla) => set({ pantalla }),
   verVista: (tipo, id) => set({ vista: { tipo, id } }),
   seleccionarClase: (id) => set(id ? { claseSeleccionada: id, pestana: 'detalles' } : { claseSeleccionada: null }),
@@ -95,4 +99,5 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   verSalon: (salonEditado) => set({ salonEditado }),
   setProyectoAlAbrir: (proyectoAlAbrir) => set({ proyectoAlAbrir }),
   setGuardado: (guardado) => set({ guardado }),
+  setSemestresVacios: (semestresVacios) => set({ semestresVacios }),
 }))

@@ -7,7 +7,24 @@ import datosSintetico from '../../datos/sintetico.json'
 import { evaluarProyecto } from '../algoritmo/aptitud.ts'
 import { ejecutar } from '../algoritmo/memetico.ts'
 import type { Clase, Proyecto } from '../modelo/index.ts'
-import { agregarMateria, editarMateria, efectoVacio, idDeMateria, quitarMateria, textoEfecto, validarMateria, type DatosMateria } from './materias.ts'
+import {
+  agregarMateria,
+  columnasVacias,
+  editarMateria,
+  efectoVacio,
+  idDeMateria,
+  moverMateria,
+  puedeQuitarSemestre,
+  quitarMateria,
+  quitarSemestre,
+  reordenarColumnas,
+  semestresDelMapa,
+  siguienteSemestre,
+  textoEfecto,
+  textoEfectoPorGrupo,
+  validarMateria,
+  type DatosMateria,
+} from './materias.ts'
 
 const sintetico = () => structuredClone(datosSintetico) as unknown as Proyecto
 const nueva = (cambios: Partial<DatosMateria> = {}): DatosMateria => ({
@@ -185,5 +202,96 @@ describe('editarMateria', () => {
     const otra = agregarMateria(p, nueva({ semestre: 5 }))
     expect(otra.proyecto.grupos.find((g) => g.id === '931')!.materias).toEqual(g931.materias)
     expect(textoEfecto(otra.efecto, otra.proyecto)).toEqual(['Se agrega a 952 sin profesor (2 asignaciones).'])
+  })
+})
+
+describe('mover materias y semestres', () => {
+  const delSemestre = (p: Proyecto, s: number) => p.materias.filter((m) => m.semestre === s && !m.optativa).map((m) => m.id)
+
+  test('mover una materia: sale de los grupos del semestre anterior y entra a los del nuevo', () => {
+    const p = sintetico()
+    const id = delSemestre(p, 6)[0]
+    const { proyecto, efecto } = moverMateria(p, id, 7)
+    expect(proyecto.grupos.find((g) => g.id === '961')!.materias).not.toContain(id)
+    expect(proyecto.grupos.find((g) => g.id === '972')!.materias).toContain(id)
+    expect(proyecto.asignaciones.filter((a) => a.materia === id).every((a) => a.grupo === '972' && a.profesor === null)).toBe(true)
+    const lineas = textoEfecto(efecto, p)
+    expect(lineas[0]).toMatch(/^Se agrega a 972 sin profesor \(\d+ asignaciones?\)\.$/)
+    expect(lineas[1]).toMatch(/^Se quita de 961: \d+ asignaciones?\.$/)
+  })
+
+  test('siguienteSemestre y puedeQuitarSemestre', () => {
+    expect(siguienteSemestre([3, 4, 5, 6, 7, 8])).toBe(9)
+    expect(siguienteSemestre([3, 9])).toBeNull()
+    expect(siguienteSemestre([])).toBe(3)
+    expect(puedeQuitarSemestre(sintetico(), 8)).toBe(false)
+    expect(puedeQuitarSemestre(sintetico(), 9)).toBe(true)
+  })
+
+  test('quitar un semestre sin grupos borra sus materias (también de grupos que las agregaron a mano)', () => {
+    const p = agregarMateria(sintetico(), nueva({ semestre: 9 })).proyecto
+    p.grupos.find((g) => g.id === '982')!.materias.push('computacion-cuantica')
+    p.asignaciones.push({ grupo: '982', materia: 'computacion-cuantica', componente: 'HC', profesor: null })
+    const { proyecto, efecto, materias } = quitarSemestre(p, 9)
+    expect(materias.map((m) => m.id)).toEqual(['computacion-cuantica'])
+    expect(semestresDelMapa(proyecto)).toEqual([3, 4, 5, 6, 7, 8])
+    expect(JSON.stringify(proyecto)).not.toContain('computacion-cuantica')
+    expect(textoEfecto(efecto, p)).toEqual(['Se quita de 982: 1 asignación.'])
+  })
+
+  test('intercambiar columnas vecinas: las materias cambian de semestre y los grupos reciben las de su semestre', () => {
+    const p = sintetico()
+    p.restricciones.push({ id: 'sem3', nombre: 'Solo 3.º', dias: ['vie'], desde: 7, hasta: 8, tipo: 'obligatoria', aplicaA: { tipo: 'semestres', ids: [3] } })
+    const tercero = delSemestre(p, 3)
+    const cuarto = delSemestre(p, 4)
+    const columnas = semestresDelMapa(p)
+    const { proyecto, efecto } = reordenarColumnas(p, columnas, 0, 1)
+    expect(delSemestre(proyecto, 4)).toEqual(tercero)
+    expect(delSemestre(proyecto, 3)).toEqual(cuarto)
+    expect(proyecto.grupos.map((g) => [g.id, g.semestre])).toEqual(p.grupos.map((g) => [g.id, g.semestre]))
+    expect(proyecto.grupos.find((g) => g.id === '931')!.materias).toEqual(cuarto)
+    expect(proyecto.grupos.find((g) => g.id === '941')!.materias.sort()).toEqual([...tercero].sort())
+    expect(proyecto.restricciones.find((r) => r.id === 'sem3')!.aplicaA).toEqual({ tipo: 'semestres', ids: [3] })
+    expect(proyecto.horario.some((c) => c.grupo === '931' && tercero.includes(c.materia))).toBe(false)
+    const lineas = textoEfectoPorGrupo(efecto, p)
+    expect(lineas.map((l) => l.split(':')[0])).toEqual(['931', '932', '941'])
+    const n931 = p.asignaciones.filter((a) => a.grupo === '931').length
+    expect(lineas[0]).toMatch(new RegExp(`^931: salen .+ \\(${n931} asignaciones y 1 clase, 1 fija\\); entran .+ sin profesor \\(\\d+ asignaciones\\)\\.$`))
+  })
+
+  test('llevar una columna lejos recorre las de en medio', () => {
+    const p = sintetico()
+    const antes = new Map([4, 5, 6, 7].map((s) => [s, delSemestre(p, s)]))
+    const { proyecto, nuevoSemestre } = reordenarColumnas(p, [3, 4, 5, 6, 7, 8], 1, 4)
+    expect([...nuevoSemestre]).toEqual([
+      [3, 3],
+      [5, 4],
+      [6, 5],
+      [7, 6],
+      [4, 7],
+      [8, 8],
+    ])
+    expect(delSemestre(proyecto, 4)).toEqual(antes.get(5))
+    expect(delSemestre(proyecto, 5)).toEqual(antes.get(6))
+    expect(delSemestre(proyecto, 6)).toEqual(antes.get(7))
+    expect(delSemestre(proyecto, 7)).toEqual(antes.get(4))
+  })
+
+  test('optativas y materias agregadas a mano: la optativa se mueve con su columna sin entrar a grupos; la agregada a mano se queda', () => {
+    const p = agregarMateria(sintetico(), nueva({ optativa: true })).proyecto
+    p.grupos.find((g) => g.id === '931')!.materias.push('base-datos')
+    const { proyecto } = reordenarColumnas(p, semestresDelMapa(p), 0, 1)
+    expect(proyecto.materias.find((m) => m.id === 'computacion-cuantica')!.semestre).toBe(4)
+    expect(proyecto.grupos.some((g) => g.materias.includes('computacion-cuantica'))).toBe(false)
+    expect(proyecto.grupos.find((g) => g.id === '931')!.materias).toContain('base-datos')
+  })
+
+  test('una columna vacía se puede mover y queda registrada como vacía', () => {
+    const p = sintetico()
+    const columnas = [3, 4, 5, 6, 7, 8, 9]
+    const { proyecto } = reordenarColumnas(p, columnas, 6, 5)
+    expect(columnasVacias(proyecto, columnas)).toEqual([]) // el 8 tiene al 982, aunque se quede sin materias
+    expect(delSemestre(proyecto, 9)).toEqual(delSemestre(p, 8))
+    expect(proyecto.grupos.find((g) => g.id === '982')!.materias).toEqual([])
   })
 })
