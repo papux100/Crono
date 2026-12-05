@@ -12,9 +12,9 @@ export type PestanaPanel = 'detalles' | 'algoritmo'
 
 /**
  * De dónde salió el proyecto. Con 'publicado' (datos/horario-real.json) la evaluación excluye las
- * reglas de profesor.
+ * reglas de profesor. 'nuevo' es un proyecto creado con "Nuevo proyecto" (plantilla o en blanco).
  */
-export type Origen = 'sintetico' | 'publicado' | 'archivo' | 'corrida'
+export type Origen = 'sintetico' | 'publicado' | 'archivo' | 'corrida' | 'nuevo'
 
 export type EstadoCorrida = 'inactiva' | 'corriendo' | 'cancelando' | 'terminada' | 'error'
 
@@ -48,9 +48,14 @@ interface EstadoInterfaz {
   /**
    * Copia del proyecto al abrirlo (archivo o ejemplo). Si la app arranca con el respaldo de un
    * ejemplo, es el ejemplo; si no, el respaldo. Restablecer vuelve a ella y "(modificado)" compara
-   * contra ella. No se guarda en el JSON ni en el respaldo.
+   * contra ella. No se guarda en el JSON; el respaldo la guarda cuando el origen no es un ejemplo.
    */
   proyectoAlAbrir: Proyecto
+  /**
+   * El proyecto (la misma referencia) tal como estaba al abrirlo o al último Guardar; null si ya había
+   * cambios sin guardar al recargar la página. Hay cambios sin guardar si el proyecto actual no es este.
+   */
+  guardado: Proyecto | null
   irA: (pantalla: Pantalla) => void
   verVista: (tipo: TipoVista, id: string | null) => void
   seleccionarClase: (id: string | null) => void
@@ -62,6 +67,7 @@ interface EstadoInterfaz {
   verGrupo: (id: string | null) => void
   verSalon: (id: string | null) => void
   setProyectoAlAbrir: (proyecto: Proyecto) => void
+  setGuardado: (proyecto: Proyecto | null) => void
 }
 
 export const useInterfaz = create<EstadoInterfaz>()((set) => ({
@@ -76,6 +82,7 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   grupoEditado: null,
   salonEditado: null,
   proyectoAlAbrir: proyectoVacio(),
+  guardado: null,
   irA: (pantalla) => set({ pantalla }),
   verVista: (tipo, id) => set({ vista: { tipo, id } }),
   seleccionarClase: (id) => set(id ? { claseSeleccionada: id, pestana: 'detalles' } : { claseSeleccionada: null }),
@@ -87,4 +94,5 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   verGrupo: (grupoEditado) => set({ grupoEditado }),
   verSalon: (salonEditado) => set({ salonEditado }),
   setProyectoAlAbrir: (proyectoAlAbrir) => set({ proyectoAlAbrir }),
+  setGuardado: (guardado) => set({ guardado }),
 }))

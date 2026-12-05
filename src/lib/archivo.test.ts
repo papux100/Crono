@@ -4,7 +4,8 @@
 import { describe, expect, test } from 'vitest'
 import { useInterfaz } from '../store/interfaz.ts'
 import { useProyecto } from '../store/proyecto.ts'
-import { abrirRespaldo, cargar, ejemplo } from './archivo.ts'
+import { abrirRespaldo, cargar, ejemplo, haySinGuardar, respaldoActual } from './archivo.ts'
+import { proyectoNuevo } from './proyecto.ts'
 import { cambiosDesdeAbrir } from './cambios.ts'
 
 /** El sintético con P01 sin horas ocupadas, como quedaría en el respaldo tras editarlo. */
@@ -45,5 +46,36 @@ describe('abrirRespaldo', () => {
     const proyecto = sinteticoModificado()
     cargar(proyecto, 'archivo')
     expect(useInterfaz.getState().proyectoAlAbrir).toEqual(proyecto)
+  })
+
+  test('proyecto nuevo: el respaldo guarda la copia al abrir y los cambios sin guardar', () => {
+    const nuevo = proyectoNuevo(ejemplo('sintetico'), { carrera: 'ISC', periodo: '2027-1' }, 'plantilla')
+    cargar(nuevo, 'nuevo')
+    expect(haySinGuardar()).toBe(false)
+    expect(respaldoActual().sinGuardar).toBeUndefined()
+    useProyecto.getState().actualizar((p) => ({ ...p, salones: p.salones.slice(1) }))
+    expect(haySinGuardar()).toBe(true)
+    const respaldo = JSON.parse(JSON.stringify(respaldoActual()))
+    expect(respaldo.alAbrir).toEqual(nuevo)
+    expect(respaldo.sinGuardar).toBe(true)
+    cargar(ejemplo('sintetico'), 'sintetico')
+    abrirRespaldo(respaldo)
+    expect(useInterfaz.getState().origen).toBe('nuevo')
+    expect(useInterfaz.getState().proyectoAlAbrir).toEqual(nuevo)
+    expect(cambiosDesdeAbrir(useProyecto.getState().proyecto, useInterfaz.getState().proyectoAlAbrir)).toEqual(['los salones'])
+    expect(haySinGuardar()).toBe(true)
+  })
+
+  test('después de una corrida, la base sigue siendo la copia al abrir; un ejemplo no guarda copia', () => {
+    const nuevo = proyectoNuevo(ejemplo('sintetico'), { carrera: 'ISC', periodo: '2027-1' }, 'blanco')
+    cargar(nuevo, 'nuevo')
+    useProyecto.getState().actualizar((p) => ({ ...p, configuracion: { ...p.configuracion, periodo: '2027-2' } }))
+    useInterfaz.getState().setOrigen('corrida')
+    const respaldo = respaldoActual()
+    expect(respaldo.alAbrir).toEqual(nuevo)
+    abrirRespaldo(JSON.parse(JSON.stringify(respaldo)))
+    expect(useInterfaz.getState().proyectoAlAbrir).toEqual(nuevo)
+    cargar(ejemplo('sintetico'), 'sintetico')
+    expect(respaldoActual().alAbrir).toBeUndefined()
   })
 })

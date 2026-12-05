@@ -624,6 +624,102 @@ try {
   else (fallas++, console.log('FALLA  profesores · Nombre activo con la corrida'))
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
 
+  // Nuevo proyecto (en blanco y plantilla ISyTE) y Limpiar horario (nuevas funcionalidades, Fase 2).
+  const { FormularioNuevoProyecto } = await servidor.ssrLoadModule('/src/componentes/BarraSuperior.tsx')
+  const { ConfirmarLimpiarHorario } = await servidor.ssrLoadModule('/src/pantallas/Horarios.tsx')
+  const datosNuevos = { carrera: 'ISC', periodo: '2027-1' }
+  archivo.cargar(dpr.proyectoNuevo(archivo.ejemplo('sintetico'), datosNuevos, 'blanco'), 'nuevo')
+  for (const pantalla of ['horarios', 'evaluacion', 'ejecutar', 'profesores', 'grupos', 'salones'] as const) {
+    useInterfaz.getState().irA(pantalla)
+    html2 = render(`en blanco · ${pantalla}`)
+    debeContener(html2, 'Proyecto nuevo', `en blanco · ${pantalla} con su origen`)
+    noDebeContener(html2, '(modificado)', `en blanco · ${pantalla} sin cambios`)
+    if (pantalla === 'grupos') debeContener(html2, 'no tiene grupos ni materias', 'en blanco · grupos')
+    if (pantalla === 'salones') debeContener(html2, 'Este proyecto no tiene salones.', 'en blanco · salones')
+    if (pantalla === 'profesores') debeContener(html2, 'no tiene profesores', 'en blanco · profesores')
+    if (pantalla === 'ejecutar') {
+      for (const falta of ['No hay materias: agrégalas en Mapa curricular.', 'No hay grupos: crea uno en Grupos y asignaciones.', 'No hay salones físicos: agrega uno en Salones.'])
+        debeContener(html2, falta, 'en blanco · ejecutar explica qué falta')
+      if (correrDesactivado(html2)) console.log('ok     en blanco · Correr desactivado')
+      else (fallas++, console.log('FALLA  en blanco · Correr activo'))
+    }
+  }
+  useInterfaz.getState().irA('horarios')
+  for (const [tipo, texto] of [['grupo', 'No hay grupos en este proyecto'], ['profesor', 'No hay profesores en este proyecto'], ['salon', 'No hay salones en este proyecto']] as const) {
+    useInterfaz.getState().verVista(tipo, null)
+    debeContener(render(`en blanco · horarios por ${tipo}`), texto, `en blanco · horarios por ${tipo}`)
+  }
+  useInterfaz.getState().verVista('grupo', null)
+  if (proyectoActual().configuracion.carrera === 'ISC' && proyectoActual().materias.length === 0 && proyectoActual().salones.length === 0)
+    console.log('ok     en blanco · solo la configuración, con la carrera nueva')
+  else (fallas++, console.log('FALLA  en blanco · no está vacío'))
+
+  // Plantilla ISyTE: materias, salones y restricciones; un grupo nuevo entra solo a Actividades ISyTE.
+  archivo.cargar(dpr.proyectoNuevo(archivo.ejemplo('sintetico'), datosNuevos, 'plantilla'), 'nuevo')
+  const sint = archivo.ejemplo('sintetico')
+  if (proyectoActual().materias.length === sint.materias.length && proyectoActual().salones.length === sint.salones.length && proyectoActual().grupos.length === 0)
+    console.log('ok     plantilla · materias y salones del sintético, sin grupos')
+  else (fallas++, console.log('FALLA  plantilla · contenido inesperado'))
+  useProyecto.getState().actualizar((p: Proyecto) => grp.crearGrupo(p, { semestre: 3, turno: 'matutino', alumnos: 25 }).proyecto)
+  const actividades = proyectoActual().restricciones.find((r) => r.id === 'actividades-isyte-matutino')!
+  if (actividades.aplicaA.tipo === 'grupos' && actividades.aplicaA.ids.join() === '931') console.log('ok     plantilla · 931 entra a Actividades ISyTE matutino')
+  else (fallas++, console.log('FALLA  plantilla · 931 no entró a Actividades ISyTE matutino'))
+  useInterfaz.getState().irA('grupos')
+  useInterfaz.getState().verGrupo('931')
+  debeContener(render('plantilla · grupos con 931'), 'Proyecto nuevo<!-- --> (modificado)', 'plantilla · (modificado) tras crear un grupo')
+
+  // El respaldo de un proyecto nuevo conserva su base y los cambios sin guardar al recargar.
+  const respaldoNuevo = JSON.parse(JSON.stringify(archivo.respaldoActual()))
+  archivo.cargarEjemplo('sintetico')
+  archivo.abrirRespaldo(respaldoNuevo)
+  debeContener(render('plantilla · respaldo recargado'), 'Proyecto nuevo<!-- --> (modificado)', 'respaldo · proyecto nuevo sigue modificado')
+  if (archivo.haySinGuardar()) console.log('ok     respaldo · sigue con cambios sin guardar')
+  else (fallas++, console.log('FALLA  respaldo · perdió los cambios sin guardar'))
+
+  // El formulario, con y sin cambios sin guardar.
+  const htmlNuevo = renderToString(
+    createElement(FormularioNuevoProyecto, { inicial: datosNuevos, sinGuardar: true, onGuardar: () => {}, onCrear: () => {}, onCancelar: () => {} }),
+  )
+  for (const texto of ['Plantilla ISyTE', 'En blanco', 'Hay cambios sin guardar', 'Guardar antes', 'Crear proyecto', 'value="2027-1"'])
+    debeContener(htmlNuevo, texto, 'nuevo proyecto · formulario')
+  noDebeContener(
+    renderToString(createElement(FormularioNuevoProyecto, { inicial: datosNuevos, sinGuardar: false, onGuardar: () => {}, onCrear: () => {}, onCancelar: () => {} })),
+    'Hay cambios sin guardar',
+    'nuevo proyecto · sin aviso si no hay cambios',
+  )
+  archivo.cargarEjemplo('sintetico')
+  if (!archivo.haySinGuardar()) console.log('ok     nuevo proyecto · recién cargado no tiene cambios sin guardar')
+  else (fallas++, console.log('FALLA  nuevo proyecto · recién cargado con cambios sin guardar'))
+
+  // Limpiar horario: la confirmación con el conteo y el horario solo con las fijas.
+  useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
+  const resumenLimpio = dpr.resumenLimpiar(proyectoActual())
+  useInterfaz.getState().irA('horarios')
+  useInterfaz.getState().verVista('grupo', '931')
+  html2 = render('sintético · horarios con Limpiar horario')
+  if (/<button(?![^>]*disabled="")[^>]*>(?:(?!<\/button>).)*Limpiar horario<\/button>/.test(html2)) console.log('ok     horarios · Limpiar horario activo')
+  else (fallas++, console.log('FALLA  horarios · Limpiar horario desactivado'))
+  debeContener(
+    renderToString(createElement(ConfirmarLimpiarHorario, { resumen: resumenLimpio, onConfirmar: () => {}, onCancelar: () => {} })),
+    `Se quitarán ${resumenLimpio.quitadas} clases no fijas de todo el horario (todos los grupos). La clase fija se queda.`,
+    'horarios · confirmación de limpiar',
+  )
+  useProyecto.getState().actualizar(dpr.limpiarHorario)
+  if (JSON.parse(JSON.stringify(proyectoActual())).horario.every((c: { fija: boolean }) => c.fija) && proyectoActual().horario.length === resumenLimpio.fijas)
+    console.log('ok     guardar · tras limpiar solo quedan las fijas')
+  else (fallas++, console.log('FALLA  guardar · quedaron clases no fijas'))
+  html2 = render('sintético · horarios limpio')
+  if (/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Limpiar horario<\/button>/.test(html2)) console.log('ok     horarios · Limpiar horario desactivado sin no fijas')
+  else (fallas++, console.log('FALLA  horarios · Limpiar horario activo sin no fijas'))
+  useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
+  useInterfaz.getState().setCorrida({ estado: 'corriendo' })
+  html2 = render('sintético · barra y horarios con la corrida')
+  for (const boton of ['Limpiar horario', 'Nuevo proyecto']) {
+    if (new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2)) console.log(`ok     ${boton} desactivado con la corrida`)
+    else (fallas++, console.log(`FALLA  ${boton} activo con la corrida`))
+  }
+  useInterfaz.getState().setCorrida({ estado: 'inactiva' })
+
   // Volver a cargar el ejemplo quita la marca.
   archivo.cargarEjemplo('sintetico')
   noDebeContener(render('sintético · profesores recién cargado'), '(modificado)', 'profesores · barra superior al recargar')

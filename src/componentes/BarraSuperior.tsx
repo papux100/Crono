@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react'
-import { Check, FileJson, FolderOpen, Landmark, Pencil, Play, Save, X } from 'lucide-react'
+import { Check, FileJson, FilePlus, FolderOpen, Landmark, Pencil, Play, Save, TriangleAlert, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { cargar, cargarEjemplo, descargar, leerArchivo } from '@/lib/archivo'
+import { cargar, cargarEjemplo, ejemplo, guardar, leerArchivo } from '@/lib/archivo'
 import { cambiosDesdeAbrir, unirLista } from '@/lib/cambios'
-import { cambiarDatosProyecto, validarDatosProyecto, type DatosProyecto } from '@/lib/proyecto'
+import { cambiarDatosProyecto, proyectoNuevo, validarDatosProyecto, type DatosProyecto, type Inicio } from '@/lib/proyecto'
+import { cn } from '@/lib/utils'
 import { useInterfaz, type Origen } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
 
@@ -14,6 +15,7 @@ const NOMBRE_ORIGEN: Record<Origen, string> = {
   publicado: 'Horario publicado',
   archivo: 'Archivo abierto',
   corrida: 'Horario generado',
+  nuevo: 'Proyecto nuevo',
 }
 
 export function BarraSuperior() {
@@ -29,6 +31,8 @@ export function BarraSuperior() {
   const entrada = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [editando, setEditando] = useState(false)
+  const [creando, setCreando] = useState(false)
+  const sinGuardar = useInterfaz((e) => e.guardado) !== proyecto
   const actualizar = useProyecto((e) => e.actualizar)
 
   const abrir = async (archivo: File | undefined) => {
@@ -84,10 +88,13 @@ export function BarraSuperior() {
             e.target.value = ''
           }}
         />
+        <Button variant="ghost" size="sm" disabled={corriendo} onClick={() => setCreando(true)}>
+          <FilePlus /> Nuevo proyecto
+        </Button>
         <Button variant="ghost" size="sm" disabled={corriendo} onClick={() => entrada.current?.click()}>
           <FolderOpen /> Abrir
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => descargar(useProyecto.getState().proyecto)}>
+        <Button variant="ghost" size="sm" onClick={guardar}>
           <Save /> Guardar
         </Button>
         <Button variant="ghost" size="sm" disabled={corriendo} onClick={() => cargarEjemplo('sintetico')}>
@@ -107,6 +114,21 @@ export function BarraSuperior() {
           <Play /> Ejecutar
         </Button>
       </div>
+
+      {creando && !corriendo && (
+        <div className="basis-full">
+          <FormularioNuevoProyecto
+            inicial={{ carrera: configuracion.carrera, periodo: configuracion.periodo }}
+            sinGuardar={sinGuardar}
+            onGuardar={guardar}
+            onCrear={(datos, inicio) => {
+              cargar(proyectoNuevo(ejemplo('sintetico'), datos, inicio), 'nuevo')
+              setCreando(false)
+            }}
+            onCancelar={() => setCreando(false)}
+          />
+        </div>
+      )}
     </header>
   )
 }
@@ -158,6 +180,87 @@ export function DatosProyectoEditor({
         <X />
       </Button>
       {!valido && <span className="text-xs text-destructive">{Object.values(errores).join(' ')}</span>}
+    </div>
+  )
+}
+
+const INICIOS: { inicio: Inicio; nombre: string; detalle: string }[] = [
+  {
+    inicio: 'plantilla',
+    nombre: 'Plantilla ISyTE',
+    detalle: 'Configuración, materias, salones y restricciones del ejemplo; sin grupos, profesores ni horario.',
+  },
+  { inicio: 'blanco', nombre: 'En blanco', detalle: 'Solo la configuración (días y horas); todo lo demás vacío.' },
+]
+
+/**
+ * Formulario "Nuevo proyecto": carrera, periodo y con qué empezar. Si hay cambios sin guardar, avisa
+ * antes y ofrece Guardar. El proyecto nuevo pasa a ser la base de "(modificado)" y Restablecer.
+ */
+export function FormularioNuevoProyecto({
+  inicial,
+  sinGuardar,
+  onGuardar,
+  onCrear,
+  onCancelar,
+}: {
+  inicial: DatosProyecto
+  sinGuardar: boolean
+  onGuardar: () => void
+  onCrear: (datos: DatosProyecto, inicio: Inicio) => void
+  onCancelar: () => void
+}) {
+  const [datos, setDatos] = useState(inicial)
+  const [inicio, setInicio] = useState<Inicio>('plantilla')
+  const errores = validarDatosProyecto(datos)
+  const valido = Object.keys(errores).length === 0
+  return (
+    <div className="mt-1 space-y-3 rounded-md border bg-muted/30 p-3 text-sm" role="group" aria-label="Nuevo proyecto">
+      <div className="font-medium">Nuevo proyecto</div>
+      {sinGuardar && (
+        <div className="flex flex-wrap items-center gap-2 text-amber-700" role="status">
+          <TriangleAlert className="size-4 shrink-0" />
+          <span>Hay cambios sin guardar en el proyecto actual; se pierden al crear el nuevo.</span>
+          <Button size="sm" variant="outline" className="text-foreground" onClick={onGuardar}>
+            <Save /> Guardar antes
+          </Button>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <label className="space-y-1">
+          <span className="text-xs text-muted-foreground">Carrera</span>
+          <Input className="h-8 w-40" value={datos.carrera} aria-invalid={!!errores.carrera} onChange={(e) => setDatos({ ...datos, carrera: e.target.value })} />
+        </label>
+        <label className="space-y-1">
+          <span className="text-xs text-muted-foreground">Periodo</span>
+          <Input className="h-8 w-32" value={datos.periodo} aria-invalid={!!errores.periodo} onChange={(e) => setDatos({ ...datos, periodo: e.target.value })} />
+        </label>
+      </div>
+      <div className="space-y-1" role="radiogroup" aria-label="Empezar con">
+        <div className="text-xs text-muted-foreground">Empezar con</div>
+        {INICIOS.map((x) => (
+          <button
+            key={x.inicio}
+            type="button"
+            role="radio"
+            aria-checked={inicio === x.inicio}
+            onClick={() => setInicio(x.inicio)}
+            className={cn('block w-full max-w-xl rounded-md border px-3 py-1.5 text-left', inicio === x.inicio ? 'border-primary bg-background' : 'hover:bg-accent')}
+          >
+            <span className="font-medium">{x.nombre}</span>
+            <span className="block text-xs text-muted-foreground">{x.detalle}</span>
+          </button>
+        ))}
+      </div>
+      {!valido && <p className="text-xs text-destructive">{Object.values(errores).join(' ')}</p>}
+      <div className="flex gap-2">
+        <Button size="sm" disabled={!valido} onClick={() => onCrear(datos, inicio)}>
+          <FilePlus /> Crear proyecto
+        </Button>
+        <Button size="sm" variant="outline" onClick={onCancelar}>
+          Cancelar
+        </Button>
+      </div>
     </div>
   )
 }

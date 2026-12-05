@@ -101,7 +101,11 @@ export function Grupos() {
     return (
       <div className="space-y-3">
         <h1 className="text-xl font-semibold">Grupos y asignaciones</h1>
-        <p className="text-sm text-muted-foreground">Este proyecto no tiene grupos.</p>
+        <p className="text-sm text-muted-foreground">
+          {proyecto.materias.length === 0
+            ? 'Este proyecto no tiene grupos ni materias. Para crear un grupo, primero agrega las materias de su semestre en Mapa curricular.'
+            : 'Este proyecto no tiene grupos. Crea uno con Nuevo grupo.'}
+        </p>
         {botonNuevo}
         {formulario}
       </div>

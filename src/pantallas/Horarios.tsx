@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Lock, LockOpen, TriangleAlert } from 'lucide-react'
+import { Eraser, Lock, LockOpen, TriangleAlert } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -8,6 +8,8 @@ import { useEvaluacion } from '@/lib/evaluacion'
 import { avisoAlDesfijar, clasesDelGrupo, desfijadasFueraDeHorario, fijarClases, textoDesfijadaFuera } from '@/lib/fijas'
 import { nombreClase } from '@/lib/formato'
 import { nombreProfesor } from '@/lib/profesores'
+import { limpiarHorario, resumenLimpiar, type ResumenLimpiar } from '@/lib/proyecto'
+import { Confirmacion } from '@/componentes/Confirmacion'
 import { armarVista } from '@/lib/vista'
 import type { Clase, Proyecto } from '@/modelo'
 import { useInterfaz, type TipoVista } from '@/store/interfaz'
@@ -25,6 +27,8 @@ export function Horarios() {
   const actualizar = useProyecto((e) => e.actualizar)
   const corriendo = useInterfaz((e) => e.corrida.estado === 'corriendo' || e.corrida.estado === 'cancelando')
   const { conChoque } = useEvaluacion()
+  const [limpiando, setLimpiando] = useState(false)
+  const limpiar = resumenLimpiar(proyecto)
 
   const opciones = useMemo(() => {
     if (vista.tipo === 'grupo') return proyecto.grupos.map((g) => ({ id: g.id, nombre: `${g.id} · ${g.semestre}.º semestre · ${g.alumnos} alumnos · ${g.turno}` }))
@@ -78,8 +82,23 @@ export function Horarios() {
           ) : (
             datos.bloques.length > 0 && <Badge variant="secondary">Sin violaciones duras</Badge>
           )}
+          <Button size="sm" variant="outline" disabled={corriendo || limpiar.quitadas === 0} onClick={() => setLimpiando(true)}>
+            <Eraser /> Limpiar horario
+          </Button>
         </div>
       </div>
+
+      {limpiando && !corriendo && (
+        <ConfirmarLimpiarHorario
+          resumen={limpiar}
+          onConfirmar={() => {
+            actualizar(limpiarHorario)
+            seleccionarClase(null)
+            setLimpiando(false)
+          }}
+          onCancelar={() => setLimpiando(false)}
+        />
+      )}
 
       <DesfijadasFuera clases={desfijadasFuera} />
 
@@ -91,6 +110,16 @@ export function Horarios() {
           deshabilitado={corriendo}
           onFijar={(ids, fija) => actualizar((p) => fijarClases(p, ids, fija))}
         />
+      )}
+
+      {opciones.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          {vista.tipo === 'grupo'
+            ? 'No hay grupos en este proyecto: créalos en Grupos y asignaciones.'
+            : vista.tipo === 'profesor'
+              ? 'No hay profesores en este proyecto: agrégalos en Profesores.'
+              : 'No hay salones en este proyecto: agrégalos en Salones.'}
+        </p>
       )}
 
       {datos.bloques.length === 0 && vista.id && (
@@ -213,5 +242,16 @@ export function AvisoDesfijadas({ clases, onCerrar }: { clases: readonly string[
         Entendido
       </Button>
     </div>
+  )
+}
+
+/** Confirmación de "Limpiar horario": cuántas clases no fijas se quitan y cuántas fijas se quedan. */
+export function ConfirmarLimpiarHorario({ resumen, onConfirmar, onCancelar }: { resumen: ResumenLimpiar; onConfirmar: () => void; onCancelar: () => void }) {
+  const clases = resumen.quitadas === 1 ? '1 clase no fija' : `${resumen.quitadas} clases no fijas`
+  const fijas = resumen.fijas === 0 ? 'No hay clases fijas.' : resumen.fijas === 1 ? 'La clase fija se queda.' : `Las ${resumen.fijas} clases fijas se quedan.`
+  return (
+    <Confirmacion titulo="¿Limpiar el horario?" confirmar="Limpiar horario" onConfirmar={onConfirmar} onCancelar={onCancelar}>
+      <p>{`Se quitarán ${clases} de todo el horario (todos los grupos). ${fijas} Lo demás del proyecto no cambia.`}</p>
+    </Confirmacion>
   )
 }
