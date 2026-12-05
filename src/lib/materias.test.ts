@@ -172,6 +172,32 @@ describe('editarMateria', () => {
     expect(textoEfecto(r2.efecto, r2.proyecto)).toEqual(['Cambian sus horas en 952: se crea 1 asignación sin profesor.'])
   })
 
+  test('en la misma edición, un componente a 0 (HL de 2 a 0) y otro con otro número (HT de 2 a 3) se cuentan por separado', () => {
+    const p = sintetico()
+    const profesorHT = asignacionesDe(p, '931', 'lenguaje-c').find((a) => a.componente === 'HT')!.profesor
+    p.horario.push(
+      clase({ id: 'l1', grupo: '931', materia: 'lenguaje-c', componente: 'HL', duracion: 2 }),
+      clase({ id: 'l2', grupo: '932', materia: 'lenguaje-c', componente: 'HL', duracion: 2, fija: true }),
+      clase({ id: 't1', grupo: '931', materia: 'lenguaje-c', componente: 'HT' }),
+      clase({ id: 't2', grupo: '931', materia: 'lenguaje-c', componente: 'HT', fija: true }),
+      clase({ id: 't3', grupo: '932', materia: 'lenguaje-c', componente: 'HT', duracion: 2 }),
+    )
+    const { proyecto, efecto } = editarMateria(p, 'lenguaje-c', { hl: 0, ht: 3 })
+    // HL: se borra la asignación con sus clases (la fija también). HT: conserva el profesor, salen sus no fijas y la fija se queda.
+    expect(asignacionesDe(proyecto, '931', 'lenguaje-c').map((a) => a.componente)).toEqual(['HC', 'HT'])
+    expect(asignacionesDe(proyecto, '931', 'lenguaje-c').find((a) => a.componente === 'HT')!.profesor).toBe(profesorHT)
+    expect(proyecto.horario.map((c) => c.id).filter((x) => ['l1', 'l2', 't1', 't2', 't3'].includes(x))).toEqual(['t2'])
+    const cuenta = (g: string) => {
+      const c = efecto.cambios.find((x) => x.grupo === g)!
+      return [c.tipo, c.asignacionesBorradas, c.clasesQuitadas, c.fijasQuitadas, c.clasesReprogramadas, c.fijasQueExceden]
+    }
+    expect(cuenta('931')).toEqual(['horas', 1, 1, 0, 1, []])
+    expect(cuenta('932')).toEqual(['horas', 1, 1, 1, 1, []])
+    expect(textoEfecto(efecto, proyecto)).toEqual([
+      'Cambian sus horas en 931 y 932: se borran 2 asignaciones y 2 clases, 1 fija y se quitan 2 clases no fijas para volver a programarlas, con el mismo profesor.',
+    ])
+  })
+
   test('si las fijas pasan de las horas nuevas, no se tocan y se avisa', () => {
     const p = sintetico()
     p.horario.push(clase({ id: 'l2', grupo: '932', materia: 'lenguaje-c', componente: 'HL', duracion: 2, fija: true }))
