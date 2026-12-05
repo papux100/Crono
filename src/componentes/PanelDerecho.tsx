@@ -12,6 +12,9 @@ import { alumnosPorBloque } from '@/modelo'
 import { useInterfaz, type PestanaPanel } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
 import { conNombresDeProfesor, nombreProfesor } from '@/lib/profesores'
+import { PanelGrupos } from '@/pantallas/Grupos'
+import { PanelMapa } from '@/pantallas/MapaCurricular'
+import { PanelSalones } from '@/pantallas/Salones'
 
 export function PanelDerecho() {
   const pestana = useInterfaz((e) => e.pestana)
@@ -25,7 +28,7 @@ export function PanelDerecho() {
         </TabsList>
         <ScrollArea className="min-h-0 flex-1">
           <TabsContent value="detalles" className="px-4 pb-4">
-            <Detalles />
+            <ContenidoDetalles />
           </TabsContent>
           <TabsContent value="algoritmo" className="px-4 pb-4">
             <Algoritmo />
@@ -34,6 +37,15 @@ export function PanelDerecho() {
       </Tabs>
     </aside>
   )
+}
+
+/** Lo que muestra la pestaña Detalles según la pantalla: los formularios de Mapa curricular, Grupos y Salones, o la clase seleccionada. */
+function ContenidoDetalles() {
+  const pantalla = useInterfaz((e) => e.pantalla)
+  if (pantalla === 'mapa') return <PanelMapa />
+  if (pantalla === 'grupos') return <PanelGrupos />
+  if (pantalla === 'salones') return <PanelSalones />
+  return <Detalles />
 }
 
 function Fila({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {

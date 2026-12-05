@@ -2,7 +2,8 @@
 // (edificio, tipo, capacidad, computadoras, proyector, virtual) y la cuadrícula para pintar las horas
 // ocupadas por otros programas (`Salon.ocupado`; no hay "prefiere no"), con Restablecer. Las clases del
 // horario actual se ven en azul y no se editan. Agrega salones (id escrito por el usuario, único) y los
-// quita con confirmación: las fijas se reubican en otro salón libre o se quitan. La lógica está en
+// quita con confirmación: las fijas se reubican en otro salón libre o se quitan. El formulario de salón
+// nuevo y la confirmación de quitar van en el panel derecho (`PanelSalones`). La lógica está en
 // `src/lib/salones.ts`; el aviso de subgrupos, en `AvisoSubgrupos`.
 
 import { useMemo, useState } from 'react'
@@ -38,7 +39,7 @@ import {
 import { cn } from '@/lib/utils'
 import { armarVista } from '@/lib/vista'
 import type { Casilla, Proyecto, Salon, TipoSalon } from '@/modelo'
-import { useInterfaz } from '@/store/interfaz'
+import { PANEL_SALONES_INICIAL, useInterfaz, type PanelSalones as EstadoPanelSalones } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
 
 /** Las clases del horario se ven en azul en esta pantalla (no por materia). */
@@ -56,19 +57,44 @@ const QUITAR = '__quitar__'
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
+const abrirPanel = (cambio: Partial<EstadoPanelSalones>) => useInterfaz.getState().setPanelSalones({ ...PANEL_SALONES_INICIAL, ...cambio })
+
+/** Selecciona un salón; una baja en confirmación se cierra (era de otro salón). */
+function seleccionarSalon(id: string | null) {
+  const ui = useInterfaz.getState()
+  ui.verSalon(id)
+  if (ui.panelSalones.quitando) ui.setPanelSalones({ ...ui.panelSalones, quitando: null })
+}
+
+/** Agrega el salón, lo deja seleccionado y cierra el panel. */
+export function agregarSalonDesdePanel(nuevo: string, capacidad: number) {
+  useProyecto.getState().actualizar((p) => agregarSalon(p, nuevo, capacidad))
+  seleccionarSalon(nuevo)
+  abrirPanel({})
+}
+
+/** Quita el salón con las elecciones de las fijas; queda seleccionado el siguiente. */
+export function quitarSalonDesdePanel(quitando: NonNullable<EstadoPanelSalones['quitando']>) {
+  const ui = useInterfaz.getState()
+  const ids = useProyecto.getState().proyecto.salones.map((s) => s.id)
+  const i = ids.indexOf(quitando.id)
+  const resto = ids.filter((x) => x !== quitando.id)
+  useProyecto.getState().actualizar((p) => quitarSalon(p, quitando.id, quitando.elegidos))
+  seleccionarSalon(resto[Math.min(i, resto.length - 1)] ?? null)
+  abrirPanel({})
+  if (ui.vista.tipo === 'salon' && ui.vista.id === quitando.id) ui.verVista('salon', resto[0] ?? null)
+  if (ui.claseSeleccionada && !useProyecto.getState().proyecto.horario.some((c) => c.id === ui.claseSeleccionada)) ui.seleccionarClase(null)
+}
+
 export function Salones() {
   const proyecto = useProyecto((e) => e.proyecto)
   const actualizar = useProyecto((e) => e.actualizar)
   const id = useInterfaz((e) => e.salonEditado)
-  const verSalon = useInterfaz((e) => e.verSalon)
   const alAbrir = useInterfaz((e) => e.proyectoAlAbrir.salones)
   const irA = useInterfaz((e) => e.irA)
   const corriendo = useInterfaz((e) => e.corrida.estado === 'corriendo' || e.corrida.estado === 'cancelando')
   const evaluacion = useEvaluacion()
   const [pincel, setPincel] = useState<Exclude<Pincel, 'prefiereNo'>>('ocupado')
-  const [agregando, setAgregando] = useState(false)
-  /** Baja en confirmación: el salón y la elección para cada clase fija (null = quitarla del horario). */
-  const [quitando, setQuitando] = useState<{ id: string; elegidos: Record<string, string | null> } | null>(null)
 
   const salon = proyecto.salones.find((s) => s.id === id) ?? proyecto.salones[0] ?? null
   const vista = useMemo(() => armarVista(proyecto, 'salon', salon?.id ?? null, evaluacion.conChoque), [proyecto, salon?.id, evaluacion.conChoque])
@@ -78,22 +104,10 @@ export function Salones() {
     [evaluacion, salon],
   )
 
-  const seleccionar = (nuevo: string | null) => {
-    verSalon(nuevo)
-    setQuitando(null)
-  }
-  const agregar = (nuevo: string, capacidad: number) => {
-    actualizar((p) => agregarSalon(p, nuevo, capacidad))
-    seleccionar(nuevo)
-    setAgregando(false)
-  }
   const botonAgregar = (
-    <Button size="sm" variant="outline" disabled={corriendo} onClick={() => setAgregando(true)}>
+    <Button size="sm" variant="outline" disabled={corriendo} onClick={() => abrirPanel({ agregando: true })}>
       <DoorOpen /> Agregar salón
     </Button>
-  )
-  const formulario = agregando && (
-    <FormularioSalon existentes={proyecto.salones.map((s) => s.id)} deshabilitado={corriendo} onAgregar={agregar} onCancelar={() => setAgregando(false)} />
   )
 
   if (!salon) {
@@ -102,7 +116,6 @@ export function Salones() {
         <h1 className="text-xl font-semibold">Salones</h1>
         <p className="text-sm text-muted-foreground">Este proyecto no tiene salones.</p>
         {botonAgregar}
-        {formulario}
       </div>
     )
   }
@@ -111,17 +124,6 @@ export function Salones() {
   const previo = alAbrir.find((s) => s.id === salon.id)
   const cambiar = (cambio: Partial<Omit<Salon, 'id'>>) => actualizar((p) => cambiarSalon(p, salon.id, cambio))
   const pintar = (casillas: Casilla[]) => cambiar({ ocupado: aplicarPincel({ ocupado: salon.ocupado, prefiereNo: [] }, pincel, casillas).ocupado })
-  const quitar = () => {
-    if (!quitando) return
-    const ui = useInterfaz.getState()
-    const ids = proyecto.salones.map((s) => s.id)
-    const i = ids.indexOf(quitando.id)
-    const resto = ids.filter((x) => x !== quitando.id)
-    actualizar((p) => quitarSalon(p, quitando.id, quitando.elegidos))
-    seleccionar(resto[Math.min(i, resto.length - 1)] ?? null)
-    if (ui.vista.tipo === 'salon' && ui.vista.id === quitando.id) ui.verVista('salon', resto[0] ?? null)
-    if (ui.claseSeleccionada && !useProyecto.getState().proyecto.horario.some((c) => c.id === ui.claseSeleccionada)) ui.seleccionarClase(null)
-  }
 
   return (
     <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-4">
@@ -129,7 +131,7 @@ export function Salones() {
         etiqueta="Salones"
         items={proyecto.salones}
         seleccionado={salon.id}
-        onSeleccionar={seleccionar}
+        onSeleccionar={seleccionarSalon}
         acciones={
           <>
             {botonAgregar}
@@ -137,7 +139,7 @@ export function Salones() {
               size="sm"
               variant="outline"
               disabled={corriendo}
-              onClick={() => setQuitando({ id: salon.id, elegidos: eleccionesIniciales(proyecto, salon.id) })}
+              onClick={() => abrirPanel({ quitando: { id: salon.id, elegidos: eleccionesIniciales(proyecto, salon.id) } })}
             >
               <DoorClosed /> Quitar salón
             </Button>
@@ -166,19 +168,6 @@ export function Salones() {
             {plural(vista.bloques.length, 'clase', 'clases')} en el horario actual · {vista.horas} h
           </span>
         </div>
-
-        {formulario}
-        {quitando?.id === salon.id && (
-          <ConfirmarQuitarSalon
-            proyecto={proyecto}
-            id={salon.id}
-            elegidos={quitando.elegidos}
-            deshabilitado={corriendo}
-            onElegir={(clase, destino) => setQuitando({ id: salon.id, elegidos: { ...quitando.elegidos, [clase]: destino } })}
-            onConfirmar={quitar}
-            onCancelar={() => setQuitando(null)}
-          />
-        )}
 
         {corriendo && (
           <Alert>
@@ -239,6 +228,38 @@ export function Salones() {
           no se editan aquí.
         </p>
       </div>
+    </div>
+  )
+}
+
+/** Contenido del panel derecho en Salones: el formulario de salón nuevo o la confirmación de quitar uno, con la reubicación de las fijas. */
+export function PanelSalones() {
+  const panel = useInterfaz((e) => e.panelSalones)
+  const proyecto = useProyecto((e) => e.proyecto)
+  const corriendo = useInterfaz((e) => e.corrida.estado === 'corriendo' || e.corrida.estado === 'cancelando')
+  const quitando = panel.quitando && proyecto.salones.some((s) => s.id === panel.quitando!.id) ? panel.quitando : null
+  if (!panel.agregando && !quitando) {
+    return <p className="pt-2 text-sm text-muted-foreground">Usa Agregar salón o Quitar salón; el formulario aparece aquí.</p>
+  }
+  return (
+    <div className="space-y-3 pt-2">
+      {corriendo && <p className="text-sm text-muted-foreground">El algoritmo está corriendo; la edición se reactiva al terminar.</p>}
+      {panel.agregando && (
+        <fieldset disabled={corriendo} className="min-w-0">
+          <FormularioSalon existentes={proyecto.salones.map((s) => s.id)} deshabilitado={corriendo} onAgregar={agregarSalonDesdePanel} onCancelar={() => abrirPanel({})} />
+        </fieldset>
+      )}
+      {quitando && (
+        <ConfirmarQuitarSalon
+          proyecto={proyecto}
+          id={quitando.id}
+          elegidos={quitando.elegidos}
+          deshabilitado={corriendo}
+          onElegir={(clase, destino) => abrirPanel({ quitando: { id: quitando.id, elegidos: { ...quitando.elegidos, [clase]: destino } } })}
+          onConfirmar={() => quitarSalonDesdePanel(quitando)}
+          onCancelar={() => abrirPanel({})}
+        />
+      )}
     </div>
   )
 }
@@ -336,7 +357,7 @@ function FormularioSalon({
   const n = validarCapacidad(capacidad)
   return (
     <form
-      className="flex flex-wrap items-start gap-3 rounded-md border p-3"
+      className="space-y-3"
       aria-label="Agregar salón"
       onSubmit={(e) => {
         e.preventDefault()
@@ -344,11 +365,12 @@ function FormularioSalon({
         if (!errorId && n !== null) onAgregar(id, n)
       }}
     >
+      <h3 className="font-semibold leading-tight">Agregar salón</h3>
       <div className="space-y-1">
         <Label htmlFor="nuevo-salon-id" className="text-xs text-muted-foreground">
           Id del salón
         </Label>
-        <Input id="nuevo-salon-id" className="h-8 w-40" placeholder="p. ej. E45-302" value={id} aria-invalid={intento && !!errorId} onChange={(e) => setId(e.target.value)} />
+        <Input id="nuevo-salon-id" className="h-8 w-full" placeholder="p. ej. E45-302" value={id} aria-invalid={intento && !!errorId} onChange={(e) => setId(e.target.value)} />
         {intento && errorId && <p className="text-xs text-destructive">{errorId}</p>}
       </div>
       <div className="space-y-1">
@@ -360,14 +382,15 @@ function FormularioSalon({
           type="number"
           min={1}
           step={1}
-          className="h-8 w-24"
+          className="h-8 w-full"
           value={capacidad}
           aria-invalid={intento && n === null}
           onChange={(e) => setCapacidad(e.target.value)}
         />
         {intento && n === null && <p className="text-xs text-destructive">Entero de 1 o más.</p>}
       </div>
-      <div className="flex gap-2 pt-5">
+      <p className="text-xs text-muted-foreground">Se crea como aula con proyector, sin computadoras y libre toda la semana; los demás datos se editan después.</p>
+      <div className="flex gap-2">
         <Button size="sm" type="submit" disabled={deshabilitado}>
           Agregar
         </Button>
@@ -375,7 +398,6 @@ function FormularioSalon({
           Cancelar
         </Button>
       </div>
-      <p className="basis-full text-xs text-muted-foreground">Se crea como aula con proyector, sin computadoras y libre toda la semana; los demás datos se editan después.</p>
     </form>
   )
 }
@@ -430,12 +452,12 @@ export function ConfirmarQuitarSalon({
               const opciones = salonesAlternativos(proyecto, c, id, elegidos)
               const actual = elegidos[c.id] ?? null
               return (
-                <li key={c.id} className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-60">
+                <li key={c.id} className="space-y-1">
+                  <span className="block">
                     {nombreClase(c.grupo, nombreMateria(c.materia), c.componente, c.subgrupo)} · {NOMBRE_DIA[c.dia]} {rangoHoras(c.hora, c.duracion)}
                   </span>
                   <Select value={actual ?? QUITAR} onValueChange={(v) => onElegir(c.id, v === QUITAR ? null : v)} disabled={deshabilitado}>
-                    <SelectTrigger className={cn('h-8 w-56', invalidas.has(c.id) && 'border-destructive')} aria-label={`Destino de ${c.id}`}>
+                    <SelectTrigger className={cn('h-8 w-full', invalidas.has(c.id) && 'border-destructive')} aria-label={`Destino de ${c.id}`}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -448,8 +470,8 @@ export function ConfirmarQuitarSalon({
                       ))}
                     </SelectContent>
                   </Select>
-                  {opciones.length === 0 && <span className="text-xs text-muted-foreground">Ningún salón libre cumple: se quitará del horario.</span>}
-                  {invalidas.has(c.id) && <span className="text-xs text-destructive">Ese salón ya no está libre a esa hora.</span>}
+                  {opciones.length === 0 && <span className="block text-xs text-muted-foreground">Ningún salón libre cumple: se quitará del horario.</span>}
+                  {invalidas.has(c.id) && <span className="block text-xs text-destructive">Ese salón ya no está libre a esa hora.</span>}
                 </li>
               )
             })}

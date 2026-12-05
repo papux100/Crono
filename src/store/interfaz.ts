@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { Progreso, ResultadoCorrida } from '@/algoritmo/memetico'
+import { PANEL_MAPA_INICIAL, type EstadoPanelMapa } from '@/lib/panel-mapa'
 import { proyectoVacio, type Proyecto } from '@/modelo'
 
 // Estado de la interfaz (no se guarda en el JSON del proyecto): pantalla activa, vista de Horarios,
@@ -27,6 +28,21 @@ export interface Corrida {
   resultado: ResultadoCorrida | null
   mensaje: string | null
 }
+
+/** Panel derecho de Grupos y asignaciones: el formulario de grupo nuevo o la confirmación de quitar uno. */
+export interface PanelGrupos {
+  creando: boolean
+  quitando: string | null
+}
+
+/** Panel derecho de Salones: el formulario de salón nuevo o la baja en confirmación, con el destino de cada fija (null = quitarla). */
+export interface PanelSalones {
+  agregando: boolean
+  quitando: { id: string; elegidos: Record<string, string | null> } | null
+}
+
+export const PANEL_GRUPOS_INICIAL: PanelGrupos = { creando: false, quitando: null }
+export const PANEL_SALONES_INICIAL: PanelSalones = { agregando: false, quitando: null }
 
 export const CORRIDA_INICIAL: Corrida = { estado: 'inactiva', puntos: [], ultimo: null, resultado: null, mensaje: null }
 
@@ -58,6 +74,10 @@ interface EstadoInterfaz {
   guardado: Proyecto | null
   /** Semestres vacíos agregados con "Agregar semestre" en el Mapa curricular (solo en la sesión; no cambian el proyecto). */
   semestresVacios: number[]
+  /** Lo que muestra el panel derecho en Mapa curricular, Grupos y asignaciones y Salones (solo en la sesión). */
+  panelMapa: EstadoPanelMapa
+  panelGrupos: PanelGrupos
+  panelSalones: PanelSalones
   irA: (pantalla: Pantalla) => void
   verVista: (tipo: TipoVista, id: string | null) => void
   seleccionarClase: (id: string | null) => void
@@ -71,7 +91,15 @@ interface EstadoInterfaz {
   setProyectoAlAbrir: (proyecto: Proyecto) => void
   setGuardado: (proyecto: Proyecto | null) => void
   setSemestresVacios: (semestres: number[]) => void
+  /** Cambian lo que muestra el panel; si abren algo, pasan a la pestaña Detalles. */
+  setPanelMapa: (panel: EstadoPanelMapa) => void
+  setPanelGrupos: (panel: PanelGrupos) => void
+  setPanelSalones: (panel: PanelSalones) => void
+  /** Cierra los formularios y confirmaciones del panel (al abrir otro proyecto). */
+  limpiarPaneles: () => void
 }
+
+const pestanaAlAbrir = (abre: boolean) => (abre ? { pestana: 'detalles' as const } : {})
 
 export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   pantalla: 'horarios',
@@ -87,6 +115,9 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   proyectoAlAbrir: proyectoVacio(),
   guardado: null,
   semestresVacios: [],
+  panelMapa: PANEL_MAPA_INICIAL,
+  panelGrupos: PANEL_GRUPOS_INICIAL,
+  panelSalones: PANEL_SALONES_INICIAL,
   irA: (pantalla) => set({ pantalla }),
   verVista: (tipo, id) => set({ vista: { tipo, id } }),
   seleccionarClase: (id) => set(id ? { claseSeleccionada: id, pestana: 'detalles' } : { claseSeleccionada: null }),
@@ -100,4 +131,8 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   setProyectoAlAbrir: (proyectoAlAbrir) => set({ proyectoAlAbrir }),
   setGuardado: (guardado) => set({ guardado }),
   setSemestresVacios: (semestresVacios) => set({ semestresVacios }),
+  setPanelMapa: (panelMapa) => set({ panelMapa, ...pestanaAlAbrir(!!panelMapa.abierta) }),
+  setPanelGrupos: (panelGrupos) => set({ panelGrupos, ...pestanaAlAbrir(panelGrupos.creando || !!panelGrupos.quitando) }),
+  setPanelSalones: (panelSalones) => set({ panelSalones, ...pestanaAlAbrir(panelSalones.agregando || !!panelSalones.quitando) }),
+  limpiarPaneles: () => set({ panelMapa: PANEL_MAPA_INICIAL, panelGrupos: PANEL_GRUPOS_INICIAL, panelSalones: PANEL_SALONES_INICIAL }),
 }))

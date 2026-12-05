@@ -40,6 +40,9 @@ try {
     fallas++
     console.log(`FALLA  ${nombre}: no contiene "${texto}"`)
   }
+  /** El panel derecho (lo último del render: `<aside>`). */
+  const panelDe = (html: string) => html.slice(html.lastIndexOf('<aside'))
+  const revisarSiempre = (ok: boolean, nombre: string) => (ok ? console.log(`ok     ${nombre}`) : (fallas++, console.log(`FALLA  ${nombre}`)))
   const noDebeContener = (html: string, texto: string, nombre: string) => {
     if (!html.includes(texto)) return console.log(`ok     ${nombre}: no contiene "${texto}"`)
     fallas++
@@ -316,7 +319,7 @@ try {
   // Salones (Fase 2), sobre el sintético con el horario de la corrida corta.
   const sal = await servidor.ssrLoadModule('/src/lib/salones.ts')
   const subg = await servidor.ssrLoadModule('/src/lib/subgrupos.ts')
-  const { ConfirmarQuitarSalon } = await servidor.ssrLoadModule('/src/pantallas/Salones.tsx')
+  const { ConfirmarQuitarSalon, agregarSalonDesdePanel, quitarSalonDesdePanel } = await servidor.ssrLoadModule('/src/pantallas/Salones.tsx')
   const { AvisoSubgruposVista } = await servidor.ssrLoadModule('/src/componentes/AvisoSubgrupos.tsx')
   archivo.cargarEjemplo('sintetico')
   useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
@@ -365,10 +368,17 @@ try {
   debeContener(htmlResumen, 'Subgrupos recalculados', 'salones · resumen del recálculo')
   debeContener(htmlResumen, 'No se tocaron estas clases fijas', 'salones · fijas afectadas')
 
-  // Agregar un salón.
-  useProyecto.getState().actualizar((p: Proyecto) => sal.agregarSalon(p, 'E45-302', 30))
-  useInterfaz.getState().verSalon('E45-302')
-  debeContener(render('sintético · salones con E45-302 agregado'), 'Salón <!-- -->E45-302', 'salones · agregado')
+  // Agregar un salón: el formulario sale en el panel; al agregar, queda seleccionado y el panel se cierra.
+  noDebeContener(panelDe(render('sintético · salones sin formulario')), 'id="nuevo-salon-id"', 'salones · panel sin formulario')
+  useInterfaz.getState().setPanelSalones({ agregando: true, quitando: null })
+  html2 = render('sintético · salones con Agregar salón en el panel')
+  debeContener(panelDe(html2), 'id="nuevo-salon-id"', 'salones · formulario en el panel')
+  debeContener(panelDe(html2), 'Se crea como aula con proyector', 'salones · nota del formulario en el panel')
+  revisarSiempre(html2.split('id="nuevo-salon-id"').length === 2, 'salones · el formulario no sale también en el centro')
+  agregarSalonDesdePanel('E45-302', 30)
+  html2 = render('sintético · salones con E45-302 agregado')
+  debeContener(html2, 'Salón <!-- -->E45-302', 'salones · agregado y seleccionado')
+  noDebeContener(panelDe(html2), 'id="nuevo-salon-id"', 'salones · panel cerrado al agregar')
 
   // Quitar un salón con una clase fija: la confirmación ofrece reubicarla; al quitarlo, la fija queda en
   // el salón elegido y las no fijas salen del horario.
@@ -376,13 +386,18 @@ try {
   const fijaQ = enSalon[0]
   useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: p.horario.map((c) => (c.id === fijaQ.id ? { ...c, fija: true } : c)) }))
   const elegidos = sal.eleccionesIniciales(proyectoActual(), 'E45-301')
+  useInterfaz.getState().verSalon('E45-301')
+  useInterfaz.getState().setPanelSalones({ agregando: false, quitando: { id: 'E45-301', elegidos } })
+  html2 = panelDe(render('sintético · salones con la confirmación de quitar en el panel'))
+  debeContener(html2, '¿Quitar el salón E45-301?', 'salones · confirmación de quitar en el panel')
+  debeContener(html2, 'Tiene 1 clase fija', 'salones · reubicación de la fija en el panel')
   const htmlQuitar = renderToString(
     createElement(ConfirmarQuitarSalon, { proyecto: proyectoActual(), id: 'E45-301', elegidos, onElegir: () => {}, onConfirmar: () => {}, onCancelar: () => {} }),
   )
   debeContener(htmlQuitar, 'Tiene 1 clase fija', 'salones · confirmación con la fija')
   debeContener(htmlQuitar, `${enSalon.length - 1} clases no fijas salen`, 'salones · confirmación con las no fijas')
   const destino = elegidos[fijaQ.id]
-  useProyecto.getState().actualizar((p: Proyecto) => sal.quitarSalon(p, 'E45-301', elegidos))
+  quitarSalonDesdePanel({ id: 'E45-301', elegidos })
   const tras = proyectoActual()
   const movida = tras.horario.find((c) => c.id === fijaQ.id)
   const okQuitar =
@@ -390,12 +405,15 @@ try {
     !tras.horario.some((c) => c.salon === 'E45-301') && !JSON.stringify(tras).includes('"E45-301"')
   if (okQuitar) console.log(`ok     salones · quitar E45-301: la fija pasa a ${destino} y no quedan referencias`)
   else (fallas++, console.log(`FALLA  salones · quitar E45-301 (destino ${destino}, movida ${JSON.stringify(movida)})`))
-  useInterfaz.getState().verSalon(null)
-  debeContener(render('sintético · salones tras quitar E45-301'), 'Salón <!-- -->', 'salones · tras quitar')
+  html2 = render('sintético · salones tras quitar E45-301')
+  debeContener(html2, 'Salón <!-- -->', 'salones · tras quitar')
+  noDebeContener(panelDe(html2), '¿Quitar el salón', 'salones · panel cerrado al quitar')
 
-  // Edición desactivada mientras corre el algoritmo.
+  // Edición desactivada mientras corre el algoritmo (también el formulario del panel).
+  useInterfaz.getState().setPanelSalones({ agregando: true, quitando: null })
   useInterfaz.getState().setCorrida({ estado: 'corriendo' })
   html2 = render('sintético · salones con el algoritmo corriendo')
+  debeContener(panelDe(html2), '<fieldset disabled=""', 'salones · formulario del panel desactivado con la corrida')
   debeContener(html2, 'El algoritmo está corriendo; la edición se reactiva al terminar.', 'salones · corriendo')
   for (const boton of ['Agregar salón', 'Quitar salón', 'Restablecer']) {
     if (new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2)) console.log(`ok     salones · ${boton} desactivado con la corrida`)
@@ -407,7 +425,7 @@ try {
 
   // Grupos (Fase 3): crear 931-2, cambiar alumnos y quitar un grupo.
   const grp = await servidor.ssrLoadModule('/src/lib/grupos.ts')
-  const { ConfirmarQuitarGrupo, FormularioGrupo } = await servidor.ssrLoadModule('/src/pantallas/Grupos.tsx')
+  const { ConfirmarQuitarGrupo, FormularioGrupo, crearGrupoDesdePanel, quitarGrupoDesdePanel } = await servidor.ssrLoadModule('/src/pantallas/Grupos.tsx')
   archivo.cargarEjemplo('sintetico')
   useInterfaz.getState().irA('grupos')
   useInterfaz.getState().verGrupo('931')
@@ -418,14 +436,17 @@ try {
   )
   debeContener(htmlFormulario, '931-2', 'grupos · formulario con la clave propuesta')
   debeContener(htmlFormulario, 'Crear grupo', 'grupos · formulario')
-  let idGrupo = ''
-  useProyecto.getState().actualizar((p: Proyecto) => {
-    const r = grp.crearGrupo(p, { semestre: 3, turno: 'matutino', alumnos: 30 })
-    idGrupo = r.id
-    return r.proyecto
-  })
-  useInterfaz.getState().verGrupo(idGrupo)
+  // "Nuevo grupo" abre el formulario en el panel; al crear, el grupo queda seleccionado y el panel se cierra.
+  useInterfaz.getState().setPanelGrupos({ creando: true, quitando: null })
+  html2 = render('sintético · grupos con Nuevo grupo en el panel')
+  debeContener(panelDe(html2), 'Crear grupo', 'grupos · formulario en el panel')
+  debeContener(panelDe(html2), '931-2', 'grupos · clave propuesta en el panel')
+  debeContener(panelDe(html2), 'Lleva las materias no optativas de su semestre', 'grupos · nota del formulario en el panel')
+  revisarSiempre(html2.split('Crear grupo').length === 2, 'grupos · el formulario no sale también en el centro')
+  crearGrupoDesdePanel({ semestre: 3, turno: 'matutino', alumnos: 30 })
+  const idGrupo = useInterfaz.getState().grupoEditado
   html2 = render(`sintético · grupos con ${idGrupo} creado`)
+  noDebeContener(panelDe(html2), 'Crear grupo', 'grupos · panel cerrado al crear')
   debeContener(html2, 'Grupo <!-- -->931-2', 'grupos · creado y seleccionado')
   debeContener(html2, '(modificado)', 'grupos · barra con grupo creado')
   debeContener(html2, 'los grupos', 'grupos · título de la marca')
@@ -455,15 +476,23 @@ try {
   )
   debeContener(htmlQuitarGrupo, '1 fija incluida', 'grupos · confirmación con la fija')
   debeContener(htmlQuitarGrupo, 'Actividades ISyTE', 'grupos · confirmación con la restricción')
-  useProyecto.getState().actualizar((p: Proyecto) => grp.quitarGrupo(p, '931'))
-  useInterfaz.getState().verGrupo('931-2')
-  render('sintético · grupos sin 931')
+  useInterfaz.getState().setPanelGrupos({ creando: false, quitando: '931' })
+  html2 = panelDe(render('sintético · grupos con la confirmación de quitar en el panel'))
+  debeContener(html2, '¿Quitar el grupo 931?', 'grupos · confirmación de quitar en el panel')
+  debeContener(html2, '1 fija incluida', 'grupos · fija en la confirmación del panel')
+  quitarGrupoDesdePanel('931')
+  html2 = render('sintético · grupos sin 931')
+  noDebeContener(panelDe(html2), '¿Quitar el grupo', 'grupos · panel cerrado al quitar')
+  if (useInterfaz.getState().grupoEditado === '931-2') console.log('ok     grupos · al quitar el 931 queda seleccionado el 931-2')
+  else (fallas++, console.log(`FALLA  grupos · seleccionado tras quitar: ${useInterfaz.getState().grupoEditado}`))
   if (!JSON.stringify(proyectoActual()).includes('"931"')) console.log('ok     guardar · el JSON ya no nombra al 931')
   else (fallas++, console.log('FALLA  guardar · el JSON todavía nombra al 931'))
 
-  // Edición desactivada mientras corre el algoritmo.
+  // Edición desactivada mientras corre el algoritmo (también el formulario del panel).
+  useInterfaz.getState().setPanelGrupos({ creando: true, quitando: null })
   useInterfaz.getState().setCorrida({ estado: 'corriendo' })
   html2 = render('sintético · grupos con el algoritmo corriendo')
+  debeContener(panelDe(html2), '<fieldset disabled=""', 'grupos · formulario del panel desactivado con la corrida')
   for (const boton of ['Nuevo grupo', 'Quitar grupo']) {
     if (new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2)) console.log(`ok     grupos · ${boton} desactivado con la corrida`)
     else (fallas++, console.log(`FALLA  grupos · ${boton} activo con la corrida`))
@@ -727,48 +756,65 @@ try {
   }
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
 
-  // Mapa curricular: agregar, editar y quitar materias (nuevas funcionalidades, Fase 3).
+  // Mapa curricular: agregar, editar y quitar materias desde el panel derecho.
   const mat = await servidor.ssrLoadModule('/src/lib/materias.ts')
-  const { FormularioMateria, ConfirmarCambioMapa } = await servidor.ssrLoadModule('/src/pantallas/MapaCurricular.tsx')
+  const pm = await servidor.ssrLoadModule('/src/lib/panel-mapa.ts')
+  const { FormularioMateria, ConfirmarCambioMapa, AvisoCambiosSinGuardar, accionPanelMapa, pedirEnPanelMapa } = await servidor.ssrLoadModule('/src/pantallas/MapaCurricular.tsx')
+  const revisar = (ok: boolean, nombre: string) => (ok ? console.log(`ok     ${nombre}`) : (fallas++, console.log(`FALLA  ${nombre}`)))
+  /** Escribe en el formulario del panel (como si el usuario cambiara los campos). */
+  const escribir = (cambio: Record<string, unknown>) =>
+    accionPanelMapa((p: { borrador: object }, proy: Proyecto) => ({ panel: pm.cambiarBorrador(p, { ...p.borrador, ...cambio }), proyecto: proy }))
+  const nombreDe = (id: string) => proyectoActual().materias.find((m) => m.id === id)?.nombre
   archivo.cargarEjemplo('sintetico')
   useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
   useInterfaz.getState().irA('mapa')
   html2 = render('sintético · mapa curricular')
   debeContener(html2, 'HC 1 · HL 0 · HT 2', 'mapa · horas de la tarjeta')
   debeContener(html2, 'Grupos: 931, 932', 'mapa · grupos del semestre')
+  debeContener(html2, 'En 931, 932', 'mapa · grupos de la tarjeta')
   debeContener(html2, 'aria-label="Laboratorio en sala de cómputo"', 'mapa · marca de cómputo')
   debeContener(html2, 'aria-label="Agregar materia en 8.º semestre"', 'mapa · agregar en una columna')
+  noDebeContener(html2, 'aria-label="Editar ', 'mapa · las tarjetas ya no tienen lápiz')
+  noDebeContener(html2, 'aria-label="Quitar Lenguaje C"', 'mapa · las tarjetas ya no tienen basura')
+  noDebeContener(html2, 'Mover a', 'mapa · las tarjetas ya no tienen el select Mover a')
+  debeContener(panelDe(html2), 'Haz clic en una tarjeta para editarla, o agrega una materia.', 'mapa · panel sin nada abierto')
+
+  // Formulario con sus props (agregar con el id generado; editar con el id fijo y hasta 9.º).
   const datosMateria = { nombre: 'Computación Cuántica', semestre: 3, hc: 2, hl: 2, ht: 0, requiereComputo: true, requiereProyector: true }
   const existentes = proyectoActual().materias.map((m) => m.id)
+  const sinAccion = { intento: false, onCambiar: () => {}, onGuardar: () => {}, onQuitar: () => {}, onCancelar: () => {} }
   debeContener(
-    renderToString(createElement(FormularioMateria, { inicial: datosMateria, existentes, onGuardar: () => {}, onCancelar: () => {} })),
+    renderToString(createElement(FormularioMateria, { borrador: pm.borradorDe(datosMateria), existentes, ...sinAccion })),
     'computacion-cuantica',
     'mapa · formulario con el id generado',
   )
-  const htmlEditar = renderToString(
-    createElement(FormularioMateria, { inicial: proyectoActual().materias[0], id: proyectoActual().materias[0].id, existentes, onGuardar: () => {}, onCancelar: () => {} }),
-  )
+  const primera = proyectoActual().materias[0]
+  const htmlEditar = renderToString(createElement(FormularioMateria, { borrador: pm.borradorDe(primera), id: primera.id, existentes, ...sinAccion }))
   debeContener(htmlEditar, '(no cambia)', 'mapa · editar con el id fijo')
   debeContener(htmlEditar, '9.º semestre', 'mapa · semestres hasta 9')
-  const agregada = mat.agregarMateria(proyectoActual(), datosMateria)
-  debeContener(
-    renderToString(
-      createElement(ConfirmarCambioMapa, {
-        titulo: '¿Agregar Computación Cuántica?',
-        confirmar: 'Agregar materia',
-        lineas: mat.textoEfecto(agregada.efecto, agregada.proyecto),
-        onConfirmar: () => {},
-        onCancelar: () => {},
-      }),
-    ),
-    'Se agrega a 931 y 932 sin profesor (4 asignaciones).',
-    'mapa · confirmación de agregar',
-  )
-  useProyecto.getState().actualizar((p: Proyecto) => mat.agregarMateria(p, datosMateria).proyecto)
+
+  // "Agregar materia" de una columna abre en el panel el formulario vacío con ese semestre.
+  pedirEnPanelMapa({ tipo: 'agregar', semestre: 8 })
+  html2 = panelDe(render('sintético · mapa con Agregar materia en el panel'))
+  debeContener(html2, 'aria-label="Agregar materia"', 'mapa · formulario de agregar en el panel')
+  debeContener(html2, 'selected="">8.º semestre', 'mapa · el formulario vacío trae el semestre de la columna')
+  debeContener(html2, '(se genera del nombre)', 'mapa · id generado en el panel')
+
+  // Agregar desde el panel: la confirmación sale debajo del formulario; al confirmar, la materia queda abierta.
+  escribir({ ...pm.borradorDe(datosMateria) })
+  accionPanelMapa(pm.guardar)
+  html2 = panelDe(render('sintético · mapa con la confirmación de agregar'))
+  debeContener(html2, '¿Agregar Computación Cuántica?', 'mapa · confirmación de agregar en el panel')
+  debeContener(html2, 'Se agrega a 931 y 932 sin profesor (4 asignaciones).', 'mapa · efecto de agregar')
+  revisar(html2.indexOf('aria-label="Agregar materia"') < html2.indexOf('¿Agregar Computación Cuántica?'), 'mapa · la confirmación va debajo del formulario')
+  accionPanelMapa(pm.confirmar)
   html2 = render('sintético · mapa con materia nueva')
   debeContener(html2, 'Computación Cuántica', 'mapa · tarjeta nueva')
   debeContener(html2, '(modificado)', 'mapa · barra modificada')
   debeContener(html2, 'cambió: las materias', 'mapa · título de la marca')
+  revisar(/<article[^>]*aria-pressed="true"[^>]*aria-label="Computación Cuántica"/.test(html2), 'mapa · la tarjeta nueva queda resaltada')
+  debeContener(panelDe(html2), '(no cambia)', 'mapa · la materia nueva queda abierta para editar')
+  debeContener(panelDe(html2), 'Quitar materia', 'mapa · botón Quitar materia en el panel')
   useInterfaz.getState().irA('grupos')
   useInterfaz.getState().verGrupo('932')
   html2 = render('sintético · grupos 932 con la materia nueva')
@@ -776,34 +822,73 @@ try {
   debeContener(html2, 'Sin profesor.', 'grupos · materia nueva sin profesor')
   if (proyectoActual().asignaciones.filter((a) => a.materia === 'computacion-cuantica').length === 4) console.log('ok     guardar · 4 asignaciones de la materia nueva')
   else (fallas++, console.log('FALLA  guardar · asignaciones de la materia nueva'))
-  // Renombrar conserva el id; quitar dice qué se borra (fija incluida).
-  useProyecto.getState().actualizar((p: Proyecto) => mat.editarMateria(p, 'computacion-cuantica', { nombre: 'Cómputo Cuántico' }).proyecto)
+
+  // Renombrar desde el panel: no cambia ningún grupo, así que se guarda sin confirmar y conserva el id.
   useInterfaz.getState().irA('mapa')
+  escribir({ nombre: 'Cómputo Cuántico' })
+  accionPanelMapa(pm.guardar)
   debeContener(render('sintético · mapa con materia renombrada'), 'Cómputo Cuántico', 'mapa · materia renombrada')
-  if (proyectoActual().materias.some((m) => m.id === 'computacion-cuantica')) console.log('ok     mapa · renombrar conserva el id')
-  else (fallas++, console.log('FALLA  mapa · renombrar cambió el id'))
-  const quitada = mat.quitarMateria(proyectoActual(), 'metodologia-investigacion')
-  const lineasQuitar = mat.textoEfecto(quitada.efecto, proyectoActual())
-  if (/^Se quita de 931: 2 asignaciones y \d+ clases \(1 fija\)\.$/.test(lineasQuitar[0])) console.log(`ok     mapa · confirmación de quitar: ${lineasQuitar[0]}`)
-  else (fallas++, console.log(`FALLA  mapa · confirmación de quitar: ${lineasQuitar.join(' | ')}`))
-  useProyecto.getState().actualizar((p: Proyecto) => mat.quitarMateria(p, 'metodologia-investigacion').proyecto)
+  revisar(nombreDe('computacion-cuantica') === 'Cómputo Cuántico', 'mapa · renombrar conserva el id')
+
+  // Aviso de cambios sin guardar al hacer clic en otra tarjeta: Cancelar, Descartar y Guardar.
+  escribir({ nombre: 'Cambio sin guardar' })
+  pedirEnPanelMapa({ tipo: 'editar', id: 'lenguaje-c' })
+  html2 = panelDe(render('sintético · mapa con el aviso de cambios sin guardar'))
+  debeContener(html2, 'Hay cambios sin guardar en <!-- -->Cómputo Cuántico<!-- -->.', 'mapa · aviso de cambios sin guardar')
+  for (const boton of ['Guardar', 'Descartar', 'Cancelar']) debeContener(html2, `>${boton}</button>`, `mapa · aviso con ${boton}`)
+  debeContener(
+    renderToString(createElement(AvisoCambiosSinGuardar, { nombre: 'X', onGuardar: () => {}, onDescartar: () => {}, onCancelar: () => {} })),
+    'Guárdalos o descártalos antes de abrir otra materia.',
+    'mapa · texto del aviso',
+  )
+  accionPanelMapa((p: object, proy: Proyecto) => ({ panel: pm.cancelarAviso(p), proyecto: proy }))
+  html2 = panelDe(render('sintético · mapa tras cancelar el aviso'))
+  noDebeContener(html2, 'Hay cambios sin guardar', 'mapa · Cancelar quita el aviso')
+  debeContener(html2, 'value="Cambio sin guardar"', 'mapa · Cancelar conserva lo escrito')
+  pedirEnPanelMapa({ tipo: 'editar', id: 'lenguaje-c' })
+  accionPanelMapa(pm.descartar)
+  html2 = render('sintético · mapa tras descartar')
+  debeContener(panelDe(html2), `value="${nombreDe('lenguaje-c')}"`, 'mapa · Descartar abre la otra tarjeta')
+  revisar(nombreDe('computacion-cuantica') === 'Cómputo Cuántico', 'mapa · Descartar no guarda')
+  pedirEnPanelMapa({ tipo: 'editar', id: 'computacion-cuantica' })
+  escribir({ nombre: 'Cómputo Cuántico II' })
+  pedirEnPanelMapa({ tipo: 'editar', id: 'lenguaje-c' })
+  accionPanelMapa(pm.guardarYSeguir)
+  html2 = render('sintético · mapa tras guardar desde el aviso')
+  revisar(nombreDe('computacion-cuantica') === 'Cómputo Cuántico II', 'mapa · Guardar del aviso guarda')
+  debeContener(panelDe(html2), `value="${nombreDe('lenguaje-c')}"`, 'mapa · Guardar del aviso abre la otra tarjeta')
+  debeContener(html2, '(modificado)', 'mapa · barra modificada tras guardar desde el aviso')
+
+  // Quitar desde el panel: la confirmación va debajo del formulario, con las fijas entre paréntesis.
+  pedirEnPanelMapa({ tipo: 'editar', id: 'metodologia-investigacion' })
+  accionPanelMapa(pm.pedirQuitar)
+  html2 = panelDe(render('sintético · mapa con la confirmación de quitar'))
+  debeContener(html2, 'Quitar Metodología de la Investigación', 'mapa · confirmación de quitar en el panel')
+  revisar(/Se quita de 931: 2 asignaciones y \d+ clases \(1 fija\)\./.test(html2), 'mapa · efecto de quitar con "(1 fija)"')
+  accionPanelMapa(pm.confirmar)
   if (!JSON.stringify(proyectoActual()).includes('metodologia-investigacion')) console.log('ok     guardar · el JSON ya no nombra la materia quitada')
   else (fallas++, console.log('FALLA  guardar · el JSON todavía nombra la materia quitada'))
-  noDebeContener(render('sintético · mapa sin metodología'), 'Metodología de la Investigación', 'mapa · materia quitada')
+  html2 = render('sintético · mapa sin metodología')
+  noDebeContener(html2, 'Metodología de la Investigación', 'mapa · materia quitada')
+  debeContener(panelDe(html2), 'Haz clic en una tarjeta', 'mapa · el panel se cierra al quitar')
+
+  // Con la corrida: el formulario del panel, Agregar materia y las tarjetas se desactivan.
+  pedirEnPanelMapa({ tipo: 'editar', id: 'lenguaje-c' })
   useInterfaz.getState().setCorrida({ estado: 'corriendo' })
   html2 = render('sintético · mapa con la corrida')
   if (/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Agregar materia<\/button>/.test(html2)) console.log('ok     mapa · Agregar materia desactivado con la corrida')
   else (fallas++, console.log('FALLA  mapa · Agregar materia activo con la corrida'))
-  if (/<button[^>]*aria-label="Quitar Lenguaje C"[^>]*disabled=""|<button[^>]*disabled=""[^>]*aria-label="Quitar Lenguaje C"/.test(html2)) console.log('ok     mapa · Quitar desactivado con la corrida')
-  else (fallas++, console.log('FALLA  mapa · Quitar activo con la corrida'))
+  const panelCorrida = panelDe(html2)
+  revisar(/<fieldset disabled=""[^>]*>(?:(?!<\/fieldset>).)*Quitar materia/.test(panelCorrida), 'mapa · Quitar materia desactivado con la corrida (fieldset)')
+  debeContener(panelCorrida, 'El algoritmo está corriendo; la edición se reactiva al terminar.', 'mapa · nota del panel con la corrida')
+  revisar(/<article[^>]*aria-disabled="true"[^>]*aria-label="Lenguaje C"/.test(html2), 'mapa · tarjetas sin elegir con la corrida')
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
 
-  // Mapa curricular: mover materias y semestres por el menú (nuevas funcionalidades, Fase 4).
+  // Mapa curricular: mover materias (con el selector de semestre del panel) y semestres (con las flechas).
   const escaparRe = (t: string) => t.replace(/[()]/g, (x) => `\\${x}`)
   const botonActivo = (html: string, etiqueta: string) => new RegExp(`<button(?![^>]*disabled="")[^>]*aria-label="${escaparRe(etiqueta)}"`).test(html)
   const botonInactivo = (html: string, etiqueta: string) =>
     new RegExp(`<button[^>]*disabled=""[^>]*aria-label="${escaparRe(etiqueta)}"|<button[^>]*aria-label="${escaparRe(etiqueta)}"[^>]*disabled=""`).test(html)
-  const revisar = (ok: boolean, nombre: string) => (ok ? console.log(`ok     ${nombre}`) : (fallas++, console.log(`FALLA  ${nombre}`)))
   archivo.cargarEjemplo('sintetico')
   useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
   useInterfaz.getState().irA('mapa')
@@ -811,7 +896,6 @@ try {
   revisar(botonActivo(html2, 'Mover columna a la izquierda (4.º semestre)'), 'mapa · mover columna a la izquierda activo')
   revisar(botonInactivo(html2, 'Mover columna a la izquierda (3.º semestre)'), 'mapa · la primera columna no va más a la izquierda')
   revisar(botonInactivo(html2, 'Quitar 3.º semestre'), 'mapa · no se quita un semestre con grupos')
-  debeContener(html2, 'Mover a 7.º semestre', 'mapa · menú Mover a')
   debeContener(html2, 'draggable="true"', 'mapa · tarjetas y columnas arrastrables')
   revisar(/<button(?![^>]*disabled="")[^>]*>(?:(?!<\/button>).)*Agregar semestre<\/button>/.test(html2), 'mapa · Agregar semestre activo hasta 9')
   // Agregar el 9.º (vacío, en la sesión): se puede quitar y ya no se puede agregar otro.
@@ -821,15 +905,30 @@ try {
   revisar(botonActivo(html2, 'Quitar 9.º semestre'), 'mapa · el 9.º vacío se puede quitar')
   revisar(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Agregar semestre<\/button>/.test(html2), 'mapa · Agregar semestre desactivado en 9')
   noDebeContener(html2, '(modificado)', 'mapa · un semestre vacío no cambia el proyecto')
-  // Mover una materia del 6.º al 7.º: sale de 961 y entra a 972.
-  const deSexto = proyectoActual().materias.find((m) => m.semestre === 6)!
-  const materiaMovida = mat.moverMateria(proyectoActual(), deSexto.id, 7)
-  const lineasMover = mat.textoEfecto(materiaMovida.efecto, proyectoActual())
-  revisar(lineasMover[0].startsWith('Se agrega a 972 sin profesor') && lineasMover[1].startsWith('Se quita de 961'), `mapa · confirmación de mover: ${lineasMover.join(' ')}`)
-  useProyecto.getState().actualizar((p: Proyecto) => mat.moverMateria(p, deSexto.id, 7).proyecto)
+  // Mover una materia del 6.º al 7.º con el selector de semestre del panel: sale de 961 y entra a 972.
+  const deSexto = proyectoActual().materias.find((m) => m.semestre === 6 && !m.optativa)!
+  pedirEnPanelMapa({ tipo: 'editar', id: deSexto.id })
+  html2 = panelDe(render('sintético · mapa con una materia del 6.º abierta'))
+  revisar(/<select[^>]*aria-label="Semestre de la materia"/.test(html2), 'mapa · selector de semestre en el panel')
+  debeContener(html2, 'selected="">6.º semestre', 'mapa · el selector muestra el semestre actual')
+  debeContener(html2, '7.º semestre', 'mapa · el selector ofrece el 7.º')
+  escribir({ semestre: 7 })
+  accionPanelMapa(pm.guardar)
+  html2 = panelDe(render('sintético · mapa con la confirmación de mover'))
+  debeContener(html2, `¿Mover ${deSexto.nombre} a 7.º semestre?`, 'mapa · confirmación de mover en el panel')
+  debeContener(html2, 'Se agrega a 972 sin profesor', 'mapa · mover entra a 972')
+  debeContener(html2, 'Se quita de 961', 'mapa · mover sale de 961')
+  accionPanelMapa(pm.confirmar)
   useInterfaz.getState().irA('grupos')
   useInterfaz.getState().verGrupo('972')
   debeContener(render('sintético · grupos 972 con la materia movida'), deSexto.nombre, 'grupos · la materia movida entra a 972')
+  // Soltar una tarjeta en otra columna (arrastre): la confirmación de mover sale en el panel.
+  const deCuarto = proyectoActual().materias.find((m) => m.semestre === 4 && !m.optativa)!
+  useInterfaz.getState().irA('mapa')
+  pedirEnPanelMapa({ tipo: 'mover', id: deCuarto.id, semestre: 5 })
+  debeContener(panelDe(render('sintético · mapa tras soltar una tarjeta')), `¿Mover ${deCuarto.nombre} a 5.º semestre?`, 'mapa · arrastre con la confirmación en el panel')
+  accionPanelMapa((p: object, proy: Proyecto) => ({ panel: pm.cancelarConfirmacion(p), proyecto: proy }))
+  escribir({ semestre: 4 })
   // Reordenar: la columna 3.º a la derecha intercambia 3.º y 4.º; 931 recibe las de 4.º.
   const columnas = mat.semestresDelMapa(proyectoActual(), [9])
   const reorden = mat.reordenarColumnas(proyectoActual(), columnas, 0, 1)
@@ -846,6 +945,7 @@ try {
   debeContener(htmlReorden, 'sin profesor', 'mapa · confirmación de reordenar con lo que entra')
   const cuarto = proyectoActual().materias.find((m) => m.semestre === 4 && !m.optativa)!
   useProyecto.getState().actualizar((p: Proyecto) => mat.reordenarColumnas(p, columnas, 0, 1).proyecto)
+  useInterfaz.getState().irA('grupos')
   useInterfaz.getState().verGrupo('931')
   html2 = render('sintético · grupos 931 tras reordenar')
   debeContener(html2, cuarto.nombre, 'grupos · 931 recibe las materias del 4.º')
@@ -855,11 +955,12 @@ try {
   useInterfaz.getState().setSemestresVacios([])
   useInterfaz.getState().irA('mapa')
   noDebeContener(render('sintético · mapa sin el 9.º'), 'aria-label="9.º semestre"', 'mapa · 9.º quitado')
-  // Con la corrida, nada se mueve.
+  // Con la corrida, nada se mueve y el selector de semestre del panel queda desactivado.
+  pedirEnPanelMapa({ tipo: 'editar', id: deSexto.id })
   useInterfaz.getState().setCorrida({ estado: 'corriendo' })
   html2 = render('sintético · mapa de mover con la corrida')
   revisar(botonInactivo(html2, 'Mover columna a la derecha (3.º semestre)'), 'mapa · flechas desactivadas con la corrida')
-  revisar(/<select[^>]*aria-label="Mover [^"]+ a otro semestre"[^>]*disabled=""/.test(html2), 'mapa · Mover a desactivado con la corrida')
+  revisar(/<fieldset disabled=""[^>]*>(?:(?!<\/fieldset>).)*aria-label="Semestre de la materia"/.test(panelDe(html2)), 'mapa · selector de semestre desactivado con la corrida')
   noDebeContener(html2, 'draggable="true"', 'mapa · nada se arrastra con la corrida')
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
 

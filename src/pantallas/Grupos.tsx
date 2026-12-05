@@ -5,7 +5,8 @@
 // profesor, avisa y ofrece ir a Ejecutar.
 //
 // También crea grupos (clave 9 + semestre + turno, con sufijo -2, -3… si ya existe), edita los alumnos
-// (el turno sale de la clave y no se edita) y quita grupos con confirmación (`src/lib/grupos.ts`).
+// (el turno sale de la clave y no se edita) y quita grupos con confirmación (`src/lib/grupos.ts`). El
+// formulario de grupo nuevo y la confirmación de quitar van en el panel derecho (`PanelGrupos`).
 
 import { useMemo, useState } from 'react'
 import { CircleAlert, Play, TriangleAlert, UserRoundMinus, UsersRound } from 'lucide-react'
@@ -44,7 +45,7 @@ import { conNombresDeProfesor, nombreProfesor, vecinoAlQuitar } from '@/lib/prof
 import { LETRA_COMPONENTE } from '@/lib/formato'
 import { cn } from '@/lib/utils'
 import type { Grupo, Proyecto } from '@/modelo'
-import { useInterfaz } from '@/store/interfaz'
+import { PANEL_GRUPOS_INICIAL, useInterfaz } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
 
 /** Valor del select para "Sin profesor" (Radix no acepta un valor vacío). */
@@ -53,11 +54,45 @@ const MAX_MENSAJES = 5
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
+const abrirPanel = (cambio: Partial<typeof PANEL_GRUPOS_INICIAL>) => useInterfaz.getState().setPanelGrupos({ ...PANEL_GRUPOS_INICIAL, ...cambio })
+
+/** Selecciona un grupo; una confirmación de quitar abierta se cierra (era de otro grupo). */
+function seleccionarGrupo(id: string | null) {
+  const ui = useInterfaz.getState()
+  ui.verGrupo(id)
+  if (ui.panelGrupos.quitando) ui.setPanelGrupos({ ...ui.panelGrupos, quitando: null })
+}
+
+/** Crea el grupo, lo deja seleccionado y cierra el panel. */
+export function crearGrupoDesdePanel(datos: { semestre: number; turno: TurnoGrupo; alumnos: number }) {
+  let nuevo: string | null = null
+  useProyecto.getState().actualizar((p) => {
+    const r = crearGrupo(p, datos)
+    nuevo = r.id
+    return r.proyecto
+  })
+  seleccionarGrupo(nuevo)
+  abrirPanel({})
+}
+
+/** Quita el grupo; queda seleccionado el siguiente y, si Horarios lo mostraba, el primero. */
+export function quitarGrupoDesdePanel(quitado: string) {
+  const ui = useInterfaz.getState()
+  const vecino = vecinoAlQuitar(
+    useProyecto.getState().proyecto.grupos.map((g) => g.id),
+    quitado,
+  )
+  useProyecto.getState().actualizar((p) => quitarGrupo(p, quitado))
+  seleccionarGrupo(vecino)
+  abrirPanel({})
+  if (ui.vista.tipo === 'grupo' && ui.vista.id === quitado) ui.verVista('grupo', useProyecto.getState().proyecto.grupos[0]?.id ?? null)
+  if (ui.claseSeleccionada && !useProyecto.getState().proyecto.horario.some((c) => c.id === ui.claseSeleccionada)) ui.seleccionarClase(null)
+}
+
 export function Grupos() {
   const proyecto = useProyecto((e) => e.proyecto)
   const actualizar = useProyecto((e) => e.actualizar)
   const id = useInterfaz((e) => e.grupoEditado)
-  const verGrupo = useInterfaz((e) => e.verGrupo)
   const irA = useInterfaz((e) => e.irA)
   const corriendo = useInterfaz((e) => e.corrida.estado === 'corriendo' || e.corrida.estado === 'cancelando')
   // Evaluación del proyecto actual (se recalcula con cada cambio, no es la de la última corrida).
@@ -72,30 +107,11 @@ export function Grupos() {
     return violacionesProfesorDeClases(evaluacion.resultado, clases, evaluacion.excluidas)
   }, [proyecto.horario, grupo, evaluacion])
 
-  const [creando, setCreando] = useState(false)
-  /** Grupo cuya baja se está confirmando. */
-  const [confirmando, setConfirmando] = useState<string | null>(null)
-
-  const seleccionar = (nuevo: string | null) => {
-    verGrupo(nuevo)
-    setConfirmando(null)
-  }
-  const crear = (datos: { semestre: number; turno: TurnoGrupo; alumnos: number }) => {
-    let nuevo: string | null = null
-    actualizar((p) => {
-      const r = crearGrupo(p, datos)
-      nuevo = r.id
-      return r.proyecto
-    })
-    seleccionar(nuevo)
-    setCreando(false)
-  }
   const botonNuevo = (
-    <Button size="sm" variant="outline" disabled={corriendo} onClick={() => setCreando(true)}>
+    <Button size="sm" variant="outline" disabled={corriendo} onClick={() => abrirPanel({ creando: true })}>
       <UsersRound /> Nuevo grupo
     </Button>
   )
-  const formulario = creando && <FormularioGrupo proyecto={proyecto} deshabilitado={corriendo} onCrear={crear} onCancelar={() => setCreando(false)} />
 
   if (!grupo) {
     return (
@@ -107,21 +123,8 @@ export function Grupos() {
             : 'Este proyecto no tiene grupos. Crea uno con Nuevo grupo.'}
         </p>
         {botonNuevo}
-        {formulario}
       </div>
     )
-  }
-
-  const quitar = (quitado: string) => {
-    const ui = useInterfaz.getState()
-    const vecino = vecinoAlQuitar(
-      proyecto.grupos.map((g) => g.id),
-      quitado,
-    )
-    actualizar((p) => quitarGrupo(p, quitado))
-    seleccionar(vecino)
-    if (ui.vista.tipo === 'grupo' && ui.vista.id === quitado) ui.verVista('grupo', useProyecto.getState().proyecto.grupos[0]?.id ?? null)
-    if (ui.claseSeleccionada && !useProyecto.getState().proyecto.horario.some((c) => c.id === ui.claseSeleccionada)) ui.seleccionarClase(null)
   }
 
   const hayProfesores = proyecto.profesores.length > 0
@@ -137,11 +140,11 @@ export function Grupos() {
         errores={errores}
         seleccionado={grupo.id}
         hayProfesores={hayProfesores}
-        onSeleccionar={seleccionar}
+        onSeleccionar={seleccionarGrupo}
         acciones={
           <>
             {botonNuevo}
-            <Button size="sm" variant="outline" disabled={corriendo} onClick={() => setConfirmando(grupo.id)}>
+            <Button size="sm" variant="outline" disabled={corriendo} onClick={() => abrirPanel({ quitando: grupo.id })}>
               <UserRoundMinus /> Quitar grupo
             </Button>
           </>
@@ -156,17 +159,6 @@ export function Grupos() {
           </span>
           <CampoAlumnos key={grupo.id} grupo={grupo} deshabilitado={corriendo} onCambiar={(n) => actualizar((p) => cambiarAlumnos(p, grupo.id, n))} />
         </div>
-
-        {formulario}
-        {confirmando === grupo.id && (
-          <ConfirmarQuitarGrupo
-            id={grupo.id}
-            resumen={resumenQuitarGrupo(proyecto, grupo.id)}
-            deshabilitado={corriendo}
-            onConfirmar={() => quitar(grupo.id)}
-            onCancelar={() => setConfirmando(null)}
-          />
-        )}
 
         {corriendo && (
           <Alert>
@@ -268,6 +260,36 @@ export function Grupos() {
           también cambia en las clases del horario actual, sin moverlas.
         </p>
       </div>
+    </div>
+  )
+}
+
+/** Contenido del panel derecho en Grupos y asignaciones: el formulario de grupo nuevo o la confirmación de quitar uno. */
+export function PanelGrupos() {
+  const panel = useInterfaz((e) => e.panelGrupos)
+  const proyecto = useProyecto((e) => e.proyecto)
+  const corriendo = useInterfaz((e) => e.corrida.estado === 'corriendo' || e.corrida.estado === 'cancelando')
+  const quitando = panel.quitando && proyecto.grupos.some((g) => g.id === panel.quitando) ? panel.quitando : null
+  if (!panel.creando && !quitando) {
+    return <p className="pt-2 text-sm text-muted-foreground">Usa Nuevo grupo o Quitar grupo; el formulario aparece aquí.</p>
+  }
+  return (
+    <div className="space-y-3 pt-2">
+      {corriendo && <p className="text-sm text-muted-foreground">El algoritmo está corriendo; la edición se reactiva al terminar.</p>}
+      {panel.creando && (
+        <fieldset disabled={corriendo} className="min-w-0">
+          <FormularioGrupo proyecto={proyecto} deshabilitado={corriendo} onCrear={crearGrupoDesdePanel} onCancelar={() => abrirPanel({})} />
+        </fieldset>
+      )}
+      {quitando && (
+        <ConfirmarQuitarGrupo
+          id={quitando}
+          resumen={resumenQuitarGrupo(proyecto, quitando)}
+          deshabilitado={corriendo}
+          onConfirmar={() => quitarGrupoDesdePanel(quitando)}
+          onCancelar={() => abrirPanel({})}
+        />
+      )}
     </div>
   )
 }
@@ -383,7 +405,7 @@ export function FormularioGrupo({
         )
   return (
     <form
-      className="flex flex-wrap items-start gap-3 rounded-md border p-3"
+      className="space-y-3"
       aria-label="Nuevo grupo"
       onSubmit={(e) => {
         e.preventDefault()
@@ -391,6 +413,7 @@ export function FormularioGrupo({
         if (semestre !== null && n !== null) onCrear({ semestre, turno, alumnos: n })
       }}
     >
+      <h3 className="font-semibold leading-tight">Nuevo grupo</h3>
       {semestres.length === 0 ? (
         <p className="text-sm text-muted-foreground">El catálogo no tiene materias no optativas de 3.º a 9.º semestre: no se puede crear un grupo.</p>
       ) : (
@@ -398,7 +421,7 @@ export function FormularioGrupo({
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Semestre</Label>
             <Select value={String(semestre)} onValueChange={(v) => setSemestre(Number(v))}>
-              <SelectTrigger className="h-8 w-28" aria-label="Semestre">
+              <SelectTrigger className="h-8 w-full" aria-label="Semestre">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -413,7 +436,7 @@ export function FormularioGrupo({
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Turno</Label>
             <Select value={turno} onValueChange={(v) => setTurno(v as TurnoGrupo)}>
-              <SelectTrigger className="h-8 w-36" aria-label="Turno">
+              <SelectTrigger className="h-8 w-full" aria-label="Turno">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -431,7 +454,7 @@ export function FormularioGrupo({
               type="number"
               min={1}
               step={1}
-              className="h-8 w-24"
+              className="h-8 w-full"
               value={alumnos}
               aria-invalid={intento && n === null}
               onChange={(e) => setAlumnos(e.target.value)}
@@ -440,11 +463,15 @@ export function FormularioGrupo({
           </div>
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Clave</Label>
-            <p className="h-8 py-1.5 text-sm font-semibold">{clave}</p>
+            <p className="text-sm font-semibold">{clave}</p>
           </div>
         </>
       )}
-      <div className="flex gap-2 pt-5">
+      <p className="text-xs text-muted-foreground">
+        Lleva las materias no optativas de su semestre, sin profesor y con subgrupos donde el grupo completo no cabe en ningún salón. Entra a las restricciones por
+        grupos de su turno (como Actividades ISyTE).
+      </p>
+      <div className="flex gap-2">
         <Button size="sm" type="submit" disabled={deshabilitado || semestre === null}>
           Crear grupo
         </Button>
@@ -452,10 +479,6 @@ export function FormularioGrupo({
           Cancelar
         </Button>
       </div>
-      <p className="basis-full text-xs text-muted-foreground">
-        Lleva las materias no optativas de su semestre, sin profesor y con subgrupos donde el grupo completo no cabe en ningún salón. Entra a las restricciones por
-        grupos de su turno (como Actividades ISyTE).
-      </p>
     </form>
   )
 }
