@@ -7,7 +7,7 @@
 // que se respaldan en localStorage y salen en Guardar.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Ban, CircleAlert, CircleCheck, Clock, Eraser, Play, RotateCcw, TriangleAlert, UserMinus, UserPlus } from 'lucide-react'
+import { Ban, CircleAlert, CircleCheck, Clock, Eraser, Play, RotateCcw, TriangleAlert } from 'lucide-react'
 import { revisarDisponibilidadProfesores, type RevisionProfesor } from '@/algoritmo/factibilidad'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label'
 import { Ayuda } from '@/componentes/Ayuda'
 import { Cuadricula, LeyendaCuadricula } from '@/componentes/cuadricula/Cuadricula'
 import { Confirmacion } from '@/componentes/Confirmacion'
+import { BotonAgregar, BotonesLista } from '@/componentes/BotonesLista'
 import { ListaConBusqueda } from '@/componentes/ListaConBusqueda'
 import { materiasAsignadas, puedeImpartir } from '@/lib/asignaciones'
 import { useEvaluacion } from '@/lib/evaluacion'
@@ -81,11 +82,7 @@ export function Profesores() {
     verProfesor(nuevo)
     setConfirmando(null)
   }
-  const botonAgregar = (
-    <Button size="sm" variant="outline" disabled={corriendo} onClick={agregar}>
-      <UserPlus /> Agregar profesor
-    </Button>
-  )
+  const botonAgregar = <BotonAgregar que="profesor" deshabilitado={corriendo} onAgregar={agregar} />
 
   if (!profesor) {
     return (
@@ -135,12 +132,7 @@ export function Profesores() {
           setConfirmando(null)
         }}
         acciones={
-          <>
-            {botonAgregar}
-            <Button size="sm" variant="outline" disabled={corriendo} onClick={() => setConfirmando(profesor.id)}>
-              <UserMinus /> Quitar profesor
-            </Button>
-          </>
+          <BotonesLista que="profesor" deshabilitado={corriendo} onAgregar={agregar} onQuitar={() => setConfirmando(profesor.id)} />
         }
       />
 

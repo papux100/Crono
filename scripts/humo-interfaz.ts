@@ -45,6 +45,11 @@ try {
     fallas++
     console.log(`FALLA  ${nombre}: no contiene "${texto}"`)
   }
+  /** Hay un botón desactivado con ese texto visible o con ese aria-label (Agregar y Quitar de las listas). */
+  const botonDesactivado = (html: string, boton: string) =>
+    (html.match(/<button[^>]*>(?:(?!<\/button>).)*<\/button>/g) ?? []).some(
+      (b) => /^<button[^>]*disabled=""/.test(b) && (b.includes(`aria-label="${boton}"`) || b.endsWith(`${boton}</button>`)),
+    )
   /** El panel derecho (lo último del render: `<aside>`). */
   const panelDe = (html: string) => html.slice(html.lastIndexOf('<aside'))
   const revisarSiempre = (ok: boolean, nombre: string) => (ok ? console.log(`ok     ${nombre}`) : (fallas++, console.log(`FALLA  ${nombre}`)))
@@ -323,8 +328,8 @@ try {
   archivo.cargarEjemplo('sintetico')
   useInterfaz.getState().irA('profesores')
   html2 = render('sintético · profesores con Agregar y Quitar')
-  debeContener(html2, 'Agregar profesor', 'profesores · botón Agregar')
-  debeContener(html2, 'Quitar profesor', 'profesores · botón Quitar')
+  debeContener(html2, 'aria-label="Agregar profesor"', 'profesores · botón Agregar')
+  debeContener(html2, 'aria-label="Quitar profesor"', 'profesores · botón Quitar')
   let idNuevo = ''
   useProyecto.getState().actualizar((p: Proyecto) => {
     const r = prof.agregarProfesor(p)
@@ -361,7 +366,7 @@ try {
   useInterfaz.getState().irA('profesores')
   html2 = render('sintético · profesores con el algoritmo corriendo (agregar y quitar)')
   for (const boton of ['Agregar profesor', 'Quitar profesor']) {
-    if (new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2)) console.log(`ok     profesores · ${boton} desactivado con la corrida`)
+    if (botonDesactivado(html2, boton)) console.log(`ok     profesores · ${boton} desactivado con la corrida`)
     else (fallas++, console.log(`FALLA  profesores · ${boton} activo con la corrida`))
   }
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
@@ -466,7 +471,7 @@ try {
   debeContener(panelDe(html2), '<fieldset disabled=""', 'salones · formulario del panel desactivado con la corrida')
   debeContener(html2, 'El algoritmo está corriendo; la edición se reactiva al terminar.', 'salones · corriendo')
   for (const boton of ['Agregar salón', 'Quitar salón', 'Restablecer']) {
-    if (new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2)) console.log(`ok     salones · ${boton} desactivado con la corrida`)
+    if (botonDesactivado(html2, boton)) console.log(`ok     salones · ${boton} desactivado con la corrida`)
     else (fallas++, console.log(`FALLA  salones · ${boton} activo con la corrida`))
   }
   if (/<input[^>]*type="checkbox"[^>]*disabled=""/.test(html2) && !/<input(?![^>]*disabled="")[^>]*type="checkbox"/.test(html2)) console.log('ok     salones · casillas desactivadas')
@@ -480,7 +485,7 @@ try {
   useInterfaz.getState().irA('grupos')
   useInterfaz.getState().verGrupo('931')
   html2 = render('sintético · grupos con Nuevo y Quitar')
-  for (const texto of ['Nuevo grupo', 'Quitar grupo', 'id="grupo-alumnos"', '(sale de la clave)']) debeContener(html2, texto, 'grupos · controles')
+  for (const texto of ['aria-label="Agregar grupo"', 'aria-label="Quitar grupo"', 'id="grupo-alumnos"', '(sale de la clave)']) debeContener(html2, texto, 'grupos · controles')
   const htmlFormulario = aislado(
     createElement(FormularioGrupo, { proyecto: proyectoActual(), deshabilitado: false, onCrear: () => {}, onCancelar: () => {} }),
   )
@@ -543,8 +548,8 @@ try {
   useInterfaz.getState().setCorrida({ estado: 'corriendo' })
   html2 = render('sintético · grupos con el algoritmo corriendo')
   debeContener(panelDe(html2), '<fieldset disabled=""', 'grupos · formulario del panel desactivado con la corrida')
-  for (const boton of ['Nuevo grupo', 'Quitar grupo']) {
-    if (new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2)) console.log(`ok     grupos · ${boton} desactivado con la corrida`)
+  for (const boton of ['Agregar grupo', 'Quitar grupo']) {
+    if (botonDesactivado(html2, boton)) console.log(`ok     grupos · ${boton} desactivado con la corrida`)
     else (fallas++, console.log(`FALLA  grupos · ${boton} activo con la corrida`))
   }
   if (/<input[^>]*id="grupo-alumnos"[^>]*disabled=""|<input[^>]*disabled=""[^>]*id="grupo-alumnos"/.test(html2)) console.log('ok     grupos · alumnos desactivado con la corrida')
@@ -823,7 +828,7 @@ try {
   useInterfaz.getState().setCorrida({ estado: 'corriendo' })
   html2 = render('sintético · horarios con el algoritmo corriendo')
   for (const boton of ['Fijar todas las de este grupo', 'Fijar']) {
-    if (new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2)) console.log(`ok     horarios · ${boton} desactivado con la corrida`)
+    if (botonDesactivado(html2, boton)) console.log(`ok     horarios · ${boton} desactivado con la corrida`)
     else (fallas++, console.log(`FALLA  horarios · ${boton} activo con la corrida`))
   }
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
@@ -1006,7 +1011,7 @@ try {
   useInterfaz.getState().setCorrida({ estado: 'corriendo' })
   html2 = render('sintético · barra y horarios con la corrida')
   for (const boton of ['Limpiar horario', 'Nuevo proyecto']) {
-    if (new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2)) console.log(`ok     ${boton} desactivado con la corrida`)
+    if (botonDesactivado(html2, boton)) console.log(`ok     ${boton} desactivado con la corrida`)
     else (fallas++, console.log(`FALLA  ${boton} activo con la corrida`))
   }
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })

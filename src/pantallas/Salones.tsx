@@ -7,7 +7,7 @@
 // `src/lib/salones.ts`; el aviso de subgrupos, en `AvisoSubgrupos`.
 
 import { useMemo, useState } from 'react'
-import { Ban, CircleAlert, DoorClosed, DoorOpen, Eraser, Play, RotateCcw, TriangleAlert } from 'lucide-react'
+import { Ban, CircleAlert, Eraser, Play, RotateCcw, TriangleAlert } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,6 +17,7 @@ import { Ayuda } from '@/componentes/Ayuda'
 import { AvisoSubgrupos } from '@/componentes/AvisoSubgrupos'
 import { Confirmacion } from '@/componentes/Confirmacion'
 import { Cuadricula, LeyendaCuadricula } from '@/componentes/cuadricula/Cuadricula'
+import { BotonAgregar, BotonesLista } from '@/componentes/BotonesLista'
 import { ListaConBusqueda } from '@/componentes/ListaConBusqueda'
 import { mismoSalon } from '@/lib/cambios'
 import { useEvaluacion } from '@/lib/evaluacion'
@@ -106,11 +107,7 @@ export function Salones() {
     [evaluacion, salon],
   )
 
-  const botonAgregar = (
-    <Button size="sm" variant="outline" disabled={corriendo} onClick={() => abrirPanel({ agregando: true })}>
-      <DoorOpen /> Agregar salón
-    </Button>
-  )
+  const botonAgregar = <BotonAgregar que="salón" deshabilitado={corriendo} onAgregar={() => abrirPanel({ agregando: true })} />
 
   if (!salon) {
     return (
@@ -135,17 +132,12 @@ export function Salones() {
         seleccionado={salon.id}
         onSeleccionar={seleccionarSalon}
         acciones={
-          <>
-            {botonAgregar}
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={corriendo}
-              onClick={() => abrirPanel({ quitando: { id: salon.id, elegidos: eleccionesIniciales(proyecto, salon.id) } })}
-            >
-              <DoorClosed /> Quitar salón
-            </Button>
-          </>
+          <BotonesLista
+            que="salón"
+            deshabilitado={corriendo}
+            onAgregar={() => abrirPanel({ agregando: true })}
+            onQuitar={() => abrirPanel({ quitando: { id: salon.id, elegidos: eleccionesIniciales(proyecto, salon.id) } })}
+          />
         }
         encabezado={
           <>
@@ -240,7 +232,7 @@ export function PanelSalones() {
   const corriendo = useInterfaz((e) => e.corrida.estado === 'corriendo' || e.corrida.estado === 'cancelando')
   const quitando = panel.quitando && proyecto.salones.some((s) => s.id === panel.quitando!.id) ? panel.quitando : null
   if (!panel.agregando && !quitando) {
-    return <p className="pt-2 text-sm text-muted-foreground">Usa Agregar salón o Quitar salón; el formulario aparece aquí.</p>
+    return <p className="pt-2 text-sm text-muted-foreground">Usa Agregar o Quitar, arriba de la lista; el formulario aparece aquí.</p>
   }
   return (
     <div className="space-y-3 pt-2">

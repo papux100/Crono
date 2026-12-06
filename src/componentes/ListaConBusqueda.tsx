@@ -41,7 +41,7 @@ export function ListaConBusqueda<T extends { id: string }>({
   const porQue = textoBusqueda ? 'id o nombre' : 'id'
   return (
     <div className="flex min-h-0 flex-col gap-2 self-start">
-      {acciones && <div className="flex flex-wrap gap-1">{acciones}</div>}
+      {acciones}
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input

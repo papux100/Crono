@@ -14,7 +14,7 @@
 // semestre, y avisa, solo como información, qué obligatorias de su semestre no lleva.
 
 import { useMemo, useState } from 'react'
-import { BookMinus, BookPlus, CircleAlert, Info, Play, TriangleAlert, UserRoundMinus, UsersRound } from 'lucide-react'
+import { BookMinus, BookPlus, CircleAlert, Info, Play, TriangleAlert } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,6 +24,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { AvisoSubgrupos } from '@/componentes/AvisoSubgrupos'
 import { Ayuda } from '@/componentes/Ayuda'
 import { Confirmacion } from '@/componentes/Confirmacion'
+import { BotonAgregar, BotonesLista } from '@/componentes/BotonesLista'
 import { ListaConBusqueda } from '@/componentes/ListaConBusqueda'
 import {
   cambiarProfesorAsignacion,
@@ -137,11 +138,7 @@ export function Grupos() {
     return violacionesProfesorDeClases(evaluacion.resultado, clases, evaluacion.excluidas)
   }, [proyecto.horario, grupo, evaluacion])
 
-  const botonNuevo = (
-    <Button size="sm" variant="outline" disabled={corriendo} onClick={() => abrirPanel({ creando: true })}>
-      <UsersRound /> Nuevo grupo
-    </Button>
-  )
+  const botonNuevo = <BotonAgregar que="grupo" deshabilitado={corriendo} onAgregar={() => abrirPanel({ creando: true })} />
 
   if (!grupo) {
     return (
@@ -150,7 +147,7 @@ export function Grupos() {
         <p className="text-sm text-muted-foreground">
           {proyecto.materias.length === 0
             ? 'Este proyecto no tiene grupos ni materias. Para crear un grupo, primero agrega las materias de su semestre en Mapa curricular.'
-            : 'Este proyecto no tiene grupos. Crea uno con Nuevo grupo.'}
+            : 'Este proyecto no tiene grupos. Crea uno con Agregar.'}
         </p>
         {botonNuevo}
       </div>
@@ -172,12 +169,12 @@ export function Grupos() {
         hayProfesores={hayProfesores}
         onSeleccionar={seleccionarGrupo}
         acciones={
-          <>
-            {botonNuevo}
-            <Button size="sm" variant="outline" disabled={corriendo} onClick={() => abrirPanel({ quitando: grupo.id })}>
-              <UserRoundMinus /> Quitar grupo
-            </Button>
-          </>
+          <BotonesLista
+            que="grupo"
+            deshabilitado={corriendo}
+            onAgregar={() => abrirPanel({ creando: true })}
+            onQuitar={() => abrirPanel({ quitando: grupo.id })}
+          />
         }
       />
 
@@ -361,7 +358,7 @@ export function PanelGrupos() {
       ? pendiente
       : null
   if (!panel.creando && !quitando && !agregandoA && !quitandoMateria) {
-    return <p className="pt-2 text-sm text-muted-foreground">Usa Nuevo grupo, Quitar grupo, Agregar materia al grupo o Quitar del grupo; el formulario aparece aquí.</p>
+    return <p className="pt-2 text-sm text-muted-foreground">Usa Agregar o Quitar (arriba de la lista), Agregar materia al grupo o Quitar del grupo; el formulario aparece aquí.</p>
   }
   return (
     <div className="space-y-3 pt-2">
