@@ -1373,6 +1373,32 @@ try {
   debeContener(panelDe(render('sintético · ver todos')), `${todosLos.length} bloques por asignar (${horasDe(todosLos)} h)`, 'acomodo · Ver todos cuenta todo el horario')
   useInterfaz.getState().setPorAsignarTodos(false)
 
+  // Cajón del panel (debajo de xl): su fondo tapa la cuadrícula. Arrastrar un bloque desde por asignar lo
+  // cierra, igual que colocar con clic, para poder soltarlo en la cuadrícula.
+  const FONDO_CAJON = 'fixed inset-0 z-30'
+  useInterfaz.getState().setPanelAbierto(true)
+  debeContener(render('sintético · cajón del panel abierto'), FONDO_CAJON, 'cajón · fondo con el panel abierto')
+  useInterfaz.getState().setArrastre({ tipo: 'bloque', clave: antes931[0].clave })
+  revisarSiempre(!useInterfaz.getState().panelAbierto, 'cajón · arrastrar un bloque cierra el cajón')
+  html2 = render('sintético · arrastrando un bloque')
+  noDebeContener(html2, FONDO_CAJON, 'cajón · sin fondo mientras se arrastra')
+  debeContener(html2, 'data-estado="ok"', 'cajón · vista previa en la cuadrícula al arrastrar')
+  // En xl el panel no es cajón: sigue a la vista aunque panelAbierto sea falso.
+  debeContener(html2, 'xl:visible xl:static', 'cajón · panel a la vista en xl')
+  useInterfaz.getState().setArrastre(null)
+  useInterfaz.getState().setPanelAbierto(true)
+  useInterfaz.getState().setColocando({ tipo: 'bloque', clave: antes931[0].clave })
+  revisarSiempre(!useInterfaz.getState().panelAbierto, 'cajón · colocar con clic lo sigue cerrando')
+  useInterfaz.getState().setColocando(null)
+  // Regresar una clase soltándola en el panel (xl): la zona sigue activa aunque el cajón se cierre.
+  const deLa931 = proyectoActual().horario.find((x) => x.grupo === '931')!
+  useInterfaz.getState().setArrastre({ tipo: 'clase', id: deLa931.id })
+  html2 = render('sintético · arrastrando una clase hacia el panel')
+  debeContener(panelDe(html2), 'Suelta aquí para regresarla a por asignar.', 'cajón · zona para regresar activa en el panel')
+  debeContener(panelDe(html2), 'outline-dashed', 'cajón · zona para regresar marcada')
+  noDebeContener(html2, FONDO_CAJON, 'cajón · sin fondo al arrastrar una clase')
+  useInterfaz.getState().setArrastre(null)
+
   // Colocar: clic en el bloque y luego en una casilla verde.
   const bloque0 = antes931[0]
   acomodo.marcarParaColocar({ tipo: 'bloque', clave: bloque0.clave })

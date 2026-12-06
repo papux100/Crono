@@ -179,7 +179,10 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   setPanelRestricciones: (panelRestricciones) => set({ panelRestricciones, ...pestanaAlAbrir(!!panelRestricciones.abierta) }),
   // Colocar con clic: el cajón del panel se cierra para dejar ver la cuadrícula.
   setColocando: (colocando) => set(colocando ? { colocando, panelAbierto: false } : { colocando }),
-  setArrastre: (arrastre) => set({ arrastre }),
+  // Arrastrar también cierra el cajón: su fondo oscuro tapa la cuadrícula y no dejaría soltar. Llega en el
+  // turno siguiente al dragstart (`empezarArrastre`), así que cerrarlo no cancela el arrastre. Desde xl el
+  // panel no es cajón y sigue a la vista, con su zona para regresar clases.
+  setArrastre: (arrastre) => set(arrastre ? { arrastre, panelAbierto: false } : { arrastre }),
   setPorAsignarTodos: (porAsignarTodos) => set({ porAsignarTodos }),
   setAvisoColocar: (avisoColocar) => set({ avisoColocar }),
   limpiarPaneles: () =>
