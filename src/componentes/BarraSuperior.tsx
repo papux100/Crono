@@ -3,6 +3,7 @@ import { Check, FileJson, FilePlus, FolderOpen, Landmark, Pencil, Play, Save, Tr
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Ayuda } from '@/componentes/Ayuda'
 import { cargar, cargarEjemplo, ejemplo, guardar, leerArchivo } from '@/lib/archivo'
 import { cambiosDesdeAbrir, unirLista } from '@/lib/cambios'
 import { cambiarDatosProyecto, proyectoNuevo, validarDatosProyecto, type DatosProyecto, type Inicio } from '@/lib/proyecto'
@@ -241,17 +242,18 @@ export function FormularioNuevoProyecto({
       <div className="space-y-1" role="radiogroup" aria-label="Empezar con">
         <div className="text-xs text-muted-foreground">Empezar con</div>
         {INICIOS.map((x) => (
-          <button
-            key={x.inicio}
-            type="button"
-            role="radio"
-            aria-checked={inicio === x.inicio}
-            onClick={() => setInicio(x.inicio)}
-            className={cn('block w-full max-w-xl rounded-md border px-3 py-1.5 text-left', inicio === x.inicio ? 'border-primary bg-background' : 'hover:bg-accent')}
-          >
-            <span className="font-medium">{x.nombre}</span>
-            <span className="block text-xs text-muted-foreground">{x.detalle}</span>
-          </button>
+          <div key={x.inicio} className="flex w-full max-w-xl items-center gap-2">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={inicio === x.inicio}
+              onClick={() => setInicio(x.inicio)}
+              className={cn('block flex-1 rounded-md border px-3 py-1.5 text-left', inicio === x.inicio ? 'border-primary bg-background' : 'hover:bg-accent')}
+            >
+              <span className="font-medium">{x.nombre}</span>
+            </button>
+            <Ayuda texto={x.detalle} />
+          </div>
         ))}
       </div>
       {!valido && <p className="text-xs text-destructive">{Object.values(errores).join(' ')}</p>}

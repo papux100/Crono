@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Cpu, Lock, LockOpen, TriangleAlert } from 'lucide-react'
+import { Ayuda } from '@/componentes/Ayuda'
 import { esDura } from '@/algoritmo/reglas'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -210,14 +211,18 @@ export function FijarClaseVista({
 }) {
   return (
     <div className="space-y-2 rounded-md border p-2.5 text-sm">
-      <Button size="sm" variant="outline" className="w-full" disabled={deshabilitado} onClick={() => onCambiar(!fija)}>
-        {fija ? <LockOpen /> : <Lock />} {fija ? 'Desfijar' : 'Fijar'}
-      </Button>
-      <p className="text-xs text-muted-foreground">
-        {fija
-          ? 'Fija: al volver a ejecutar con "respetar fijas", el algoritmo no la mueve.'
-          : 'Al volver a ejecutar, lo no fijo se acomoda desde cero. Fíjala para que se quede en este día, hora y salón.'}
-      </p>
+      <div className="flex items-center gap-2">
+        <Button size="sm" variant="outline" className="flex-1" disabled={deshabilitado} onClick={() => onCambiar(!fija)}>
+          {fija ? <LockOpen /> : <Lock />} {fija ? 'Desfijar' : 'Fijar'}
+        </Button>
+        <Ayuda
+          texto={
+            fija
+              ? 'Fija: al volver a ejecutar con "respetar fijas", el algoritmo no la mueve.'
+              : 'Al volver a ejecutar, lo no fijo se acomoda desde cero. Fíjala para que se quede en este día, hora y salón.'
+          }
+        />
+      </div>
       {aviso && (
         <p className="flex gap-1.5 text-xs text-amber-700 dark:text-amber-400" role="status">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />

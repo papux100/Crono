@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Ayuda } from '@/componentes/Ayuda'
 import { Confirmacion } from '@/componentes/Confirmacion'
 import { Cuadricula, LeyendaCuadricula, type SombraCuadricula } from '@/componentes/cuadricula/Cuadricula'
 import { NOMBRE_DIA } from '@/lib/formato'
@@ -163,14 +164,12 @@ export function Restricciones() {
         </Table>
       )}
 
-      <h2 className="pt-2 text-sm font-semibold">La semana con todas las restricciones</h2>
+      <h2 className="flex items-center gap-1.5 pt-2 text-sm font-semibold">
+        La semana con todas las restricciones
+        <Ayuda texto="Rayado: restricción obligatoria (nadie tiene clase a esa hora). Rayado claro: obligatoria solo para algunos grupos. Ámbar: preferente (se puede ocupar, con penalización). Pasa el mouse por una casilla para ver qué restricciones la bloquean y a quién aplican. Las restricciones se ven también en las cuadrículas de Horarios, Profesores y Salones, y cuentan en la validación previa de Ejecutar." />
+      </h2>
       <Cuadricula dias={configuracion.dias} horaInicio={configuracion.horaInicio} horaFin={configuracion.horaFin} bloques={[]} sombras={sombras} />
       <LeyendaCuadricula tipos={['restriccion', 'restriccionAlgunos', 'prefiereNo']} />
-      <p className="text-xs text-muted-foreground">
-        Rayado: restricción obligatoria (nadie tiene clase a esa hora). Rayado claro: obligatoria solo para algunos grupos. Ámbar: preferente (se puede ocupar, con
-        penalización). Pasa el mouse por una casilla para ver qué restricciones la bloquean y a quién aplican. Las restricciones se ven también en las cuadrículas
-        de Horarios, Profesores y Salones, y cuentan en la validación previa de Ejecutar.
-      </p>
     </div>
   )
 }

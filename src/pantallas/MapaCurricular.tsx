@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { AvisoSubgrupos } from '@/componentes/AvisoSubgrupos'
+import { Ayuda } from '@/componentes/Ayuda'
 import { Confirmacion } from '@/componentes/Confirmacion'
 import {
   columnasVacias,
@@ -151,7 +152,10 @@ export function MapaCurricular() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-2 text-xl font-semibold">Mapa curricular</h1>
+        <h1 className="mr-2 flex items-center gap-1.5 text-xl font-semibold">
+          Mapa curricular
+          <Ayuda texto="Clic en una tarjeta para editarla en el panel de la derecha. Para cambiar su semestre, elige otro en el panel o arrastra la tarjeta a otra columna. Arrastra el encabezado de una columna, o usa sus flechas, para reordenarlas (la posición es el número de semestre)." />
+        </h1>
         <span className="text-sm text-muted-foreground">
           {proyecto.materias.length} materias · {columnas.length} semestres
         </span>
@@ -217,10 +221,6 @@ export function MapaCurricular() {
               />
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">
-            Clic en una tarjeta para editarla en el panel de la derecha. Para cambiar su semestre, elige otro en el panel o arrastra la tarjeta a otra columna. Arrastra
-            el encabezado de una columna, o usa sus flechas, para reordenarlas (la posición es el número de semestre).
-          </p>
         </>
       )}
     </div>
@@ -572,10 +572,13 @@ export function FormularioMateria({
     </div>
   )
   const casilla = (campo: 'requiereComputo' | 'requiereProyector' | 'optativa', etiqueta: string, ayuda: string) => (
-    <label className="flex items-center gap-2 text-sm" title={ayuda}>
-      <input type="checkbox" className="size-4 accent-primary" checked={borrador[campo]} onChange={(e) => cambiar({ [campo]: e.target.checked })} />
-      {etiqueta}
-    </label>
+    <span className="flex items-center gap-1">
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" className="size-4 accent-primary" checked={borrador[campo]} onChange={(e) => cambiar({ [campo]: e.target.checked })} />
+        {etiqueta}
+      </label>
+      <Ayuda texto={ayuda} />
+    </span>
   )
   return (
     <form

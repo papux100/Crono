@@ -11,6 +11,7 @@ import { nombreClase } from '@/lib/formato'
 import { ADVERTENCIA_SIN_FIJAR } from '@/lib/preferencias'
 import { nombreProfesor } from '@/lib/profesores'
 import { limpiarHorario, resumenLimpiar, type ResumenLimpiar } from '@/lib/proyecto'
+import { Ayuda } from '@/componentes/Ayuda'
 import { Confirmacion } from '@/componentes/Confirmacion'
 import { armarVista } from '@/lib/vista'
 import type { Clase, Proyecto } from '@/modelo'
@@ -267,11 +268,8 @@ export function FijarGrupo({
         <Button size="sm" variant="outline" disabled={deshabilitado || porDesfijar.length === 0} onClick={desfijarTodas}>
           <LockOpen /> Desfijar todas las de este grupo
         </Button>
+        <Ayuda texto='Fijar es el modo corrección: al volver a ejecutar, lo no fijo se acomoda desde cero y, con "respetar fijas", las fijas se quedan donde están. Haz clic en una clase para fijarla o desfijarla sola.' />
       </div>
-      <p className="text-xs text-muted-foreground">
-        Fijar es el modo corrección: al volver a ejecutar, lo no fijo se acomoda desde cero y, con "respetar fijas", las fijas se quedan donde están. Haz clic en una
-        clase para fijarla o desfijarla sola.
-      </p>
       <AvisoDesfijadas clases={enLinea} onCerrar={() => setEnLinea([])} />
     </div>
   )

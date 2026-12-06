@@ -22,6 +22,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AvisoSubgrupos } from '@/componentes/AvisoSubgrupos'
+import { Ayuda } from '@/componentes/Ayuda'
 import { Confirmacion } from '@/componentes/Confirmacion'
 import { ListaConBusqueda } from '@/componentes/ListaConBusqueda'
 import {
@@ -255,7 +256,12 @@ export function Grupos() {
               <TableHead>Materia</TableHead>
               <TableHead>Componente</TableHead>
               <TableHead className="text-right">Horas</TableHead>
-              <TableHead className="w-72">Profesor</TableHead>
+              <TableHead className="w-72">
+                <span className="flex items-center gap-1.5">
+                  Profesor
+                  <Ayuda texto="La lista de cada materia solo muestra a los profesores que pueden impartirla (se marca en la pantalla Profesores). Al cambiar el profesor, también cambia en las clases del horario actual, sin moverlas." />
+                </span>
+              </TableHead>
               <TableHead className="w-0" />
             </TableRow>
           </TableHeader>
@@ -334,10 +340,6 @@ export function Grupos() {
             })}
           </TableBody>
         </Table>
-        <p className="text-xs text-muted-foreground">
-          La lista de cada materia solo muestra a los profesores que pueden impartirla (se marca en la pantalla Profesores). Al cambiar el profesor,
-          también cambia en las clases del horario actual, sin moverlas.
-        </p>
       </div>
     </div>
   )
@@ -526,7 +528,10 @@ export function FormularioGrupo({
         if (semestre !== null && n !== null) onCrear({ semestre, turno, alumnos: n, materias: elegidas })
       }}
     >
-      <h3 className="font-semibold leading-tight">Nuevo grupo</h3>
+      <h3 className="flex items-center gap-1.5 font-semibold leading-tight">
+        Nuevo grupo
+        <Ayuda texto="Lleva las materias marcadas de su semestre (después se pueden agregar optativas o de otros semestres), sin profesor y con subgrupos donde el grupo completo no cabe en ningún salón. Entra a las restricciones por grupos que agregan automáticamente los grupos nuevos de su turno (como Actividades ISyTE)." />
+      </h3>
       {semestres.length === 0 ? (
         <p className="text-sm text-muted-foreground">El catálogo no tiene materias no optativas de 3.º a 9.º semestre: no se puede crear un grupo.</p>
       ) : (
@@ -603,11 +608,6 @@ export function FormularioGrupo({
           </div>
         </>
       )}
-      <p className="text-xs text-muted-foreground">
-        Lleva las materias marcadas de su semestre (después se pueden agregar optativas o de otros semestres), sin profesor y con subgrupos donde el grupo completo
-        no cabe en ningún salón. Entra a las restricciones por
-        grupos que agregan automáticamente los grupos nuevos de su turno (como Actividades ISyTE).
-      </p>
       <div className="flex gap-2">
         <Button size="sm" type="submit" disabled={deshabilitado || semestre === null}>
           Crear grupo
@@ -672,7 +672,10 @@ export function FormularioAgregarMaterias({
         if (elegidas.length > 0) onAgregar(proyecto.materias.filter((m) => elegidas.includes(m.id)).map((m) => m.id))
       }}
     >
-      <h3 className="font-semibold leading-tight">Agregar materias al {grupo.id}</h3>
+      <h3 className="flex items-center gap-1.5 font-semibold leading-tight">
+        Agregar materias al {grupo.id}
+        <Ayuda texto="Se agregan sin profesor y con subgrupos donde el grupo completo no cabe en ningún salón." />
+      </h3>
       {secciones.length === 0 && <p className="text-sm text-muted-foreground">El grupo ya lleva todas las materias del catálogo.</p>}
       {secciones.map(({ semestre, materias }) => (
         <fieldset key={semestre} className="space-y-1">
@@ -693,7 +696,6 @@ export function FormularioAgregarMaterias({
           ))}
         </fieldset>
       ))}
-      <p className="text-xs text-muted-foreground">Se agregan sin profesor y con subgrupos donde el grupo completo no cabe en ningún salón.</p>
       <div className="flex gap-2">
         <Button size="sm" type="submit" disabled={elegidas.length === 0}>
           Agregar{elegidas.length > 0 && ` (${elegidas.length})`}

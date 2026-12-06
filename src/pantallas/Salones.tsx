@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Ayuda } from '@/componentes/Ayuda'
 import { AvisoSubgrupos } from '@/componentes/AvisoSubgrupos'
 import { Confirmacion } from '@/componentes/Confirmacion'
 import { Cuadricula, LeyendaCuadricula } from '@/componentes/cuadricula/Cuadricula'
@@ -181,7 +182,10 @@ export function Salones() {
 
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">Pincel</Label>
+            <Label className="flex items-center gap-1 text-xs text-muted-foreground">
+              Pincel
+              <Ayuda texto="Rojo: horas ocupadas por otro programa. Clic o arrastre para pintar casillas; clic en un día o en una hora para la columna o la fila completa. Las clases (azul) no se editan aquí." />
+            </Label>
             <div className="flex gap-1" role="radiogroup" aria-label="Pincel">
               {PINCELES.map(({ pincel: p, nombre, icono: Icono, muestra }) => (
                 <Button
@@ -224,10 +228,6 @@ export function Salones() {
           pintar={{ onPintar: pintar, colorVista: PINCELES.find((p) => p.pincel === pincel)!.vista, deshabilitado: corriendo }}
         />
         <LeyendaCuadricula tipos={['restriccion', 'ocupado']} />
-        <p className="text-xs text-muted-foreground">
-          Rojo: horas ocupadas por otro programa. Clic o arrastre para pintar casillas; clic en un día o en una hora para la columna o la fila completa. Las clases (azul)
-          no se editan aquí.
-        </p>
       </div>
     </div>
   )
@@ -272,16 +272,19 @@ function DatosDelSalon({ salon, deshabilitado, onCambiar }: { salon: Salon; desh
   const capacidad = editando ?? String(salon.capacidad)
   const capacidadValida = salon.virtual || validarCapacidad(capacidad) !== null
   const casilla = (campo: 'computadoras' | 'proyector' | 'virtual', etiqueta: string, ayuda?: string) => (
-    <label className="flex items-center gap-2 text-sm" title={ayuda}>
-      <input
-        type="checkbox"
-        className="size-4 accent-primary"
-        checked={!!salon[campo]}
-        disabled={deshabilitado}
-        onChange={(e) => onCambiar({ [campo]: e.target.checked })}
-      />
-      {etiqueta}
-    </label>
+    <span className="flex items-center gap-1">
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="size-4 accent-primary"
+          checked={!!salon[campo]}
+          disabled={deshabilitado}
+          onChange={(e) => onCambiar({ [campo]: e.target.checked })}
+        />
+        {etiqueta}
+      </label>
+      {ayuda && <Ayuda texto={ayuda} />}
+    </span>
   )
   return (
     <section className="flex flex-wrap items-end gap-3 rounded-md border p-3" aria-label="Datos del salón">
@@ -316,7 +319,7 @@ function DatosDelSalon({ salon, deshabilitado, onCambiar }: { salon: Salon; desh
           min={1}
           step={1}
           inputMode="numeric"
-          className="h-8 w-24"
+          className="h-8 w-28"
           value={salon.virtual ? '' : capacidad}
           placeholder={salon.virtual ? 'sin límite' : undefined}
           disabled={deshabilitado || salon.virtual}
@@ -366,7 +369,9 @@ function FormularioSalon({
         if (!errorId && n !== null) onAgregar(id, n)
       }}
     >
-      <h3 className="font-semibold leading-tight">Agregar salón</h3>
+      <h3 className="flex items-center gap-1.5 font-semibold leading-tight">
+        Agregar salón <Ayuda texto="Se crea como aula con proyector, sin computadoras y libre toda la semana; los demás datos se editan después." />
+      </h3>
       <div className="space-y-1">
         <Label htmlFor="nuevo-salon-id" className="text-xs text-muted-foreground">
           Id del salón
@@ -390,7 +395,6 @@ function FormularioSalon({
         />
         {intento && n === null && <p className="text-xs text-destructive">Entero de 1 o más.</p>}
       </div>
-      <p className="text-xs text-muted-foreground">Se crea como aula con proyector, sin computadoras y libre toda la semana; los demás datos se editan después.</p>
       <div className="flex gap-2">
         <Button size="sm" type="submit" disabled={deshabilitado}>
           Agregar

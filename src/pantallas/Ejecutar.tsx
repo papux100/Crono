@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Ayuda } from '@/componentes/Ayuda'
 import { GraficaConvergencia } from '@/componentes/GraficaConvergencia'
 import { cancelar, correr } from '@/lib/corrida'
 import { numero } from '@/lib/formato'
@@ -88,7 +89,10 @@ export function Ejecutar() {
               ))}
             </ul>
             <details className="text-sm">
-              <summary className="cursor-pointer text-muted-foreground">Disponibilidad por grupo (condición necesaria)</summary>
+              <summary className="cursor-pointer text-muted-foreground">
+                Disponibilidad por grupo{' '}
+                <Ayuda texto="Si un grupo no cabe aquí, habrá choques sin importar el algoritmo; que quepa no garantiza que no los haya." />
+              </summary>
               <Table className="mt-2">
                 <TableHeader>
                   <TableRow>
@@ -124,7 +128,9 @@ export function Ejecutar() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Parámetros</CardTitle>
+            <CardTitle className="flex items-center gap-1.5">
+              Parámetros <Ayuda texto="Se guardan en el proyecto." />
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
@@ -194,7 +200,7 @@ export function Ejecutar() {
             <p className="text-xs text-muted-foreground">
               Cruza {parametros.cruza} · mutación {parametros.mutacion} ·{' '}
               {parametros.tipo === 'memetico' ? `búsqueda local en ${parametros.busquedaLocal * 100}% de los hijos (${parametros.pasosBusquedaLocal} pasos)` : 'sin búsqueda local'} · paro tras{' '}
-              {parametros.paroSinMejora} generaciones sin mejora · {parametros.respetarFijas ? 'respeta' : 'no respeta'} las clases fijas. Se guardan en el proyecto.
+              {parametros.paroSinMejora} generaciones sin mejora · {parametros.respetarFijas ? 'respeta' : 'no respeta'} las clases fijas.
             </p>
             <div className="flex items-center gap-2">
               <Button onClick={correr} disabled={ocupado || errores.length > 0}>

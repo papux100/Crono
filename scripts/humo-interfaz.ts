@@ -38,6 +38,8 @@ try {
     }
   }
 
+  /** Un componente suelto, con el proveedor de tooltips que pide <Ayuda>. */
+  const aislado = (elemento: ReturnType<typeof createElement>): string => renderToString(createElement(TooltipProvider, null, elemento))
   const debeContener = (html: string, texto: string, nombre: string) => {
     if (html.includes(texto)) return console.log(`ok     ${nombre}: contiene "${texto}"`)
     fallas++
@@ -50,6 +52,17 @@ try {
     if (!html.includes(texto)) return console.log(`ok     ${nombre}: no contiene "${texto}"`)
     fallas++
     console.log(`FALLA  ${nombre}: contiene "${texto}"`)
+  }
+  // Textos de <Ayuda>: van en el aria-label del ícono (y en el tooltip, que no se renderiza cerrado),
+  // no como párrafo visible. Se busca un fragmento escapado como lo escribe React.
+  const escaparHtml = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;')
+  const debeTenerAyuda = (html: string, fragmento: string, nombre: string) => {
+    const f = escaparHtml(fragmento)
+    const enAyuda = (html.match(/aria-label="Ayuda: [^"]*"/g) ?? []).some((a) => a.includes(f))
+    const visible = html.replace(/aria-label="Ayuda: [^"]*"/g, '').includes(f)
+    if (enAyuda && !visible) return console.log(`ok     ${nombre}: ayuda "${fragmento}"`)
+    fallas++
+    console.log(`FALLA  ${nombre}: "${fragmento}" ${enAyuda ? 'también está visible' : 'no está en ninguna ayuda'}`)
   }
 
   for (const ejemplo of ['sintetico', 'publicado'] as const) {
@@ -67,6 +80,36 @@ try {
       if (pantalla === 'configuracion') {
         for (const texto of ['Preferencias', 'Igual que el sistema', 'Fijar lo que acomodo a mano', 'role="switch" aria-checked="true"']) debeContener(html, texto, `${ejemplo} · configuración`)
         noDebeContener(html, 'pronto</span>Configuración', `${ejemplo} · configuración activa en el menú`)
+        debeTenerAyuda(html, 'Se guardan en este navegador, no en el proyecto', `${ejemplo} · configuración · ayuda de Preferencias`)
+        debeTenerAyuda(html, 'Sigue el modo claro u oscuro del sistema', `${ejemplo} · configuración · ayuda de Igual que el sistema`)
+        debeTenerAyuda(html, 'la deja fija: al volver a ejecutar', `${ejemplo} · configuración · ayuda de fijar activado`)
+        noDebeContener(html, 'Al volver a ejecutar, el algoritmo reacomoda desde cero', `${ejemplo} · configuración sin advertencia con fijar activado`)
+      }
+      if (ejemplo === 'sintetico') {
+        if (pantalla === 'mapa') debeTenerAyuda(html, 'Clic en una tarjeta para editarla en el panel', 'sintético · mapa · ayuda del título')
+        if (pantalla === 'restricciones') debeTenerAyuda(html, 'Rayado: restricción obligatoria', 'sintético · restricciones · ayuda de la semana')
+        if (pantalla === 'ejecutar') {
+          debeTenerAyuda(html, 'Se guardan en el proyecto.', 'sintético · ejecutar · ayuda de Parámetros')
+          debeTenerAyuda(html, 'habrá choques sin importar el algoritmo; que quepa no garantiza', 'sintético · ejecutar · ayuda de disponibilidad por grupo')
+          noDebeContener(html, '(condición necesaria)', 'sintético · ejecutar sin "(condición necesaria)"')
+          debeContener(html, 'generaciones sin mejora', 'sintético · ejecutar · valores de los parámetros visibles')
+        }
+        if (pantalla === 'evaluacion') {
+          debeTenerAyuda(html, 'Haz clic en un caso para verlo en Horarios.', 'sintético · evaluación · ayuda de los casos')
+          noDebeContener(html, 'clic para verlo en Horarios', 'sintético · evaluación sin la instrucción visible')
+        }
+        if (pantalla === 'profesores') {
+          debeContener(html, 'placeholder="Opcional"', 'sintético · profesores · placeholder del nombre')
+          debeTenerAyuda(html, 'Se ve junto al código en toda la app', 'sintético · profesores · ayuda del nombre')
+          debeTenerAyuda(html, 'Clic o arrastre para pintar casillas', 'sintético · profesores · ayuda del pincel')
+        }
+        if (pantalla === 'salones') {
+          debeTenerAyuda(html, 'Rojo: horas ocupadas por otro programa', 'sintético · salones · ayuda del pincel')
+          debeTenerAyuda(html, 'Necesarias para los laboratorios', 'sintético · salones · ayuda de Computadoras')
+          debeTenerAyuda(html, 'Sin límite de capacidad ni choques de salón', 'sintético · salones · ayuda de Virtual')
+        }
+        if (pantalla === 'grupos') debeTenerAyuda(html, 'solo muestra a los profesores que pueden impartirla', 'sintético · grupos · ayuda de Profesor')
+        if (pantalla === 'horarios') debeTenerAyuda(html, 'Fijar es el modo corrección', 'sintético · horarios · ayuda de fijar todas')
       }
       if (pantalla === 'mapa') {
         debeContener(html, 'Mapa curricular', `${ejemplo} · mapa`)
@@ -301,7 +344,7 @@ try {
   const aQuitar = proyectoActual().asignaciones.find((a) => a.profesor)!
   const idQuitado = aQuitar.profesor!
   const resumenQuitar = prof.resumenQuitarProfesor(proyectoActual(), idQuitado)
-  const htmlConfirmar = renderToString(
+  const htmlConfirmar = aislado(
     createElement(ConfirmarQuitarProfesor, { id: idQuitado, resumen: resumenQuitar, onConfirmar: () => {}, onCancelar: () => {} }),
   )
   debeContener(htmlConfirmar, `Tiene ${resumenQuitar.asignaciones} asignaciones`, 'profesores · confirmación con el conteo')
@@ -362,7 +405,7 @@ try {
   noDebeContener(html2, 'ningún salón cumple capacidad', 'ejecutar · sin salonQueCumpla tras recalcular')
   useInterfaz.getState().irA('salones')
   noDebeContener(render('sintético · salones tras recalcular'), 'Recalcular subgrupos', 'salones · sin aviso tras recalcular')
-  const htmlResumen = renderToString(
+  const htmlResumen = aislado(
     createElement(AvisoSubgruposVista, {
       proyecto: proyectoActual(),
       diferencias: [],
@@ -380,7 +423,7 @@ try {
   useInterfaz.getState().setPanelSalones({ agregando: true, quitando: null })
   html2 = render('sintético · salones con Agregar salón en el panel')
   debeContener(panelDe(html2), 'id="nuevo-salon-id"', 'salones · formulario en el panel')
-  debeContener(panelDe(html2), 'Se crea como aula con proyector', 'salones · nota del formulario en el panel')
+  debeTenerAyuda(panelDe(html2), 'Se crea como aula con proyector', 'salones · ayuda del formulario en el panel')
   revisarSiempre(html2.split('id="nuevo-salon-id"').length === 2, 'salones · el formulario no sale también en el centro')
   agregarSalonDesdePanel('E45-302', 30)
   html2 = render('sintético · salones con E45-302 agregado')
@@ -398,7 +441,7 @@ try {
   html2 = panelDe(render('sintético · salones con la confirmación de quitar en el panel'))
   debeContener(html2, '¿Quitar el salón E45-301?', 'salones · confirmación de quitar en el panel')
   debeContener(html2, 'Tiene 1 clase fija', 'salones · reubicación de la fija en el panel')
-  const htmlQuitar = renderToString(
+  const htmlQuitar = aislado(
     createElement(ConfirmarQuitarSalon, { proyecto: proyectoActual(), id: 'E45-301', elegidos, onElegir: () => {}, onConfirmar: () => {}, onCancelar: () => {} }),
   )
   debeContener(htmlQuitar, 'Tiene 1 clase fija', 'salones · confirmación con la fija')
@@ -438,7 +481,7 @@ try {
   useInterfaz.getState().verGrupo('931')
   html2 = render('sintético · grupos con Nuevo y Quitar')
   for (const texto of ['Nuevo grupo', 'Quitar grupo', 'id="grupo-alumnos"', '(sale de la clave)']) debeContener(html2, texto, 'grupos · controles')
-  const htmlFormulario = renderToString(
+  const htmlFormulario = aislado(
     createElement(FormularioGrupo, { proyecto: proyectoActual(), deshabilitado: false, onCrear: () => {}, onCancelar: () => {} }),
   )
   debeContener(htmlFormulario, '931-2', 'grupos · formulario con la clave propuesta')
@@ -448,7 +491,7 @@ try {
   html2 = render('sintético · grupos con Nuevo grupo en el panel')
   debeContener(panelDe(html2), 'Crear grupo', 'grupos · formulario en el panel')
   debeContener(panelDe(html2), '931-2', 'grupos · clave propuesta en el panel')
-  debeContener(panelDe(html2), 'Lleva las materias marcadas de su semestre', 'grupos · nota del formulario en el panel')
+  debeTenerAyuda(panelDe(html2), 'Lleva las materias marcadas de su semestre', 'grupos · ayuda del formulario en el panel')
   revisarSiempre(html2.split('Crear grupo').length === 2, 'grupos · el formulario no sale también en el centro')
   crearGrupoDesdePanel({ semestre: 3, turno: 'matutino', alumnos: 30 })
   const idGrupo = useInterfaz.getState().grupoEditado
@@ -478,7 +521,7 @@ try {
 
   // Quitar el 931: la confirmación avisa la clase fija; al quitarlo no quedan referencias.
   const resumenGrupo = grp.resumenQuitarGrupo(proyectoActual(), '931')
-  const htmlQuitarGrupo = renderToString(
+  const htmlQuitarGrupo = aislado(
     createElement(ConfirmarQuitarGrupo, { id: '931', resumen: resumenGrupo, onConfirmar: () => {}, onCancelar: () => {} }),
   )
   debeContener(htmlQuitarGrupo, '1 fija incluida', 'grupos · confirmación con la fija')
@@ -543,7 +586,7 @@ try {
     debeContener(html2, `${clasesMet} clases`, 'materias del grupo · clases que se borran')
     debeContener(html2, '1 fija incluida', 'materias del grupo · la fija en la confirmación')
     debeContener(
-      renderToString(createElement(ConfirmarQuitarMateria, { grupo: '931', nombre: 'X', resumen: { asignaciones: 1, clases: 0, fijas: 0 }, onConfirmar: () => {}, onCancelar: () => {} })),
+      aislado(createElement(ConfirmarQuitarMateria, { grupo: '931', nombre: 'X', resumen: { asignaciones: 1, clases: 0, fijas: 0 }, onConfirmar: () => {}, onCancelar: () => {} })),
       '1 asignación',
       'materias del grupo · confirmación en singular',
     )
@@ -573,6 +616,7 @@ try {
     html2 = panelDe(render('sintético · agregar materias al 931'))
     debeContener(html2, 'Agregar materias al <!-- -->931', 'materias del grupo · formulario en el panel')
     debeContener(html2, '(el suyo)', 'materias del grupo · su semestre marcado')
+    debeTenerAyuda(html2, 'Se agregan sin profesor y con subgrupos', 'materias del grupo · ayuda del formulario')
     debeContener(html2, 'Computación Cuántica<span class="text-xs text-muted-foreground">optativa</span>', 'materias del grupo · optativa marcada en el formulario')
     revisarSiempre(html2.indexOf('Metodología de la Investigación') >= 0 && html2.indexOf('Metodología de la Investigación') < html2.indexOf('Computación Cuántica'), 'materias del grupo · su semestre va primero')
     agregarMateriasDesdePanel('931', [idOpt])
@@ -587,7 +631,7 @@ try {
     )
 
     // Crear un grupo desmarcando Metodología.
-    const htmlForm = renderToString(createElement(FormularioGrupo, { proyecto: proyectoActual(), deshabilitado: false, onCrear: () => {}, onCancelar: () => {} }))
+    const htmlForm = aislado(createElement(FormularioGrupo, { proyecto: proyectoActual(), deshabilitado: false, onCrear: () => {}, onCancelar: () => {} }))
     debeContener(htmlForm, 'aria-label="Materias del grupo nuevo"', 'materias del grupo · lista en el formulario de grupo nuevo')
     debeContener(htmlForm, 'checked=""/>Metodología de la Investigación', 'materias del grupo · Metodología marcada al crear')
     const del3 = proyectoActual().materias.filter((m) => m.semestre === 3 && !m.optativa).map((m) => m.id)
@@ -655,7 +699,7 @@ try {
     html2 = render('horarios con fijar a mano apagado')
     debeContener(html2, 'Lo que acomodas a mano no queda fijo', 'preferencias · nota en Horarios')
     debeContener(html2, pref.ADVERTENCIA_SIN_FIJAR, 'preferencias · advertencia en Horarios')
-    debeContener(html2, 'Queda no fijo, con su profesor', 'preferencias · texto de por asignar')
+    debeTenerAyuda(html2, 'Queda no fijo, con su profesor', 'preferencias · ayuda de por asignar')
     const porColocar = col.bloquesPorAsignar(proyectoActual()).find((b: { grupo: string }) => b.grupo === c.grupo)!
     marcarParaColocar({ tipo: 'bloque', clave: porColocar.clave })
     acomodarEn('lun', 7)
@@ -702,7 +746,9 @@ try {
   debeContener(html2, 'Fijar todas las de este grupo', 'horarios · fijar todas')
   debeContener(html2, 'Desfijar todas las de este grupo', 'horarios · desfijar todas')
   debeContener(html2, `1<!-- --> de <!-- -->${total931}<!-- --> clases fijas`, 'horarios · conteo de fijas')
-  debeContener(html2, 'lo no fijo se acomoda desde cero', 'horarios · nota del modo corrección')
+  debeTenerAyuda(html2, 'Fijar es el modo corrección: al volver a ejecutar, lo no fijo se acomoda desde cero', 'horarios · ayuda del modo corrección')
+  debeTenerAyuda(panelDe(html2), 'Fíjala para que se quede en este día, hora y salón.', 'detalles · ayuda de Fijar')
+  debeTenerAyuda(panelDe(html2), 'También puedes arrastrarla a otra casilla', 'detalles · ayuda de Mover')
   // Ver el 931 no avisa nada mientras no se desfije.
   noDebeContener(html2, 'Si desfijas', 'horarios · sin aviso previo de la virtual')
   noDebeContener(html2, 'dejará de ser en línea', 'horarios · sin aviso de en línea')
@@ -728,7 +774,7 @@ try {
   else (fallas++, console.log('FALLA  detalles · Desfijar desactivado en la virtual'))
 
   // El aviso de Detalles después de presionar Desfijar (estado local: se renderiza la vista con el aviso).
-  const htmlAvisoDetalles = renderToString(
+  const htmlAvisoDetalles = aislado(
     createElement(FijarClaseVista, { fija: false, aviso: fij.avisoAlDesfijar(proyectoActual(), virtual), deshabilitado: false, onCambiar: () => {} }),
   )
   debeContener(
@@ -737,16 +783,16 @@ try {
     'detalles · aviso tras desfijar la virtual',
   )
   noDebeContener(
-    renderToString(createElement(FijarClaseVista, { fija: true, aviso: null, deshabilitado: false, onCambiar: () => {} })),
+    aislado(createElement(FijarClaseVista, { fija: true, aviso: null, deshabilitado: false, onCambiar: () => {} })),
     'Al volver a ejecutar, el algoritmo',
     'detalles · sin aviso en una fija',
   )
 
   // El aviso de una sola vez de "Desfijar todas".
-  const htmlEnLinea = renderToString(createElement(AvisoDesfijadas, { clases: ['931 · Metodología de la Investigación T'], onCerrar: () => {} }))
+  const htmlEnLinea = aislado(createElement(AvisoDesfijadas, { clases: ['931 · Metodología de la Investigación T'], onCerrar: () => {} }))
   debeContener(htmlEnLinea, 'Al volver a ejecutar, 931 · Metodología de la Investigación T dejará de ser en línea', 'horarios · aviso tras desfijar todas')
   debeContener(htmlEnLinea, 'Entendido', 'horarios · aviso con Entendido')
-  if (renderToString(createElement(AvisoDesfijadas, { clases: [], onCerrar: () => {} })) === '') console.log('ok     horarios · sin clases en línea, sin aviso')
+  if (aislado(createElement(AvisoDesfijadas, { clases: [], onCerrar: () => {} })) === '') console.log('ok     horarios · sin clases en línea, sin aviso')
   else (fallas++, console.log('FALLA  horarios · aviso sin clases en línea'))
 
   // Desfijada y fuera del horario: aviso en Horarios (en cualquier vista) hasta volver a fijarla o ejecutar.
@@ -822,11 +868,11 @@ try {
   else (fallas++, console.log('FALLA  guardar · el JSON no lleva el nombre'))
 
   // Carrera y periodo: el editor y la barra.
-  const htmlEditor = renderToString(createElement(DatosProyectoEditor, { inicial: { carrera: 'ISyTE', periodo: '2026-2' }, onGuardar: () => {}, onCancelar: () => {} }))
+  const htmlEditor = aislado(createElement(DatosProyectoEditor, { inicial: { carrera: 'ISyTE', periodo: '2026-2' }, onGuardar: () => {}, onCancelar: () => {} }))
   debeContener(htmlEditor, 'aria-label="Carrera"', 'barra · editor con Carrera')
   debeContener(htmlEditor, 'value="2026-2"', 'barra · editor con el periodo')
   debeContener(
-    renderToString(createElement(DatosProyectoEditor, { inicial: { carrera: ' ', periodo: '2026-2' }, onGuardar: () => {}, onCancelar: () => {} })),
+    aislado(createElement(DatosProyectoEditor, { inicial: { carrera: ' ', periodo: '2026-2' }, onGuardar: () => {}, onCancelar: () => {} })),
     'La carrera no puede quedar vacía.',
     'barra · editor con carrera vacía',
   )
@@ -909,14 +955,26 @@ try {
   if (archivo.haySinGuardar()) console.log('ok     respaldo · sigue con cambios sin guardar')
   else (fallas++, console.log('FALLA  respaldo · perdió los cambios sin guardar'))
 
+  // <Ayuda> suelto: botón (no envía formularios), aria-label con el texto e ícono.
+  {
+    const { Ayuda } = await servidor.ssrLoadModule('/src/componentes/Ayuda.tsx')
+    const h = aislado(createElement(Ayuda, { texto: 'Texto de "prueba" & más' }))
+    debeContener(h, 'type="button"', 'ayuda · botón')
+    debeContener(h, 'aria-label="Ayuda: Texto de &quot;prueba&quot; &amp; más"', 'ayuda · aria-label')
+    debeContener(h, 'lucide-info', 'ayuda · ícono Info')
+    debeTenerAyuda(h, 'Texto de "prueba" & más', 'ayuda · el texto no está visible con el tooltip cerrado')
+  }
+
   // El formulario, con y sin cambios sin guardar.
-  const htmlNuevo = renderToString(
+  const htmlNuevo = aislado(
     createElement(FormularioNuevoProyecto, { inicial: datosNuevos, sinGuardar: true, onGuardar: () => {}, onCrear: () => {}, onCancelar: () => {} }),
   )
   for (const texto of ['Plantilla ISyTE', 'En blanco', 'Hay cambios sin guardar', 'Guardar antes', 'Crear proyecto', 'value="2027-1"'])
     debeContener(htmlNuevo, texto, 'nuevo proyecto · formulario')
+  debeTenerAyuda(htmlNuevo, 'Configuración, materias, salones y restricciones del ejemplo', 'nuevo proyecto · ayuda de Plantilla ISyTE')
+  debeTenerAyuda(htmlNuevo, 'Solo la configuración (días y horas)', 'nuevo proyecto · ayuda de En blanco')
   noDebeContener(
-    renderToString(createElement(FormularioNuevoProyecto, { inicial: datosNuevos, sinGuardar: false, onGuardar: () => {}, onCrear: () => {}, onCancelar: () => {} })),
+    aislado(createElement(FormularioNuevoProyecto, { inicial: datosNuevos, sinGuardar: false, onGuardar: () => {}, onCrear: () => {}, onCancelar: () => {} })),
     'Hay cambios sin guardar',
     'nuevo proyecto · sin aviso si no hay cambios',
   )
@@ -933,7 +991,7 @@ try {
   if (/<button(?![^>]*disabled="")[^>]*>(?:(?!<\/button>).)*Limpiar horario<\/button>/.test(html2)) console.log('ok     horarios · Limpiar horario activo')
   else (fallas++, console.log('FALLA  horarios · Limpiar horario desactivado'))
   debeContener(
-    renderToString(createElement(ConfirmarLimpiarHorario, { resumen: resumenLimpio, onConfirmar: () => {}, onCancelar: () => {} })),
+    aislado(createElement(ConfirmarLimpiarHorario, { resumen: resumenLimpio, onConfirmar: () => {}, onCancelar: () => {} })),
     `Se quitarán ${resumenLimpio.quitadas} clases no fijas de todo el horario (todos los grupos). La clase fija se queda.`,
     'horarios · confirmación de limpiar',
   )
@@ -981,12 +1039,12 @@ try {
   const existentes = proyectoActual().materias.map((m) => m.id)
   const sinAccion = { intento: false, onCambiar: () => {}, onGuardar: () => {}, onQuitar: () => {}, onCancelar: () => {} }
   debeContener(
-    renderToString(createElement(FormularioMateria, { borrador: pm.borradorDe(datosMateria), existentes, ...sinAccion })),
+    aislado(createElement(FormularioMateria, { borrador: pm.borradorDe(datosMateria), existentes, ...sinAccion })),
     'computacion-cuantica',
     'mapa · formulario con el id generado',
   )
   const primera = proyectoActual().materias[0]
-  const htmlEditar = renderToString(createElement(FormularioMateria, { borrador: pm.borradorDe(primera), id: primera.id, existentes, ...sinAccion }))
+  const htmlEditar = aislado(createElement(FormularioMateria, { borrador: pm.borradorDe(primera), id: primera.id, existentes, ...sinAccion }))
   debeContener(htmlEditar, '(no cambia)', 'mapa · editar con el id fijo')
   debeContener(htmlEditar, '9.º semestre', 'mapa · semestres hasta 9')
 
@@ -1034,7 +1092,7 @@ try {
   debeContener(html2, 'Hay cambios sin guardar en <!-- -->Cómputo Cuántico<!-- -->.', 'mapa · aviso de cambios sin guardar')
   for (const boton of ['Guardar', 'Descartar', 'Cancelar']) debeContener(html2, `>${boton}</button>`, `mapa · aviso con ${boton}`)
   debeContener(
-    renderToString(createElement(AvisoCambiosSinGuardar, { nombre: 'X', onGuardar: () => {}, onDescartar: () => {}, onCancelar: () => {} })),
+    aislado(createElement(AvisoCambiosSinGuardar, { nombre: 'X', onGuardar: () => {}, onDescartar: () => {}, onCancelar: () => {} })),
     'Guárdalos o descártalos antes de abrir otra materia.',
     'mapa · texto del aviso',
   )
@@ -1129,7 +1187,7 @@ try {
   // Reordenar: la columna 3.º a la derecha intercambia 3.º y 4.º; 931 recibe las de 4.º.
   const columnas = mat.semestresDelMapa(proyectoActual(), [9])
   const reorden = mat.reordenarColumnas(proyectoActual(), columnas, 0, 1)
-  const htmlReorden = renderToString(
+  const htmlReorden = aislado(
     createElement(ConfirmarCambioMapa, {
       titulo: '¿Mover la columna?',
       confirmar: 'Mover columna',
@@ -1300,6 +1358,8 @@ try {
   html2 = render('sintético · horarios con bloques por asignar')
   debeContener(panelDe(html2), `${antes931.length} bloques por asignar (${horasDe(antes931)} h)`, 'acomodo · conteo del 931 en el panel')
   debeContener(panelDe(html2), 'Ver todos', 'acomodo · interruptor Ver todos')
+  debeTenerAyuda(panelDe(html2), 'Queda fijo, con su profesor y el mejor salón libre', 'acomodo · ayuda de por asignar')
+  noDebeContener(panelDe(html2), 'Mientras corre el algoritmo no se acomodan clases.', 'acomodo · sin nota de la corrida si no corre')
   debeContener(panelDe(html2), 'aria-checked="false"', 'acomodo · Ver todos apagado')
   debeContener(html2, 'draggable="true"', 'acomodo · bloques arrastrables')
   noDebeContener(html2, 'data-estado=', 'acomodo · sin vista previa si no se coloca nada')

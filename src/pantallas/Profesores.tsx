@@ -13,6 +13,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Ayuda } from '@/componentes/Ayuda'
 import { Cuadricula, LeyendaCuadricula } from '@/componentes/cuadricula/Cuadricula'
 import { Confirmacion } from '@/componentes/Confirmacion'
 import { ListaConBusqueda } from '@/componentes/ListaConBusqueda'
@@ -183,7 +184,10 @@ export function Profesores() {
 
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">Pincel</Label>
+            <Label className="flex items-center gap-1 text-xs text-muted-foreground">
+              Pincel
+              <Ayuda texto="Clic o arrastre para pintar casillas; clic en un día o en una hora para la columna o la fila completa. Las clases (azul) no se editan aquí." />
+            </Label>
             <div className="flex gap-1" role="radiogroup" aria-label="Pincel">
               {PINCELES.map(({ pincel: p, nombre, icono: Icono, muestra }) => (
                 <Button
@@ -232,9 +236,6 @@ export function Profesores() {
           pintar={{ onPintar: pintar, colorVista: PINCELES.find((p) => p.pincel === pincel)!.vista, deshabilitado: corriendo }}
         />
         <LeyendaCuadricula tipos={['restriccion', 'ocupado', 'prefiereNo']} />
-        <p className="text-xs text-muted-foreground">
-          Clic o arrastre para pintar casillas; clic en un día o en una hora para la columna o la fila completa. Las clases (azul) no se editan aquí.
-        </p>
 
         {revision && <RevisionDelProfesor revision={{ ...revision, mensaje: conNombresDeProfesor(revision.mensaje, proyecto.profesores) }} />}
 
@@ -354,10 +355,11 @@ function CampoNombre({ valor, deshabilitado, onCambiar }: { valor: string; desha
       <Label htmlFor="profesor-nombre" className="text-xs text-muted-foreground">
         Nombre
       </Label>
+      <Ayuda texto="Se ve junto al código en toda la app (P05 · Nombre); en las tarjetas de la cuadrícula, solo el nombre." />
       <Input
         id="profesor-nombre"
         className="h-8 w-72"
-        placeholder="Opcional; en todas partes se verá junto al código"
+        placeholder="Opcional"
         value={texto}
         disabled={deshabilitado}
         onChange={(e) => setTexto(e.target.value)}

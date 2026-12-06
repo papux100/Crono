@@ -8,6 +8,7 @@
 import { useMemo } from 'react'
 import { Move, TriangleAlert, Undo2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Ayuda } from '@/componentes/Ayuda'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   aplicarMovimiento,
@@ -199,14 +200,16 @@ export function PorAsignar() {
           Ver todos
         </button>
       </div>
-      <p className="text-sm">
-        {visibles.length === 0 ? 'No hay bloques por asignar' : textoBloques(visibles.length, horas)} <span className="text-muted-foreground">{de}</span>.
+      <p className="flex items-start gap-1.5 text-sm">
+        <span>
+          {visibles.length === 0 ? 'No hay bloques por asignar' : textoBloques(visibles.length, horas)} <span className="text-muted-foreground">{de}</span>.
+        </span>
+        <Ayuda
+          className="mt-0.5"
+          texto={`Arrastra un bloque a una casilla, o haz clic en él y luego en la casilla. ${fijarAMano ? 'Queda fijo' : 'Queda no fijo'}, con su profesor y el mejor salón libre. Suelta aquí una clase del horario para regresarla.`}
+        />
       </p>
-      <p className="text-xs text-muted-foreground">
-        {corriendo
-          ? 'Mientras corre el algoritmo no se acomodan clases.'
-          : `Arrastra un bloque a una casilla, o haz clic en él y luego en la casilla. ${fijarAMano ? 'Queda fijo' : 'Queda no fijo'}, con su profesor y el mejor salón libre. Suelta aquí una clase del horario para regresarla.`}
-      </p>
+      {corriendo && <p className="text-xs text-muted-foreground">Mientras corre el algoritmo no se acomodan clases.</p>}
       <ul className="space-y-1.5">
         {visibles.map((b) => (
           <BloquePanel
@@ -279,19 +282,20 @@ export function AcomodarClase({ clase }: { clase: Clase }) {
           </SelectContent>
         </Select>
       </label>
-      <div className="grid grid-cols-2 gap-2">
-        <Button size="sm" variant={moviendo ? 'default' : 'outline'} disabled={corriendo} onClick={() => marcarParaColocar({ tipo: 'clase', id: clase.id })}>
-          {moviendo ? <X /> : <Move />} {moviendo ? 'Cancelar' : 'Mover'}
-        </Button>
-        <Button size="sm" variant="outline" disabled={corriendo} onClick={() => regresarAlPanel(clase.id)}>
-          <Undo2 /> Quitar del horario
-        </Button>
+      <div className="flex items-center gap-2">
+        <div className="grid flex-1 grid-cols-2 gap-2">
+          <Button size="sm" variant={moviendo ? 'default' : 'outline'} disabled={corriendo} onClick={() => marcarParaColocar({ tipo: 'clase', id: clase.id })}>
+            {moviendo ? <X /> : <Move />} {moviendo ? 'Cancelar' : 'Mover'}
+          </Button>
+          <Button size="sm" variant="outline" disabled={corriendo} onClick={() => regresarAlPanel(clase.id)}>
+            <Undo2 /> Quitar del horario
+          </Button>
+        </div>
+        <Ayuda texto="También puedes arrastrarla a otra casilla, o al panel para regresarla a por asignar." />
       </div>
-      <p className="text-xs text-muted-foreground">
-        {moviendo
-          ? `Haz clic en una casilla de la cuadrícula para moverla. ${fijarAMano ? 'Queda fija.' : 'No cambia si es fija.'}`
-          : 'También puedes arrastrarla a otra casilla, o al panel para regresarla a por asignar.'}
-      </p>
+      {moviendo && (
+        <p className="text-xs text-muted-foreground">{`Haz clic en una casilla de la cuadrícula para moverla. ${fijarAMano ? 'Queda fija.' : 'No cambia si es fija.'}`}</p>
+      )}
     </div>
   )
 }

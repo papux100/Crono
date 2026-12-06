@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Ayuda } from '@/componentes/Ayuda'
 import { useEvaluacion } from '@/lib/evaluacion'
 import { numero } from '@/lib/formato'
 import { PESOS_POR_DEFECTO } from '@/modelo'
@@ -189,7 +190,9 @@ export function Evaluacion() {
               ))}
             </SelectContent>
           </Select>
-          <span className="text-sm text-muted-foreground">{violaciones.length} casos · clic para verlo en Horarios</span>
+          <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            {violaciones.length} casos <Ayuda texto="Haz clic en un caso para verlo en Horarios." />
+          </span>
         </div>
         {porRegla.length === 0 && <p className="text-sm text-muted-foreground">Sin violaciones con estos filtros.</p>}
         {porRegla.map(({ regla: r, lista }) => {
