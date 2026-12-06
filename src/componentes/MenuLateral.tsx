@@ -36,7 +36,7 @@ export function MenuLateral() {
   const actual = useInterfaz((e) => e.pantalla)
   const irA = useInterfaz((e) => e.irA)
   return (
-    <nav className="flex flex-col gap-4 overflow-y-auto border-r bg-muted/30 p-3">
+    <nav className="flex w-full flex-col gap-4 overflow-y-auto border-r bg-muted/30 p-3" aria-label="Menú">
       {SECCIONES.map((seccion) => (
         <div key={seccion.titulo}>
           <div className="mb-1 px-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{seccion.titulo}</div>
@@ -48,7 +48,7 @@ export function MenuLateral() {
               title={pantalla ? undefined : 'Próximamente'}
               onClick={() => pantalla && irA(pantalla)}
               className={cn(
-                'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm',
+                'flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm lg:py-1.5',
                 pantalla === actual ? 'bg-primary text-primary-foreground' : 'hover:bg-accent',
                 !pantalla && 'cursor-not-allowed opacity-50 hover:bg-transparent',
               )}

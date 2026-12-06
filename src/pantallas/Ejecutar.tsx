@@ -61,7 +61,7 @@ export function Ejecutar() {
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">Ejecutar</h1>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

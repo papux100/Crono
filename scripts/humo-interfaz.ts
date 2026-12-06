@@ -45,10 +45,10 @@ try {
     fallas++
     console.log(`FALLA  ${nombre}: no contiene "${texto}"`)
   }
-  /** Hay un botón desactivado con ese texto visible o con ese aria-label (Agregar y Quitar de las listas). */
+  /** Hay un botón desactivado con ese texto (aunque vaya en un <span>, como en la barra) o con ese aria-label (Agregar y Quitar de las listas). */
   const botonDesactivado = (html: string, boton: string) =>
     (html.match(/<button[^>]*>(?:(?!<\/button>).)*<\/button>/g) ?? []).some(
-      (b) => /^<button[^>]*disabled=""/.test(b) && (b.includes(`aria-label="${boton}"`) || b.endsWith(`${boton}</button>`)),
+      (b) => /^<button[^>]*disabled=""/.test(b) && (b.includes(`aria-label="${boton}"`) || b.replace(/<[^>]+>/g, '').trim().endsWith(boton)),
     )
   /** El panel derecho (lo último del render: `<aside>`). */
   const panelDe = (html: string) => html.slice(html.lastIndexOf('<aside'))

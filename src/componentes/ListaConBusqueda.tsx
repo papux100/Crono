@@ -40,7 +40,7 @@ export function ListaConBusqueda<T extends { id: string }>({
   const visibles = filtrarPorId(items, texto, textoBusqueda)
   const porQue = textoBusqueda ? 'id o nombre' : 'id'
   return (
-    <div className="flex min-h-0 flex-col gap-2 self-start">
+    <div className="flex min-h-0 flex-col gap-2 md:self-start">
       {acciones}
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -54,7 +54,7 @@ export function ListaConBusqueda<T extends { id: string }>({
         />
       </div>
       {encabezado && <div className="flex justify-between px-2 text-xs text-muted-foreground">{encabezado}</div>}
-      <nav className="max-h-[calc(100svh-13rem)] space-y-0.5 overflow-y-auto pr-1" aria-label={etiqueta}>
+      <nav className="max-h-56 space-y-0.5 overflow-y-auto pr-1 md:max-h-[calc(100svh-13rem)]" aria-label={etiqueta}>
         {visibles.map((item) => {
           const activo = item.id === seleccionado
           return (

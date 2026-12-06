@@ -292,6 +292,13 @@ Función de aptitud (implementada en `src/algoritmo/`, noviembre de 2026):
 
 Diseño general: menú izquierdo (Datos: Mapa curricular, Grupos y asignaciones, Restricciones, Profesores, Salones, Configuración; Resultados: Horarios, Vista general), contenido al centro, panel derecho con pestañas Detalles y Algoritmo. Barra superior: Abrir, Guardar, Importar JSON, Exportar, Ejecutar.
 
+Responsivo (diciembre de 2026; `App.tsx`, `BarraSuperior.tsx`, `menuAbierto` y `panelAbierto` en `useInterfaz`):
+- Desde `xl` (1280 px) se ven las tres columnas. Entre `lg` y `xl` el panel derecho es un cajón que se abre con el botón de panel de la barra; debajo de `lg` (tablet vertical y celular) el menú también es un cajón, con el botón de menú.
+- El cajón del panel se abre solo al abrir un formulario (Agregar, Quitar, editar) o al elegir una clase, y se cierra al terminar el formulario, al cambiar de pantalla y al empezar a colocar con clic (para ver la cuadrícula). Colocar una clase la deja seleccionada sin volver a abrirlo.
+- Barra superior: debajo de `xl` las acciones son solo íconos (con `title`; el texto sigue para lectores de pantalla); debajo de `md`, carrera, origen y acciones bajan a una segunda fila.
+- Profesores, Salones y Grupos apilan la lista y el detalle debajo de `md`. La cuadrícula conserva su ancho mínimo y se desplaza de lado dentro de su caja.
+- En pantallas táctiles, colocar en Horarios funciona con toques (modo de clic); arrastrar bloques y pintar un rectángulo con el pincel siguen siendo de mouse.
+
 1. Mapa curricular: columnas por semestre, tarjetas de materia con HC, HL, HT y requisitos; agregar y quitar semestres y materias.
 2. Grupos y asignaciones: tabla de grupos; para el grupo seleccionado, tabla materia, componente, horas y profesor (select). Marca componentes sin profesor.
 3. Restricciones: lista con nombre, días, desde, hasta, tipo y a quién aplica; vista previa semanal. Se dibujan en todas las cuadrículas y solo se quitan desde aquí. Las que se crean aquí aplican a todos los grupos.

@@ -84,7 +84,7 @@ export function Evaluacion() {
         </Alert>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <div>
           <h2 className="mb-1 font-medium">Reglas duras (horas en violación)</h2>
           <Table>

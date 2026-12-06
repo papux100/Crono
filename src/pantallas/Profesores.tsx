@@ -122,7 +122,7 @@ export function Profesores() {
     cambiarProfesor(({ materias: _anterior, ...resto }) => (materias === null ? resto : { ...resto, materias }))
 
   return (
-    <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-4">
+    <div className="grid gap-4 md:grid-cols-[13rem_minmax(0,1fr)]">
       <ListaProfesores
         profesores={proyecto.profesores}
         revisiones={revisiones}
@@ -180,7 +180,7 @@ export function Profesores() {
               Pincel
               <Ayuda texto="Clic o arrastre para pintar casillas; clic en un día o en una hora para la columna o la fila completa. Las clases (azul) no se editan aquí." />
             </Label>
-            <div className="flex gap-1" role="radiogroup" aria-label="Pincel">
+            <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Pincel">
               {PINCELES.map(({ pincel: p, nombre, icono: Icono, muestra }) => (
                 <Button
                   key={p}

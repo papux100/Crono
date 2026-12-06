@@ -99,6 +99,11 @@ interface EstadoInterfaz {
   porAsignarTodos: boolean
   /** Horarios: aviso del salón de la última clase colocada o movida (ocupado, ninguno cumple). */
   avisoColocar: string | null
+  /** Pantallas chicas: el menú izquierdo (debajo de lg) y el panel derecho (debajo de xl) son cajones. */
+  menuAbierto: boolean
+  panelAbierto: boolean
+  setMenuAbierto: (abierto: boolean) => void
+  setPanelAbierto: (abierto: boolean) => void
   irA: (pantalla: Pantalla) => void
   verVista: (tipo: TipoVista, id: string | null) => void
   seleccionarClase: (id: string | null) => void
@@ -125,7 +130,9 @@ interface EstadoInterfaz {
   limpiarPaneles: () => void
 }
 
-const pestanaAlAbrir = (abre: boolean) => (abre ? { pestana: 'detalles' as const } : {})
+// Al abrir un formulario en el panel, se muestra la pestaña Detalles y, en pantallas chicas, se abre el
+// cajón del panel; al cerrarlo (guardar, cancelar), el cajón también se cierra.
+const pestanaAlAbrir = (abre: boolean) => (abre ? { pestana: 'detalles' as const, panelAbierto: true } : { panelAbierto: false })
 
 export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   pantalla: 'horarios',
@@ -149,9 +156,13 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   arrastre: null,
   porAsignarTodos: false,
   avisoColocar: null,
-  irA: (pantalla) => set({ pantalla }),
+  menuAbierto: false,
+  panelAbierto: false,
+  setMenuAbierto: (menuAbierto) => set({ menuAbierto }),
+  setPanelAbierto: (panelAbierto) => set({ panelAbierto }),
+  irA: (pantalla) => set({ pantalla, menuAbierto: false, panelAbierto: false }),
   verVista: (tipo, id) => set({ vista: { tipo, id } }),
-  seleccionarClase: (id) => set(id ? { claseSeleccionada: id, pestana: 'detalles' } : { claseSeleccionada: null }),
+  seleccionarClase: (id) => set(id ? { claseSeleccionada: id, pestana: 'detalles', panelAbierto: true } : { claseSeleccionada: null }),
   setPestana: (pestana) => set({ pestana }),
   setOrigen: (origen) => set({ origen }),
   setCorrida: (cambio) => set((e) => ({ corrida: { ...e.corrida, ...cambio } })),
@@ -166,7 +177,8 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   setPanelGrupos: (panelGrupos) => set({ panelGrupos, ...pestanaAlAbrir(panelGrupos.creando || !!panelGrupos.quitando || !!panelGrupos.agregandoMateria || !!panelGrupos.quitandoMateria) }),
   setPanelSalones: (panelSalones) => set({ panelSalones, ...pestanaAlAbrir(panelSalones.agregando || !!panelSalones.quitando) }),
   setPanelRestricciones: (panelRestricciones) => set({ panelRestricciones, ...pestanaAlAbrir(!!panelRestricciones.abierta) }),
-  setColocando: (colocando) => set({ colocando }),
+  // Colocar con clic: el cajón del panel se cierra para dejar ver la cuadrícula.
+  setColocando: (colocando) => set(colocando ? { colocando, panelAbierto: false } : { colocando }),
   setArrastre: (arrastre) => set({ arrastre }),
   setPorAsignarTodos: (porAsignarTodos) => set({ porAsignarTodos }),
   setAvisoColocar: (avisoColocar) => set({ avisoColocar }),

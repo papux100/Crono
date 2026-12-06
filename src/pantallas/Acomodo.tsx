@@ -66,7 +66,8 @@ export function acomodarEn(dia: Dia, hora: number) {
   }
   useProyecto.getState().actualizar(() => resultado.proyecto)
   ui.setAvisoColocar(resultado.aviso)
-  ui.seleccionarClase(resultado.clase.id)
+  // Queda seleccionada sin abrir el cajón del panel en pantallas chicas: se sigue viendo la cuadrícula.
+  useInterfaz.setState({ claseSeleccionada: resultado.clase.id, pestana: 'detalles' })
 }
 
 /** Marca (o desmarca, si ya lo estaba) un bloque o una clase para colocarlo con el siguiente clic. */

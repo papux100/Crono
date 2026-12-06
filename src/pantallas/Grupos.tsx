@@ -161,7 +161,7 @@ export function Grupos() {
     actualizar((p) => cambiarProfesorAsignacion(p, clave, valor === SIN_PROFESOR ? null : valor))
 
   return (
-    <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-4">
+    <div className="grid gap-4 md:grid-cols-[13rem_minmax(0,1fr)]">
       <ListaGrupos
         proyecto={proyecto}
         errores={errores}

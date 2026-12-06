@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { Check, FileJson, FilePlus, FolderOpen, Landmark, Pencil, Play, Save, TriangleAlert, X } from 'lucide-react'
+import { Check, FileJson, FilePlus, FolderOpen, Landmark, Menu, PanelRight, Pencil, Play, Save, TriangleAlert, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -35,6 +35,10 @@ export function BarraSuperior() {
   const [creando, setCreando] = useState(false)
   const sinGuardar = useInterfaz((e) => e.guardado) !== proyecto
   const actualizar = useProyecto((e) => e.actualizar)
+  const menuAbierto = useInterfaz((e) => e.menuAbierto)
+  const panelAbierto = useInterfaz((e) => e.panelAbierto)
+  const setMenuAbierto = useInterfaz((e) => e.setMenuAbierto)
+  const setPanelAbierto = useInterfaz((e) => e.setPanelAbierto)
 
   const abrir = async (archivo: File | undefined) => {
     if (!archivo) return
@@ -47,13 +51,25 @@ export function BarraSuperior() {
   }
 
   return (
-    <header className="flex flex-wrap items-center gap-2 border-b bg-background px-4 py-2">
-      <div className="mr-2 flex items-center gap-2">
-        {/* Logo: el ícono (el mismo del favicon) y el nombre en texto, que sigue al tema con dark:. */}
-        <span className="flex items-center gap-2">
-          <img src="/apple-touch-icon.png" alt="" className="size-7 rounded-md" />
-          <span className="text-xl font-extrabold tracking-tight text-[#0D1E3E] dark:text-white">CRONO</span>
-        </span>
+    <header className="flex flex-wrap items-center gap-2 border-b bg-background px-3 py-2 sm:px-4">
+      {/* Menú en cajón: solo debajo de lg. */}
+      <Button
+        variant="ghost"
+        size="icon"
+        className="-ml-1 size-8 lg:hidden"
+        aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'}
+        aria-expanded={menuAbierto}
+        onClick={() => (setMenuAbierto(!menuAbierto), setPanelAbierto(false))}
+      >
+        <Menu />
+      </Button>
+      {/* Logo: el ícono (el mismo del favicon) y el nombre en texto, que sigue al tema con dark:. */}
+      <span className="flex shrink-0 items-center gap-2">
+        <img src="/apple-touch-icon.png" alt="" className="size-7 rounded-md" />
+        <span className="text-xl font-extrabold tracking-tight text-[#0D1E3E] dark:text-white">CRONO</span>
+      </span>
+      {/* Debajo de md, carrera, origen y acciones bajan a una segunda fila (order-last). */}
+      <div className="order-last flex min-w-0 flex-wrap items-center gap-2 md:order-none md:mr-2">
         {editando && !corriendo ? (
           <DatosProyectoEditor
             inicial={{ carrera: configuracion.carrera, periodo: configuracion.periodo }}
@@ -81,7 +97,8 @@ export function BarraSuperior() {
         </Badge>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1">
+      {/* Acciones: solo íconos (con title) debajo de xl; con texto desde xl. */}
+      <div className="order-last flex flex-wrap items-center gap-1 md:order-none">
         <input
           ref={entrada}
           type="file"
@@ -92,28 +109,40 @@ export function BarraSuperior() {
             e.target.value = ''
           }}
         />
-        <Button variant="ghost" size="sm" disabled={corriendo} onClick={() => setCreando(true)}>
-          <FilePlus /> Nuevo proyecto
+        <Button variant="ghost" size="sm" title="Nuevo proyecto" disabled={corriendo} onClick={() => setCreando(true)}>
+          <FilePlus /> <span className="sr-only xl:not-sr-only">Nuevo proyecto</span>
         </Button>
-        <Button variant="ghost" size="sm" disabled={corriendo} onClick={() => entrada.current?.click()}>
-          <FolderOpen /> Abrir
+        <Button variant="ghost" size="sm" title="Abrir" disabled={corriendo} onClick={() => entrada.current?.click()}>
+          <FolderOpen /> <span className="sr-only xl:not-sr-only">Abrir</span>
         </Button>
-        <Button variant="ghost" size="sm" onClick={guardar}>
-          <Save /> Guardar
+        <Button variant="ghost" size="sm" title="Guardar" onClick={guardar}>
+          <Save /> <span className="sr-only xl:not-sr-only">Guardar</span>
         </Button>
-        <Button variant="ghost" size="sm" disabled={corriendo} onClick={() => cargarEjemplo('sintetico')}>
-          <FileJson /> Cargar ejemplo
+        <Button variant="ghost" size="sm" title="Cargar ejemplo" disabled={corriendo} onClick={() => cargarEjemplo('sintetico')}>
+          <FileJson /> <span className="sr-only xl:not-sr-only">Cargar ejemplo</span>
         </Button>
-        <Button variant="ghost" size="sm" disabled={corriendo} onClick={() => cargarEjemplo('publicado')}>
-          <Landmark /> Cargar horario publicado
+        <Button variant="ghost" size="sm" title="Cargar horario publicado" disabled={corriendo} onClick={() => cargarEjemplo('publicado')}>
+          <Landmark /> <span className="sr-only xl:not-sr-only">Cargar horario publicado</span>
         </Button>
       </div>
 
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex items-center gap-2 sm:gap-3">
         {error && <span className="text-sm text-destructive">{error}</span>}
-        <span className="text-xs text-muted-foreground">
+        <span className="hidden text-xs text-muted-foreground sm:inline">
           {respaldo ? `Respaldo ${respaldo.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}` : ''}
         </span>
+        {/* Panel derecho en cajón: solo debajo de xl. */}
+        <Button
+          variant="outline"
+          size="icon"
+          className="size-8 xl:hidden"
+          aria-label={panelAbierto ? 'Cerrar panel' : 'Abrir panel'}
+          title="Detalles y Algoritmo"
+          aria-expanded={panelAbierto}
+          onClick={() => (setPanelAbierto(!panelAbierto), setMenuAbierto(false))}
+        >
+          <PanelRight />
+        </Button>
         <Button size="sm" onClick={() => irA('ejecutar')}>
           <Play /> Ejecutar
         </Button>

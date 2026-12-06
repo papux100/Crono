@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Cpu, Lock, LockOpen, TriangleAlert } from 'lucide-react'
+import { Cpu, Lock, LockOpen, TriangleAlert, X } from 'lucide-react'
 import { Ayuda } from '@/componentes/Ayuda'
 import { esDura } from '@/algoritmo/reglas'
 import { Badge } from '@/components/ui/badge'
@@ -22,13 +22,20 @@ import { PanelSalones } from '@/pantallas/Salones'
 export function PanelDerecho() {
   const pestana = useInterfaz((e) => e.pestana)
   const setPestana = useInterfaz((e) => e.setPestana)
+  const setPanelAbierto = useInterfaz((e) => e.setPanelAbierto)
   return (
-    <aside className="flex min-h-0 flex-col border-l bg-background">
+    <aside className="flex min-h-0 flex-1 flex-col border-l bg-background" aria-label="Panel">
       <Tabs value={pestana} onValueChange={(v) => setPestana(v as PestanaPanel)} className="flex min-h-0 flex-1 flex-col gap-0">
-        <TabsList className="m-2 grid w-auto grid-cols-2">
-          <TabsTrigger value="detalles">Detalles</TabsTrigger>
-          <TabsTrigger value="algoritmo">Algoritmo</TabsTrigger>
-        </TabsList>
+        <div className="m-2 flex items-center gap-1">
+          <TabsList className="grid w-auto flex-1 grid-cols-2">
+            <TabsTrigger value="detalles">Detalles</TabsTrigger>
+            <TabsTrigger value="algoritmo">Algoritmo</TabsTrigger>
+          </TabsList>
+          {/* Solo cuando el panel es un cajón (debajo de xl). */}
+          <Button size="icon" variant="ghost" className="size-8 xl:hidden" aria-label="Cerrar panel" onClick={() => setPanelAbierto(false)}>
+            <X />
+          </Button>
+        </div>
         <ScrollArea className="min-h-0 flex-1">
           <TabsContent value="detalles" className="px-4 pb-4">
             <ContenidoDetalles />

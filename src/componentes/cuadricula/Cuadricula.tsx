@@ -171,171 +171,174 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
   const acomodando = !!acomodar && !acomodar.deshabilitado
   const estados = acomodando ? acomodar.estados : null
 
+  // En pantallas angostas la cuadrícula conserva su ancho mínimo y se desplaza de lado dentro de su caja.
   return (
-    <div
-      className="grid min-w-[44rem] rounded-md border text-xs"
-      style={{ gridTemplateColumns: `3.5rem repeat(${dias.length}, minmax(0, 1fr))` }}
-    >
-      <div className="border-b bg-muted/40" />
-      {dias.map((d) =>
-        pintar ? (
-          <button
-            key={d}
-            type="button"
-            disabled={!activo}
-            onClick={() => pintar.onPintar(casillasColumna(d, horaInicio, horaFin))}
-            title={activo ? `Pintar todo el ${NOMBRE_DIA[d].toLowerCase()}` : undefined}
-            className="border-b border-l bg-muted/40 py-1.5 text-center font-medium enabled:hover:bg-accent disabled:cursor-default"
-          >
-            {NOMBRE_DIA[d]}
-          </button>
-        ) : (
-          <div key={d} className="border-b border-l bg-muted/40 py-1.5 text-center font-medium">
-            {NOMBRE_DIA[d]}
-          </div>
-        ),
-      )}
-
-      {/* Columna de horas */}
-      <div className="relative" style={{ height: horas.length * ALTO_HORA }}>
-        {horas.map((h, i) => {
-          const fuera = h < horaInicio || h >= horaFin
-          return pintar && !fuera ? (
+    <div className="overflow-x-auto">
+      <div
+        className="grid min-w-[44rem] rounded-md border text-xs"
+        style={{ gridTemplateColumns: `3.5rem repeat(${dias.length}, minmax(0, 1fr))` }}
+      >
+        <div className="border-b bg-muted/40" />
+        {dias.map((d) =>
+          pintar ? (
             <button
-              key={h}
+              key={d}
               type="button"
               disabled={!activo}
-              onClick={() => pintar.onPintar(casillasFila(dias, h))}
-              title={activo ? `Pintar las ${hora(h)} en todos los días` : undefined}
-              className="absolute inset-x-0 pt-0.5 pr-1 text-right text-muted-foreground enabled:hover:bg-accent disabled:cursor-default"
-              style={{ top: i * ALTO_HORA, height: ALTO_HORA }}
+              onClick={() => pintar.onPintar(casillasColumna(d, horaInicio, horaFin))}
+              title={activo ? `Pintar todo el ${NOMBRE_DIA[d].toLowerCase()}` : undefined}
+              className="border-b border-l bg-muted/40 py-1.5 text-center font-medium enabled:hover:bg-accent disabled:cursor-default"
             >
-              <span className="block">{hora(h)}</span>
+              {NOMBRE_DIA[d]}
             </button>
           ) : (
-            <div key={h} className={cn('absolute right-1 -translate-y-0 text-muted-foreground', fuera && 'opacity-50')} style={{ top: i * ALTO_HORA + 2 }}>
-              {hora(h)}
+            <div key={d} className="border-b border-l bg-muted/40 py-1.5 text-center font-medium">
+              {NOMBRE_DIA[d]}
             </div>
-          )
-        })}
-      </div>
+          ),
+        )}
 
-      {dias.map((d, columna) => (
-        <div key={d} className="relative border-l" style={{ height: horas.length * ALTO_HORA }}>
+        {/* Columna de horas */}
+        <div className="relative" style={{ height: horas.length * ALTO_HORA }}>
           {horas.map((h, i) => {
-            const sombra = sombras.filter((s) => s.dia === d && s.hora === h)
             const fuera = h < horaInicio || h >= horaFin
-            const pintable = activo && !fuera
-            const estado = estados && !fuera ? (estados.get(`${d}-${h}`) ?? 'fuera') : undefined
-            const soltable = acomodando && (estado === 'ok' || estado === 'choque')
-            return (
-              <div
+            return pintar && !fuera ? (
+              <button
                 key={h}
-                className={cn(
-                  'absolute inset-x-0 border-b border-dashed',
-                  fuera && 'bg-muted/60',
-                  pintable && 'cursor-crosshair select-none',
-                  soltable && 'cursor-pointer',
-                )}
-                style={{ top: i * ALTO_HORA, height: ALTO_HORA, ...(sombra[0] ? ESTILO_SOMBRA[sombra[0].tipo] : {}) }}
-                title={sombra.map((s) => s.titulo).join('\n') || undefined}
-                data-sombra={sombra[0]?.tipo}
-                data-casilla={`${d}-${h}`}
-                data-estado={estado}
-                onClick={acomodando && !fuera ? () => acomodar.onCasilla(d, h) : undefined}
-                onDragOver={
-                  soltable
-                    ? (e) => {
-                        e.preventDefault()
-                        e.dataTransfer.dropEffect = 'move'
-                      }
-                    : undefined
-                }
-                onDrop={
-                  soltable
-                    ? (e) => {
-                        e.preventDefault()
-                        acomodar.onSoltar(d, h)
-                      }
-                    : undefined
-                }
-                onPointerDown={
-                  pintable
-                    ? (e) => {
-                        if (e.button !== 0) return
-                        e.preventDefault()
-                        setArrastre({ desde: [d, h], hasta: [d, h] })
-                      }
-                    : undefined
-                }
-                onPointerEnter={pintable && arrastre ? () => setArrastre({ desde: arrastre.desde, hasta: [d, h] }) : undefined}
+                type="button"
+                disabled={!activo}
+                onClick={() => pintar.onPintar(casillasFila(dias, h))}
+                title={activo ? `Pintar las ${hora(h)} en todos los días` : undefined}
+                className="absolute inset-x-0 pt-0.5 pr-1 text-right text-muted-foreground enabled:hover:bg-accent disabled:cursor-default"
+                style={{ top: i * ALTO_HORA, height: ALTO_HORA }}
               >
-                {(estado === 'ok' || estado === 'choque') && <div className={cn('pointer-events-none absolute inset-0.5 rounded-sm', ESTILO_ACOMODO[estado])} />}
-                {vistaPrevia.has(`${d}:${h}`) && (
-                  <div
-                    className="pointer-events-none absolute inset-0.5 rounded-sm opacity-70 ring-2 ring-inset ring-foreground/40"
-                    style={{ backgroundColor: pintar?.colorVista }}
-                  />
-                )}
+                <span className="block">{hora(h)}</span>
+              </button>
+            ) : (
+              <div key={h} className={cn('absolute right-1 -translate-y-0 text-muted-foreground', fuera && 'opacity-50')} style={{ top: i * ALTO_HORA + 2 }}>
+                {hora(h)}
               </div>
             )
           })}
-          {acomodados
-            .filter((a) => a.dia === columna)
-            .map(({ bloque: b, izquierda, ancho }) => (
-              <button
-                key={b.id}
-                type="button"
-                onClick={() => onSeleccionar?.(b.id)}
-                title={`${b.nombre}\n${b.detalleCompleto ?? b.detalle}`}
-                tabIndex={pintar ? -1 : undefined}
-                draggable={acomodando || undefined}
-                onDragStart={
-                  acomodando
-                    ? (e) => {
-                        e.dataTransfer.setData('text/plain', b.id)
-                        e.dataTransfer.effectAllowed = 'move'
-                        acomodar.onArrastrarClase(b.id)
-                      }
-                    : undefined
-                }
-                onDragEnd={acomodando ? () => acomodar.onTerminarArrastre() : undefined}
-                className={cn(
-                  'absolute overflow-hidden rounded-sm border-l-4 px-1 py-0.5 text-left leading-tight shadow-xs transition-shadow hover:shadow-md',
-                  pintar && 'pointer-events-none opacity-85',
-                  estados && 'pointer-events-none opacity-60',
-                  b.choque && 'ring-2 ring-red-600 ring-inset dark:ring-red-500',
-                  b.fija && 'border-y border-r border-dashed border-current [border-left-style:solid]',
-                  seleccionado === b.id && 'outline-2 outline-offset-1 outline-primary',
-                )}
-                style={{
-                  top: (b.inicio - desde) * ALTO_HORA + 1,
-                  height: b.duracion * ALTO_HORA - 2,
-                  left: `calc(${izquierda * 100}% + 2px)`,
-                  width: `calc(${ancho * 100}% - 4px)`,
-                  backgroundColor: b.color.fondo,
-                  borderLeftColor: b.color.borde,
-                  color: b.color.texto,
-                }}
-              >
-                <div className="flex items-start gap-1">
-                  <span className="line-clamp-2 font-medium">{b.titulo}</span>
-                  <span className="ml-auto flex shrink-0 items-center gap-0.5">
-                    {b.fija && <Lock className="size-3" aria-label="Fija" />}
-                    {b.subgrupo && (
-                      <span className="rounded-sm bg-white/80 px-1 text-[10px] font-bold leading-4 dark:bg-black/40" aria-label={`Subgrupo ${b.subgrupo}`}>
-                        {b.subgrupo}
-                      </span>
-                    )}
-                  </span>
-                </div>
-                <div className={cn('opacity-80', b.duracion >= 2 ? 'line-clamp-2 break-words' : 'truncate')}>
-                  {b.etiqueta} · {b.detalle}
-                </div>
-              </button>
-            ))}
         </div>
-      ))}
+
+        {dias.map((d, columna) => (
+          <div key={d} className="relative border-l" style={{ height: horas.length * ALTO_HORA }}>
+            {horas.map((h, i) => {
+              const sombra = sombras.filter((s) => s.dia === d && s.hora === h)
+              const fuera = h < horaInicio || h >= horaFin
+              const pintable = activo && !fuera
+              const estado = estados && !fuera ? (estados.get(`${d}-${h}`) ?? 'fuera') : undefined
+              const soltable = acomodando && (estado === 'ok' || estado === 'choque')
+              return (
+                <div
+                  key={h}
+                  className={cn(
+                    'absolute inset-x-0 border-b border-dashed',
+                    fuera && 'bg-muted/60',
+                    pintable && 'cursor-crosshair select-none',
+                    soltable && 'cursor-pointer',
+                  )}
+                  style={{ top: i * ALTO_HORA, height: ALTO_HORA, ...(sombra[0] ? ESTILO_SOMBRA[sombra[0].tipo] : {}) }}
+                  title={sombra.map((s) => s.titulo).join('\n') || undefined}
+                  data-sombra={sombra[0]?.tipo}
+                  data-casilla={`${d}-${h}`}
+                  data-estado={estado}
+                  onClick={acomodando && !fuera ? () => acomodar.onCasilla(d, h) : undefined}
+                  onDragOver={
+                    soltable
+                      ? (e) => {
+                          e.preventDefault()
+                          e.dataTransfer.dropEffect = 'move'
+                        }
+                      : undefined
+                  }
+                  onDrop={
+                    soltable
+                      ? (e) => {
+                          e.preventDefault()
+                          acomodar.onSoltar(d, h)
+                        }
+                      : undefined
+                  }
+                  onPointerDown={
+                    pintable
+                      ? (e) => {
+                          if (e.button !== 0) return
+                          e.preventDefault()
+                          setArrastre({ desde: [d, h], hasta: [d, h] })
+                        }
+                      : undefined
+                  }
+                  onPointerEnter={pintable && arrastre ? () => setArrastre({ desde: arrastre.desde, hasta: [d, h] }) : undefined}
+                >
+                  {(estado === 'ok' || estado === 'choque') && <div className={cn('pointer-events-none absolute inset-0.5 rounded-sm', ESTILO_ACOMODO[estado])} />}
+                  {vistaPrevia.has(`${d}:${h}`) && (
+                    <div
+                      className="pointer-events-none absolute inset-0.5 rounded-sm opacity-70 ring-2 ring-inset ring-foreground/40"
+                      style={{ backgroundColor: pintar?.colorVista }}
+                    />
+                  )}
+                </div>
+              )
+            })}
+            {acomodados
+              .filter((a) => a.dia === columna)
+              .map(({ bloque: b, izquierda, ancho }) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => onSeleccionar?.(b.id)}
+                  title={`${b.nombre}\n${b.detalleCompleto ?? b.detalle}`}
+                  tabIndex={pintar ? -1 : undefined}
+                  draggable={acomodando || undefined}
+                  onDragStart={
+                    acomodando
+                      ? (e) => {
+                          e.dataTransfer.setData('text/plain', b.id)
+                          e.dataTransfer.effectAllowed = 'move'
+                          acomodar.onArrastrarClase(b.id)
+                        }
+                      : undefined
+                  }
+                  onDragEnd={acomodando ? () => acomodar.onTerminarArrastre() : undefined}
+                  className={cn(
+                    'absolute overflow-hidden rounded-sm border-l-4 px-1 py-0.5 text-left leading-tight shadow-xs transition-shadow hover:shadow-md',
+                    pintar && 'pointer-events-none opacity-85',
+                    estados && 'pointer-events-none opacity-60',
+                    b.choque && 'ring-2 ring-red-600 ring-inset dark:ring-red-500',
+                    b.fija && 'border-y border-r border-dashed border-current [border-left-style:solid]',
+                    seleccionado === b.id && 'outline-2 outline-offset-1 outline-primary',
+                  )}
+                  style={{
+                    top: (b.inicio - desde) * ALTO_HORA + 1,
+                    height: b.duracion * ALTO_HORA - 2,
+                    left: `calc(${izquierda * 100}% + 2px)`,
+                    width: `calc(${ancho * 100}% - 4px)`,
+                    backgroundColor: b.color.fondo,
+                    borderLeftColor: b.color.borde,
+                    color: b.color.texto,
+                  }}
+                >
+                  <div className="flex items-start gap-1">
+                    <span className="line-clamp-2 font-medium">{b.titulo}</span>
+                    <span className="ml-auto flex shrink-0 items-center gap-0.5">
+                      {b.fija && <Lock className="size-3" aria-label="Fija" />}
+                      {b.subgrupo && (
+                        <span className="rounded-sm bg-white/80 px-1 text-[10px] font-bold leading-4 dark:bg-black/40" aria-label={`Subgrupo ${b.subgrupo}`}>
+                          {b.subgrupo}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                  <div className={cn('opacity-80', b.duracion >= 2 ? 'line-clamp-2 break-words' : 'truncate')}>
+                    {b.etiqueta} · {b.detalle}
+                  </div>
+                </button>
+              ))}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
