@@ -101,7 +101,7 @@ export function AvisoSubgruposVista({
       )}
       {diferencias.length > 0 && (
         <Alert className="border-amber-500/50">
-          <Split className="text-amber-600" />
+          <Split className="text-amber-600 dark:text-amber-400" />
           <AlertTitle>Los subgrupos ya no coinciden con la capacidad de los salones</AlertTitle>
           <AlertDescription>
             <ul className="list-disc pl-4">

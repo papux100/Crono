@@ -6,7 +6,7 @@ import { LETRA_COMPONENTE, letraSubgrupo, nombreClase } from '@/lib/formato'
 import type { Proyecto, Restriccion } from '@/modelo'
 import type { TipoVista } from '@/store/interfaz'
 import { colorMateria } from './colores'
-import { nombreProfesor } from './profesores'
+import { nombreCortoProfesor, nombreProfesor } from './profesores'
 
 export interface Vista {
   bloques: BloqueCuadricula[]
@@ -30,14 +30,15 @@ export function armarVista(proyecto: Proyecto, tipo: TipoVista, id: string | nul
   if (!id) return { bloques: [], sombras: [], horas: 0, conChoque: 0 }
   const indiceMateria = new Map(proyecto.materias.map((m, i) => [m.id, i]))
   const nombreMateria = new Map(proyecto.materias.map((m) => [m.id, m.nombre]))
-  // "P05 · Ana" o "P05"; sin profesor no se muestra nada.
+  // En la tarjeta, solo el nombre ("Ana") o el id si no tiene; en el title, "P05 · Ana". Sin profesor no se muestra nada.
+  const profesorCorto = (id: string | null) => id && nombreCortoProfesor(proyecto.profesores, id)
   const profesor = (id: string | null) => id && nombreProfesor(proyecto.profesores, id)
 
   const clases = proyecto.horario.filter((c) => (tipo === 'grupo' ? c.grupo : tipo === 'profesor' ? c.profesor : c.salon) === id)
   const bloques: BloqueCuadricula[] = clases.map((c) => {
     const materia = nombreMateria.get(c.materia) ?? c.materia
-    const partes =
-      tipo === 'grupo' ? [c.salon, profesor(c.profesor)] : tipo === 'profesor' ? [c.grupo, c.salon] : [c.grupo, profesor(c.profesor)]
+    const partes = (nombre: (id: string | null) => string | null) =>
+      tipo === 'grupo' ? [c.salon, nombre(c.profesor)] : tipo === 'profesor' ? [c.grupo, c.salon] : [c.grupo, nombre(c.profesor)]
     return {
       id: c.id,
       dia: c.dia,
@@ -50,7 +51,8 @@ export function armarVista(proyecto: Proyecto, tipo: TipoVista, id: string | nul
       nombre: nombreClase(c.grupo, materia, c.componente, c.subgrupo),
       etiqueta: LETRA_COMPONENTE[c.componente],
       subgrupo: letraSubgrupo(c.subgrupo),
-      detalle: partes.filter(Boolean).join(' · '),
+      detalle: partes(profesorCorto).filter(Boolean).join(' · '),
+      detalleCompleto: partes(profesor).filter(Boolean).join(' · '),
       choque: conChoque.has(c.id),
       fija: c.fija,
     }

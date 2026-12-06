@@ -8,6 +8,7 @@ import { cambiosDesdeAbrir, unirLista } from '@/lib/cambios'
 import { cambiarDatosProyecto, proyectoNuevo, validarDatosProyecto, type DatosProyecto, type Inicio } from '@/lib/proyecto'
 import { cn } from '@/lib/utils'
 import { useInterfaz, type Origen } from '@/store/interfaz'
+import { useOscuro } from '@/store/preferencias'
 import { useProyecto } from '@/store/proyecto'
 
 const NOMBRE_ORIGEN: Record<Origen, string> = {
@@ -34,6 +35,7 @@ export function BarraSuperior() {
   const [creando, setCreando] = useState(false)
   const sinGuardar = useInterfaz((e) => e.guardado) !== proyecto
   const actualizar = useProyecto((e) => e.actualizar)
+  const oscuro = useOscuro()
 
   const abrir = async (archivo: File | undefined) => {
     if (!archivo) return
@@ -48,8 +50,8 @@ export function BarraSuperior() {
   return (
     <header className="flex flex-wrap items-center gap-2 border-b bg-background px-4 py-2">
       <div className="mr-2 flex items-center gap-2">
-        {/* La app no usa la clase .dark, así que solo va el logo para fondo claro. */}
-        <img src="/crono-logo.png" alt="CRONO" className="h-7 w-auto" />
+        {/* Logo para fondo claro u oscuro, según el tema (Configuración → Preferencias). */}
+        <img src={oscuro ? '/crono-logo-oscuro.png' : '/crono-logo.png'} alt="CRONO" className="h-7 w-auto" />
         {editando && !corriendo ? (
           <DatosProyectoEditor
             inicial={{ carrera: configuracion.carrera, periodo: configuracion.periodo }}
@@ -218,7 +220,7 @@ export function FormularioNuevoProyecto({
     <div className="mt-1 space-y-3 rounded-md border bg-muted/30 p-3 text-sm" role="group" aria-label="Nuevo proyecto">
       <div className="font-medium">Nuevo proyecto</div>
       {sinGuardar && (
-        <div className="flex flex-wrap items-center gap-2 text-amber-700" role="status">
+        <div className="flex flex-wrap items-center gap-2 text-amber-700 dark:text-amber-400" role="status">
           <TriangleAlert className="size-4 shrink-0" />
           <span>Hay cambios sin guardar en el proyecto actual; se pierden al crear el nuevo.</span>
           <Button size="sm" variant="outline" className="text-foreground" onClick={onGuardar}>

@@ -9,6 +9,7 @@ import {
   agregarProfesor,
   cambiarNombreProfesor,
   conNombresDeProfesor,
+  nombreCortoProfesor,
   nombreProfesor,
   quitarProfesor,
   resumenQuitarProfesor,
@@ -108,6 +109,12 @@ describe('nombre del profesor', () => {
     expect(nombreProfesor(profesores, 'P10')).toBe('P10')
     expect(nombreProfesor(profesores, 'P99')).toBe('P99')
     expect(nombreProfesor(profesores, null)).toBe('Sin profesor')
+  })
+
+  test('nombreCortoProfesor (tarjetas de la cuadrícula): solo el nombre, o el id si no tiene', () => {
+    expect(nombreCortoProfesor(profesores, 'P05')).toBe('Luis Pérez')
+    expect(nombreCortoProfesor(profesores, 'P10')).toBe('P10')
+    expect(nombreCortoProfesor(profesores, 'P99')).toBe('P99')
   })
 
   test('cambiarNombreProfesor quita espacios de los extremos y borra el campo si queda vacío; no muta', () => {

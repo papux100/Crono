@@ -152,7 +152,7 @@ export function Restricciones() {
                   <TableCell>
                     <Badge variant={r.tipo === 'obligatoria' ? 'secondary' : 'outline'}>{NOMBRE_TIPO[r.tipo]}</Badge>
                   </TableCell>
-                  <TableCell className={cn(clase !== 'editable' && 'text-amber-700')}>
+                  <TableCell className={cn(clase !== 'editable' && 'text-amber-700 dark:text-amber-400')}>
                     {textoTabla(r)}
                     {clase === 'soloLectura' && <span className="text-muted-foreground"> (solo lectura)</span>}
                   </TableCell>
@@ -244,7 +244,7 @@ export function DatosDeRestriccion({ restriccion: r }: { restriccion: Restriccio
         {fila('Horas', `${r.desde}:00 a ${r.hasta}:00`)}
         {fila('Tipo', NOMBRE_TIPO[r.tipo])}
       </div>
-      <p className="text-sm font-medium text-amber-700">Aplica a: {textoAplicaA(r)}</p>
+      <p className="text-sm font-medium text-amber-700 dark:text-amber-400">Aplica a: {textoAplicaA(r)}</p>
       <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
         <Ban className="mt-0.5 size-3.5 shrink-0" />
         {NOTA_SOLO_LECTURA}

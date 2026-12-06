@@ -144,10 +144,11 @@ function idNuevo(proyecto: Proyecto, b: BloquePorAsignar): string {
 }
 
 /**
- * Coloca un bloque por asignar como clase fija, con el profesor de su asignación. El salón es el dado
- * (vista por salón) o el de `elegirSalon`.
+ * Coloca un bloque por asignar como clase, con el profesor de su asignación. El salón es el dado
+ * (vista por salón) o el de `elegirSalon`. Queda fija con `fijar` (la preferencia "Fijar lo que acomodo
+ * a mano", activada por defecto); sin ella, queda no fija.
  */
-export function colocarBloque(proyecto: Proyecto, bloque: BloquePorAsignar, dia: Dia, hora: number, salon?: IdSalon): ResultadoColocar {
+export function colocarBloque(proyecto: Proyecto, bloque: BloquePorAsignar, dia: Dia, hora: number, salon?: IdSalon, fijar = true): ResultadoColocar {
   const lugar: ClaseSinSalon = {
     grupo: bloque.grupo,
     materia: bloque.materia,
@@ -160,7 +161,7 @@ export function colocarBloque(proyecto: Proyecto, bloque: BloquePorAsignar, dia:
   }
   const eleccion = salon ? { salon, aviso: null } : elegirSalon(proyecto, lugar)
   if (!eleccion.salon) return { proyecto, clase: null, aviso: eleccion.aviso }
-  const clase: Clase = { id: idNuevo(proyecto, bloque), ...lugar, salon: eleccion.salon, fija: true }
+  const clase: Clase = { id: idNuevo(proyecto, bloque), ...lugar, salon: eleccion.salon, fija: fijar }
   return { proyecto: { ...proyecto, horario: [...proyecto.horario, clase] }, clase, aviso: eleccion.aviso }
 }
 
@@ -178,14 +179,15 @@ function salonAlMover(proyecto: Proyecto, clase: Clase, dia: Dia, hora: number):
 }
 
 /**
- * Mueve una clase a otro día y hora; queda fija. Con salón (vista por salón) toma ese salón; sin él,
- * conserva el suyo si está libre a la nueva hora o usa `elegirSalon` y devuelve el aviso.
+ * Mueve una clase a otro día y hora; con `fijar` queda fija y sin él conserva si era fija o no. Con
+ * salón (vista por salón) toma ese salón; sin él, conserva el suyo si está libre a la nueva hora o usa
+ * `elegirSalon` y devuelve el aviso.
  */
-export function moverClase(proyecto: Proyecto, id: string, dia: Dia, hora: number, salon?: IdSalon): ResultadoColocar {
+export function moverClase(proyecto: Proyecto, id: string, dia: Dia, hora: number, salon?: IdSalon, fijar = true): ResultadoColocar {
   const actual = proyecto.horario.find((c) => c.id === id)
   if (!actual) return { proyecto, clase: null, aviso: null }
   const eleccion = salon ? { salon, aviso: null } : salonAlMover(proyecto, actual, dia, hora)
-  const clase: Clase = { ...actual, dia, hora, salon: eleccion.salon ?? actual.salon, fija: true }
+  const clase: Clase = { ...actual, dia, hora, salon: eleccion.salon ?? actual.salon, fija: fijar || actual.fija }
   return { proyecto: { ...proyecto, horario: proyecto.horario.map((c) => (c.id === id ? clase : c)) }, clase, aviso: eleccion.aviso }
 }
 
@@ -194,9 +196,9 @@ export function regresarClase(proyecto: Proyecto, id: string): Proyecto {
   return { ...proyecto, horario: proyecto.horario.filter((c) => c.id !== id) }
 }
 
-/** Cambia el salón de una clase (desde Detalles); queda fija, como todo lo acomodado a mano. */
-export function cambiarSalonClase(proyecto: Proyecto, id: string, salon: IdSalon): Proyecto {
-  return { ...proyecto, horario: proyecto.horario.map((c) => (c.id === id ? { ...c, salon, fija: true } : c)) }
+/** Cambia el salón de una clase (desde Detalles); con `fijar` queda fija, como lo demás acomodado a mano, y sin él conserva su estado. */
+export function cambiarSalonClase(proyecto: Proyecto, id: string, salon: IdSalon, fijar = true): Proyecto {
+  return { ...proyecto, horario: proyecto.horario.map((c) => (c.id === id ? { ...c, salon, fija: fijar || c.fija } : c)) }
 }
 
 export interface OpcionSalon {
@@ -226,12 +228,12 @@ export type Movimiento = { tipo: 'bloque'; clave: string } | { tipo: 'clase'; id
  * Aplica un movimiento en una casilla: coloca el bloque o mueve la clase. Null si el bloque o la clase
  * ya no existen.
  */
-export function aplicarMovimiento(proyecto: Proyecto, mov: Movimiento, dia: Dia, hora: number, salon?: IdSalon): ResultadoColocar | null {
+export function aplicarMovimiento(proyecto: Proyecto, mov: Movimiento, dia: Dia, hora: number, salon?: IdSalon, fijar = true): ResultadoColocar | null {
   if (mov.tipo === 'clase') {
-    return proyecto.horario.some((c) => c.id === mov.id) ? moverClase(proyecto, mov.id, dia, hora, salon) : null
+    return proyecto.horario.some((c) => c.id === mov.id) ? moverClase(proyecto, mov.id, dia, hora, salon, fijar) : null
   }
   const bloque = bloquesPorAsignar(proyecto).find((b) => b.clave === mov.clave)
-  return bloque ? colocarBloque(proyecto, bloque, dia, hora, salon) : null
+  return bloque ? colocarBloque(proyecto, bloque, dia, hora, salon, fijar) : null
 }
 
 /** Duración de lo que se mueve, o null si ya no existe. */

@@ -5,10 +5,13 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Progreso } from '@/algoritmo/memetico'
 import { numero } from '@/lib/formato'
+import { useOscuro } from '@/store/preferencias'
 
-const SERIE = '#257de0'
-const TINTA_SECUNDARIA = '#666666'
-const REJILLA = '#e5e5e5'
+// Colores de la gráfica en claro y en oscuro (Recharts los pone como atributos SVG: se eligen aquí).
+const COLORES = {
+  claro: { SERIE: '#257de0', TINTA_SECUNDARIA: '#666666', REJILLA: '#e5e5e5' },
+  oscuro: { SERIE: '#5b9ff0', TINTA_SECUNDARIA: '#a3a3a3', REJILLA: '#333333' },
+}
 
 interface Punto {
   generacion: number
@@ -17,6 +20,7 @@ interface Punto {
 }
 
 function Grafica({ datos, clave, titulo, unidad }: { datos: Punto[]; clave: 'duras' | 'blandas'; titulo: string; unidad: string }) {
+  const { SERIE, TINTA_SECUNDARIA, REJILLA } = COLORES[useOscuro() ? 'oscuro' : 'claro']
   return (
     <figure className="min-w-0">
       <figcaption className="mb-1 text-sm font-medium">{titulo}</figcaption>
@@ -38,7 +42,7 @@ function Grafica({ datos, clave, titulo, unidad }: { datos: Punto[]; clave: 'dur
               cursor={{ stroke: TINTA_SECUNDARIA, strokeDasharray: '3 3' }}
               formatter={(v) => [`${numero(Number(v))} ${unidad}`, titulo]}
               labelFormatter={(g) => `Generación ${g}`}
-              contentStyle={{ fontSize: 12 }}
+              contentStyle={{ fontSize: 12, background: 'var(--popover)', borderColor: 'var(--border)', color: 'var(--popover-foreground)' }}
             />
             <Line type="stepAfter" dataKey={clave} stroke={SERIE} strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
           </LineChart>

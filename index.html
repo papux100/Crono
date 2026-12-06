@@ -8,6 +8,17 @@
     <meta name="theme-color" content="#0D1E3E" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CRONO</title>
+    <script>
+      // Tema antes de pintar, para que no parpadee: lee las preferencias (crono:preferencias) y, con
+      // "Igual que el sistema", prefers-color-scheme. Sin preferencia guardada, claro.
+      ;(function () {
+        try {
+          var p = JSON.parse(localStorage.getItem('crono:preferencias') || 'null') || {}
+          var oscuro = p.tema === 'oscuro' || (p.tema === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches)
+          if (oscuro) document.documentElement.classList.add('dark')
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

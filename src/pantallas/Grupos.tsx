@@ -286,7 +286,7 @@ export function Grupos() {
                       ))}
                     </div>
                     {error && <div className="text-xs text-destructive">{nombreProfesor(proyecto.profesores, error.profesor ?? null)} no puede impartir esta materia.</div>}
-                    {sinProfesor && <div className="text-xs text-amber-700">Sin profesor.</div>}
+                    {sinProfesor && <div className="text-xs text-amber-700 dark:text-amber-400">Sin profesor.</div>}
                   </TableCell>
                   <TableCell>
                     {LETRA_COMPONENTE[a.componente]}
@@ -439,7 +439,7 @@ function ListaGrupos({
           {conError(g.id) > 0 ? (
             <CircleAlert className="size-4 shrink-0 text-destructive" aria-label="Profesor que no puede impartir" />
           ) : (
-            sinProfesor(g.id) > 0 && <TriangleAlert className="size-4 shrink-0 text-amber-600" aria-label="Sin profesor" />
+            sinProfesor(g.id) > 0 && <TriangleAlert className="size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-label="Sin profesor" />
           )}
           <span className={cn('ml-auto text-xs', !activo && 'text-muted-foreground')}>
             {g.semestre}.º · {g.alumnos} · {g.turno}

@@ -35,7 +35,10 @@ export interface BloqueCuadricula {
   etiqueta: string
   /** A o B en la esquina del bloque; vacío si no es subgrupo. */
   subgrupo: string
+  /** Segunda línea de la tarjeta, con el profesor por su nombre si tiene ("E45-301 · Ana"). */
   detalle: string
+  /** El mismo detalle con el id del profesor ("E45-301 · P05 · Ana"), para el title. */
+  detalleCompleto?: string
   choque: boolean
   fija: boolean
 }
@@ -102,20 +105,22 @@ interface Props {
 const ALTO_HORA = 56
 
 const ESTILO_ACOMODO = {
-  ok: 'bg-emerald-500/25 ring-1 ring-inset ring-emerald-600/50',
-  choque: 'bg-red-500/20 ring-1 ring-inset ring-red-600/50',
+  ok: 'bg-emerald-500/25 ring-1 ring-inset ring-emerald-600/50 dark:bg-emerald-400/25 dark:ring-emerald-400/60',
+  choque: 'bg-red-500/20 ring-1 ring-inset ring-red-600/50 dark:bg-red-500/30 dark:ring-red-400/60',
 } as const
 
+// Sombras en claro y en oscuro con `light-dark()` (ver `src/lib/colores.ts`): en oscuro, el rayado es
+// blanco translúcido y "ocupado" y "prefiere no" llevan un poco más de color.
 const ESTILO_SOMBRA: Record<TipoSombra, React.CSSProperties> = {
   restriccion: {
-    backgroundColor: 'rgb(0 0 0 / 0.03)',
-    backgroundImage: 'repeating-linear-gradient(135deg, rgb(0 0 0 / 0.12) 0 2px, transparent 2px 9px)',
+    backgroundColor: 'light-dark(rgb(0 0 0 / 0.03), rgb(255 255 255 / 0.03))',
+    backgroundImage: 'repeating-linear-gradient(135deg, light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.16)) 0 2px, transparent 2px 9px)',
   },
   restriccionAlgunos: {
-    backgroundImage: 'repeating-linear-gradient(135deg, rgb(0 0 0 / 0.06) 0 2px, transparent 2px 14px)',
+    backgroundImage: 'repeating-linear-gradient(135deg, light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.08)) 0 2px, transparent 2px 14px)',
   },
-  ocupado: { backgroundColor: 'rgb(239 68 68 / 0.18)' },
-  prefiereNo: { backgroundColor: 'rgb(245 158 11 / 0.2)' },
+  ocupado: { backgroundColor: 'light-dark(rgb(239 68 68 / 0.18), rgb(239 68 68 / 0.28))' },
+  prefiereNo: { backgroundColor: 'light-dark(rgb(245 158 11 / 0.2), rgb(245 158 11 / 0.3))' },
 }
 
 export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], seleccionado, onSeleccionar, pintar, acomodar }: Props) {
@@ -282,7 +287,7 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
                 key={b.id}
                 type="button"
                 onClick={() => onSeleccionar?.(b.id)}
-                title={`${b.nombre}\n${b.detalle}`}
+                title={`${b.nombre}\n${b.detalleCompleto ?? b.detalle}`}
                 tabIndex={pintar ? -1 : undefined}
                 draggable={acomodando || undefined}
                 onDragStart={
@@ -299,7 +304,7 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
                   'absolute overflow-hidden rounded-sm border-l-4 px-1 py-0.5 text-left leading-tight shadow-xs transition-shadow hover:shadow-md',
                   pintar && 'pointer-events-none opacity-85',
                   estados && 'pointer-events-none opacity-60',
-                  b.choque && 'ring-2 ring-red-600 ring-inset',
+                  b.choque && 'ring-2 ring-red-600 ring-inset dark:ring-red-500',
                   b.fija && 'border-y border-r border-dashed border-current [border-left-style:solid]',
                   seleccionado === b.id && 'outline-2 outline-offset-1 outline-primary',
                 )}
@@ -318,13 +323,13 @@ export function Cuadricula({ dias, horaInicio, horaFin, bloques, sombras = [], s
                   <span className="ml-auto flex shrink-0 items-center gap-0.5">
                     {b.fija && <Lock className="size-3" aria-label="Fija" />}
                     {b.subgrupo && (
-                      <span className="rounded-sm bg-white/80 px-1 text-[10px] font-bold leading-4" aria-label={`Subgrupo ${b.subgrupo}`}>
+                      <span className="rounded-sm bg-white/80 px-1 text-[10px] font-bold leading-4 dark:bg-black/40" aria-label={`Subgrupo ${b.subgrupo}`}>
                         {b.subgrupo}
                       </span>
                     )}
                   </span>
                 </div>
-                <div className="truncate opacity-80">
+                <div className={cn('opacity-80', b.duracion >= 2 ? 'line-clamp-2 break-words' : 'truncate')}>
                   {b.etiqueta} · {b.detalle}
                 </div>
               </button>
@@ -352,7 +357,7 @@ export function LeyendaCuadricula({ tipos }: { tipos: readonly TipoSombra[] }) {
         </span>
       ))}
       <span className="flex items-center gap-1.5">
-        <span className="inline-block size-3 rounded-sm ring-2 ring-red-600 ring-inset" />
+        <span className="inline-block size-3 rounded-sm ring-2 ring-red-600 ring-inset dark:ring-red-500" />
         Violación dura
       </span>
       <span className="flex items-center gap-1.5">
@@ -362,7 +367,7 @@ export function LeyendaCuadricula({ tipos }: { tipos: readonly TipoSombra[] }) {
         Fija (el algoritmo no la mueve)
       </span>
       <span className="flex items-center gap-1.5">
-        <span className="rounded-sm border bg-white px-1 text-[10px] font-bold leading-4">A</span>
+        <span className="rounded-sm border bg-white/80 px-1 text-[10px] font-bold leading-4 dark:bg-black/40">A</span>
         Subgrupo (a media columna en la vista por grupo)
       </span>
     </div>

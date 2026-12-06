@@ -8,7 +8,7 @@ import { proyectoVacio, type Proyecto } from '@/modelo'
 // clase seleccionada, origen del proyecto, la corrida del algoritmo, lo que se edita en cada pantalla
 // y la copia del proyecto al abrirlo (para Restablecer y para marcar "(modificado)").
 
-export type Pantalla = 'horarios' | 'evaluacion' | 'ejecutar' | 'profesores' | 'grupos' | 'salones' | 'mapa' | 'restricciones'
+export type Pantalla = 'horarios' | 'evaluacion' | 'ejecutar' | 'profesores' | 'grupos' | 'salones' | 'mapa' | 'restricciones' | 'configuracion'
 export type TipoVista = 'grupo' | 'profesor' | 'salon'
 export type PestanaPanel = 'detalles' | 'algoritmo'
 

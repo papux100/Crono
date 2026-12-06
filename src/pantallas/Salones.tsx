@@ -15,7 +15,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AvisoSubgrupos } from '@/componentes/AvisoSubgrupos'
 import { Confirmacion } from '@/componentes/Confirmacion'
-import { Cuadricula, LeyendaCuadricula, type ColorBloque } from '@/componentes/cuadricula/Cuadricula'
+import { Cuadricula, LeyendaCuadricula } from '@/componentes/cuadricula/Cuadricula'
 import { ListaConBusqueda } from '@/componentes/ListaConBusqueda'
 import { mismoSalon } from '@/lib/cambios'
 import { useEvaluacion } from '@/lib/evaluacion'
@@ -37,17 +37,18 @@ import {
   type ResumenAvisoSalon,
 } from '@/lib/salones'
 import { cn } from '@/lib/utils'
+import { AZUL_CLASE, VISTA_BORRAR } from '@/lib/colores'
 import { armarVista } from '@/lib/vista'
 import type { Casilla, Proyecto, Salon, TipoSalon } from '@/modelo'
 import { PANEL_SALONES_INICIAL, useInterfaz, type PanelSalones as EstadoPanelSalones } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
 
 /** Las clases del horario se ven en azul en esta pantalla (no por materia). */
-const AZUL: ColorBloque = { fondo: 'hsl(214 95% 90%)', borde: 'hsl(217 91% 50%)', texto: 'hsl(222 70% 25%)' }
+const AZUL = AZUL_CLASE
 
 const PINCELES: { pincel: Exclude<Pincel, 'prefiereNo'>; nombre: string; icono: typeof Ban; muestra: string; vista: string }[] = [
   { pincel: 'ocupado', nombre: 'Ocupado', icono: Ban, muestra: 'bg-red-500', vista: 'rgb(239 68 68 / 0.45)' },
-  { pincel: 'borrar', nombre: 'Borrar', icono: Eraser, muestra: 'border bg-white', vista: 'rgb(255 255 255 / 0.9)' },
+  { pincel: 'borrar', nombre: 'Borrar', icono: Eraser, muestra: 'border bg-background', vista: VISTA_BORRAR },
 ]
 
 const TIPOS: Record<TipoSalon, string> = { aula: 'Aula', computo: 'Sala de cómputo', proyectos: 'Proyectos' }

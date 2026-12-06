@@ -8,12 +8,14 @@ import { vistaPrevia } from '@/lib/colocar'
 import { useEvaluacion } from '@/lib/evaluacion'
 import { avisoAlDesfijar, clasesDelGrupo, desfijadasFueraDeHorario, fijarClases, textoDesfijadaFuera } from '@/lib/fijas'
 import { nombreClase } from '@/lib/formato'
+import { ADVERTENCIA_SIN_FIJAR } from '@/lib/preferencias'
 import { nombreProfesor } from '@/lib/profesores'
 import { limpiarHorario, resumenLimpiar, type ResumenLimpiar } from '@/lib/proyecto'
 import { Confirmacion } from '@/componentes/Confirmacion'
 import { armarVista } from '@/lib/vista'
 import type { Clase, Proyecto } from '@/modelo'
 import { useInterfaz, type TipoVista } from '@/store/interfaz'
+import { usePreferencias } from '@/store/preferencias'
 import { useProyecto } from '@/store/proyecto'
 import { acomodarEn, arrastrarClase, BarraAcomodo, marcarParaColocar, terminarArrastre } from './Acomodo'
 
@@ -124,6 +126,8 @@ export function Horarios() {
 
       <DesfijadasFuera clases={desfijadasFuera} />
 
+      <NotaSinFijar />
+
       <BarraAcomodo />
 
       {vista.tipo === 'grupo' && vista.id && datos.bloques.length > 0 && (
@@ -189,7 +193,7 @@ function nombreDeClase(proyecto: Proyecto, c: Clase): string {
 export function DesfijadasFuera({ clases }: { clases: readonly string[] }) {
   if (clases.length === 0) return null
   return (
-    <ul className="space-y-1 rounded-md border border-amber-500/50 p-2.5 text-sm text-amber-700" role="status">
+    <ul className="space-y-1 rounded-md border border-amber-500/50 p-2.5 text-sm text-amber-700 dark:text-amber-400" role="status">
       {clases.map((nombre) => (
         <li key={nombre} className="flex gap-1.5">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" />
@@ -197,6 +201,20 @@ export function DesfijadasFuera({ clases }: { clases: readonly string[] }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+/** Con "Fijar lo que acomodo a mano" apagado (Configuración → Preferencias), la misma advertencia que allá. */
+export function NotaSinFijar() {
+  const fijarAMano = usePreferencias((e) => e.fijarAMano)
+  if (fijarAMano) return null
+  return (
+    <div className="flex items-start gap-2 rounded-md border border-amber-500/50 p-2.5 text-sm text-amber-700 dark:text-amber-400" role="note">
+      <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+      <span>
+        Lo que acomodas a mano no queda fijo (Configuración → Preferencias). {ADVERTENCIA_SIN_FIJAR}
+      </span>
+    </div>
   )
 }
 
@@ -267,7 +285,7 @@ export function AvisoDesfijadas({ clases, onCerrar }: { clases: readonly string[
       ? `Al volver a ejecutar, ${clases[0]} dejará de ser en línea: el algoritmo la pondrá en un salón físico dentro del horario.`
       : `Al volver a ejecutar, estas clases dejarán de ser en línea: ${clases.join('; ')}. El algoritmo las pondrá en salones físicos dentro del horario.`
   return (
-    <div className="flex flex-wrap items-start gap-2 text-xs text-amber-700" role="status">
+    <div className="flex flex-wrap items-start gap-2 text-xs text-amber-700 dark:text-amber-400" role="status">
       <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
       <span className="flex-1">{texto}</span>
       <Button size="sm" variant="outline" className="h-6 text-foreground" onClick={onCerrar}>

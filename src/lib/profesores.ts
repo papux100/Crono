@@ -83,6 +83,11 @@ export function nombreProfesor(profesores: readonly Pick<Profesor, 'id' | 'nombr
   return nombre ? `${id} · ${nombre}` : id
 }
 
+/** En las tarjetas de la cuadrícula: solo el nombre si tiene ("Ana"), el id si no ("P05"). */
+export function nombreCortoProfesor(profesores: readonly Pick<Profesor, 'id' | 'nombre'>[], id: IdProfesor): string {
+  return profesores.find((p) => p.id === id)?.nombre || id
+}
+
 /** Cambia el nombre: se quitan los espacios de los extremos y, si queda vacío, se borra el campo. */
 export function cambiarNombreProfesor(proyecto: Proyecto, id: IdProfesor, texto: string): Proyecto {
   const nombre = texto.trim()

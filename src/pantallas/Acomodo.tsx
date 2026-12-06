@@ -26,6 +26,7 @@ import { nombreProfesor } from '@/lib/profesores'
 import { cn } from '@/lib/utils'
 import type { Clase, Dia, Proyecto } from '@/modelo'
 import { useInterfaz } from '@/store/interfaz'
+import { usePreferencias } from '@/store/preferencias'
 import { useProyecto } from '@/store/proyecto'
 
 const corriendoAhora = () => {
@@ -56,7 +57,7 @@ export function acomodarEn(dia: Dia, hora: number) {
   const proyecto = useProyecto.getState().proyecto
   const duracion = duracionDe(proyecto, mov)
   if (duracion === null || !cabeEnHorario(proyecto.configuracion, hora, duracion)) return
-  const resultado = aplicarMovimiento(proyecto, mov, dia, hora, salonDeVista())
+  const resultado = aplicarMovimiento(proyecto, mov, dia, hora, salonDeVista(), usePreferencias.getState().fijarAMano)
   ui.setColocando(null)
   if (!resultado?.clase) {
     ui.setAvisoColocar(resultado?.aviso ?? null)
@@ -87,10 +88,10 @@ export function regresarAlPanel(id: string) {
   ui.setAvisoColocar(null)
 }
 
-/** Cambia el salón desde Detalles; la clase queda fija. */
+/** Cambia el salón desde Detalles; la clase queda fija si la preferencia "Fijar lo que acomodo a mano" está activada. */
 export function cambiarSalonDesdeDetalles(id: string, salon: string) {
   if (corriendoAhora()) return
-  useProyecto.getState().actualizar((p) => cambiarSalonClase(p, id, salon))
+  useProyecto.getState().actualizar((p) => cambiarSalonClase(p, id, salon, usePreferencias.getState().fijarAMano))
   useInterfaz.getState().setAvisoColocar(null)
 }
 
@@ -163,6 +164,7 @@ export function ZonaRegresar({ children }: { children: React.ReactNode }) {
  * casilla, o con clic se marcan para colocarlos con el siguiente clic en la cuadrícula.
  */
 export function PorAsignar() {
+  const fijarAMano = usePreferencias((e) => e.fijarAMano)
   const proyecto = useProyecto((e) => e.proyecto)
   const vista = useInterfaz((e) => e.vista)
   const todos = useInterfaz((e) => e.porAsignarTodos)
@@ -203,7 +205,7 @@ export function PorAsignar() {
       <p className="text-xs text-muted-foreground">
         {corriendo
           ? 'Mientras corre el algoritmo no se acomodan clases.'
-          : 'Arrastra un bloque a una casilla, o haz clic en él y luego en la casilla. Queda fijo, con su profesor y el mejor salón libre. Suelta aquí una clase del horario para regresarla.'}
+          : `Arrastra un bloque a una casilla, o haz clic en él y luego en la casilla. ${fijarAMano ? 'Queda fijo' : 'Queda no fijo'}, con su profesor y el mejor salón libre. Suelta aquí una clase del horario para regresarla.`}
       </p>
       <ul className="space-y-1.5">
         {visibles.map((b) => (
@@ -253,6 +255,7 @@ function BloquePanel({ proyecto, bloque, marcado, deshabilitado }: { proyecto: P
 
 /** Recuadro de Detalles en Horarios: salón, Mover y Quitar del horario. */
 export function AcomodarClase({ clase }: { clase: Clase }) {
+  const fijarAMano = usePreferencias((e) => e.fijarAMano)
   const proyecto = useProyecto((e) => e.proyecto)
   const colocando = useInterfaz((e) => e.colocando)
   const corriendo = useInterfaz((e) => e.corrida.estado === 'corriendo' || e.corrida.estado === 'cancelando')
@@ -286,7 +289,7 @@ export function AcomodarClase({ clase }: { clase: Clase }) {
       </div>
       <p className="text-xs text-muted-foreground">
         {moviendo
-          ? 'Haz clic en una casilla de la cuadrícula para moverla. Queda fija.'
+          ? `Haz clic en una casilla de la cuadrícula para moverla. ${fijarAMano ? 'Queda fija.' : 'No cambia si es fija.'}`
           : 'También puedes arrastrarla a otra casilla, o al panel para regresarla a por asignar.'}
       </p>
     </div>
@@ -295,6 +298,7 @@ export function AcomodarClase({ clase }: { clase: Clase }) {
 
 /** Arriba de la cuadrícula: qué se está colocando (con Cancelar) y el aviso del salón de la última colocada. */
 export function BarraAcomodo() {
+  const fijarAMano = usePreferencias((e) => e.fijarAMano)
   const proyecto = useProyecto((e) => e.proyecto)
   const colocando = useInterfaz((e) => e.colocando)
   const aviso = useInterfaz((e) => e.avisoColocar)
@@ -307,7 +311,9 @@ export function BarraAcomodo() {
       {texto && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/50 bg-primary/5 p-2.5 text-sm" role="status">
           <span className="flex-1">
-            {`${colocando!.tipo === 'clase' ? 'Moviendo' : 'Colocando'} ${texto}: haz clic en una casilla verde (sin violaciones duras nuevas) o roja (las crea). Queda fija.`}
+            {`${colocando!.tipo === 'clase' ? 'Moviendo' : 'Colocando'} ${texto}: haz clic en una casilla verde (sin violaciones duras nuevas) o roja (las crea). ${
+              fijarAMano ? 'Queda fija.' : colocando!.tipo === 'clase' ? 'No cambia si es fija.' : 'Queda no fija.'
+            }`}
           </span>
           <Button size="sm" variant="outline" onClick={() => marcarParaColocar(null)}>
             <X /> Cancelar
@@ -315,7 +321,7 @@ export function BarraAcomodo() {
         </div>
       )}
       {aviso && (
-        <div className="flex flex-wrap items-start gap-2 text-sm text-amber-700" role="status">
+        <div className="flex flex-wrap items-start gap-2 text-sm text-amber-700 dark:text-amber-400" role="status">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" />
           <span className="flex-1">{aviso} Puedes cambiar el salón en Detalles.</span>
           <Button size="sm" variant="outline" className="h-6 text-foreground" onClick={() => setAviso(null)}>

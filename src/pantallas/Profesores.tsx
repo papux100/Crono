@@ -6,14 +6,14 @@
 // Las clases del horario actual se ven encima en azul y no se editan. Los cambios van al store, así
 // que se respaldan en localStorage y salen en Guardar.
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Ban, CircleAlert, CircleCheck, Clock, Eraser, Play, RotateCcw, TriangleAlert, UserMinus, UserPlus } from 'lucide-react'
 import { revisarDisponibilidadProfesores, type RevisionProfesor } from '@/algoritmo/factibilidad'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Cuadricula, LeyendaCuadricula, type ColorBloque } from '@/componentes/cuadricula/Cuadricula'
+import { Cuadricula, LeyendaCuadricula } from '@/componentes/cuadricula/Cuadricula'
 import { Confirmacion } from '@/componentes/Confirmacion'
 import { ListaConBusqueda } from '@/componentes/ListaConBusqueda'
 import { materiasAsignadas, puedeImpartir } from '@/lib/asignaciones'
@@ -30,18 +30,19 @@ import {
 } from '@/lib/profesores'
 import { aplicarPincel, mismosDatosProfesor, resumenAviso, violacionesDelProfesor, type Pincel, type ResumenAviso } from '@/lib/pincel'
 import { cn } from '@/lib/utils'
+import { AZUL_CLASE, VISTA_BORRAR } from '@/lib/colores'
 import { armarVista } from '@/lib/vista'
 import type { Casilla, Materia, Profesor, Proyecto } from '@/modelo'
 import { useInterfaz } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
 
 /** Las clases del horario se ven en azul en esta pantalla (no por materia). */
-const AZUL: ColorBloque = { fondo: 'hsl(214 95% 90%)', borde: 'hsl(217 91% 50%)', texto: 'hsl(222 70% 25%)' }
+const AZUL = AZUL_CLASE
 
 const PINCELES: { pincel: Pincel; nombre: string; icono: typeof Ban; muestra: string; vista: string }[] = [
   { pincel: 'ocupado', nombre: 'No disponible', icono: Ban, muestra: 'bg-red-500', vista: 'rgb(239 68 68 / 0.45)' },
   { pincel: 'prefiereNo', nombre: 'Prefiere no', icono: Clock, muestra: 'bg-amber-500', vista: 'rgb(245 158 11 / 0.5)' },
-  { pincel: 'borrar', nombre: 'Borrar', icono: Eraser, muestra: 'border bg-white', vista: 'rgb(255 255 255 / 0.9)' },
+  { pincel: 'borrar', nombre: 'Borrar', icono: Eraser, muestra: 'border bg-background', vista: VISTA_BORRAR },
 ]
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
@@ -153,7 +154,13 @@ export function Profesores() {
           key={`${profesor.id}:${profesor.nombre ?? ''}`}
           valor={profesor.nombre ?? ''}
           deshabilitado={corriendo}
-          onCambiar={(texto) => actualizar((p) => cambiarNombreProfesor(p, profesor.id, texto))}
+          // Contra el nombre vigente: al desmontarse, el campo puede traer el valor de antes de guardar.
+          onCambiar={(texto) =>
+            actualizar((p) => {
+              const actual = p.profesores.find((x) => x.id === profesor.id)
+              return !actual || (actual.nombre ?? '') === texto.trim() ? p : cambiarNombreProfesor(p, profesor.id, texto)
+            })
+          }
         />
 
         {confirmando === profesor.id && (
@@ -239,7 +246,7 @@ export function Profesores() {
 
 function MarcaNivel({ nivel }: { nivel: RevisionProfesor['nivel'] }) {
   if (nivel === 'error') return <CircleAlert className="size-4 shrink-0 text-destructive" aria-label="Sin margen" />
-  if (nivel === 'aviso') return <TriangleAlert className="size-4 shrink-0 text-amber-600" aria-label="Poco margen" />
+  if (nivel === 'aviso') return <TriangleAlert className="size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-label="Poco margen" />
   return null
 }
 
@@ -326,11 +333,22 @@ function ListaProfesores({
 
 /**
  * Nombre del profesor (opcional). Se guarda al salir del campo o con Enter, sin espacios en los
- * extremos; vacío lo quita. El id no cambia.
+ * extremos; vacío lo quita. El id no cambia. También se guarda si el campo se desactiva (empieza una
+ * corrida) o se desmonta (otra pantalla u otro profesor) sin haber salido de él: en esos casos el
+ * navegador no siempre manda el blur.
  */
 function CampoNombre({ valor, deshabilitado, onCambiar }: { valor: string; deshabilitado: boolean; onCambiar: (texto: string) => void }) {
   const [texto, setTexto] = useState(valor)
   const guardar = () => texto.trim() !== valor && onCambiar(texto)
+  // Lo más reciente, para guardar desde los efectos sin depender de cada tecla.
+  const ultimo = useRef(guardar)
+  useEffect(() => {
+    ultimo.current = guardar
+  })
+  useEffect(() => () => void ultimo.current(), [])
+  useEffect(() => {
+    if (deshabilitado) ultimo.current()
+  }, [deshabilitado])
   return (
     <div className="flex items-center gap-2">
       <Label htmlFor="profesor-nombre" className="text-xs text-muted-foreground">
@@ -421,7 +439,7 @@ function AvisoViolaciones({ aviso, max, onEjecutar }: { aviso: readonly ResumenA
 
 function RevisionDelProfesor({ revision }: { revision: RevisionProfesor }) {
   const Icono = revision.nivel === 'error' ? CircleAlert : revision.nivel === 'aviso' ? TriangleAlert : CircleCheck
-  const color = revision.nivel === 'error' ? 'text-destructive' : revision.nivel === 'aviso' ? 'text-amber-600' : 'text-emerald-600'
+  const color = revision.nivel === 'error' ? 'text-destructive' : revision.nivel === 'aviso' ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'
   const titulo = revision.nivel === 'error' ? 'Sus horas no caben' : revision.nivel === 'aviso' ? 'Caben con poco margen' : 'Sus horas caben'
   return (
     <div className="flex items-start gap-2 rounded-md border p-3 text-sm">

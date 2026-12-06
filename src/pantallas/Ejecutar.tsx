@@ -70,7 +70,7 @@ export function Ejecutar() {
           <CardContent className="space-y-3">
             {hallazgos.length === 0 && (
               <p className="flex items-center gap-2 text-sm">
-                <CircleCheck className="size-4 text-green-700" /> Sin errores ni avisos: cada grupo cabe con margen en la disponibilidad de sus profesores.
+                <CircleCheck className="size-4 text-green-700 dark:text-green-400" /> Sin errores ni avisos: cada grupo cabe con margen en la disponibilidad de sus profesores.
               </p>
             )}
             <ul className="space-y-1.5 text-sm">
@@ -79,7 +79,7 @@ export function Ejecutar() {
                   {h.nivel === 'error' ? (
                     <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
                   ) : (
-                    <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
                   )}
                   <span>
                     <span className="font-medium">{h.nivel === 'error' ? 'Error' : 'Aviso'}:</span> {conNombresDeProfesor(h.mensaje, proyecto.profesores)}

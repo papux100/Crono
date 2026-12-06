@@ -176,6 +176,26 @@ describe('colocar, mover, regresar y cambiar salón', () => {
     expect(aplicarMovimiento(p, { tipo: 'bloque', clave: 'no|existe' }, 'lun', 7)).toBeNull()
   })
 
+  test('con "Fijar lo que acomodo a mano" apagado: colocar queda no fija; mover y cambiar salón conservan su estado', () => {
+    const p = sintetico()
+    const b = bloque(p, '931', 'lenguaje-c', 'HC')
+    const colocada = colocarBloque(p, b, 'lun', 7, undefined, false)
+    expect(colocada.clase!.fija).toBe(false)
+    const id = colocada.clase!.id
+    // No fija: sigue no fija al moverla o cambiarle el salón.
+    expect(moverClase(colocada.proyecto, id, 'mar', 9, undefined, false).clase!.fija).toBe(false)
+    expect(aplicarMovimiento(colocada.proyecto, { tipo: 'clase', id }, 'mar', 9, undefined, false)!.clase!.fija).toBe(false)
+    expect(cambiarSalonClase(colocada.proyecto, id, 'E45-301', false).horario.find((c) => c.id === id)!.fija).toBe(false)
+    // Fija: sigue fija.
+    const fija = { ...colocada.proyecto, horario: colocada.proyecto.horario.map((c) => (c.id === id ? { ...c, fija: true } : c)) }
+    expect(moverClase(fija, id, 'mar', 9, undefined, false).clase!.fija).toBe(true)
+    expect(cambiarSalonClase(fija, id, 'E45-301', false).horario.find((c) => c.id === id)!.fija).toBe(true)
+    // Con la preferencia activada (por defecto), como siempre: todo queda fijo.
+    expect(aplicarMovimiento(p, { tipo: 'bloque', clave: b.clave }, 'lun', 7)!.clase!.fija).toBe(true)
+    expect(moverClase(colocada.proyecto, id, 'mar', 9).clase!.fija).toBe(true)
+    expect(cambiarSalonClase(colocada.proyecto, id, 'E45-301').horario.find((c) => c.id === id)!.fija).toBe(true)
+  })
+
   test('salonesParaClase: los que cumplen, marcados libre u ocupado, más el actual', () => {
     const p = sintetico()
     const virtual = p.horario.find((c) => c.id === VIRTUAL)!

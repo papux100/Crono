@@ -219,7 +219,7 @@ export function FijarClaseVista({
           : 'Al volver a ejecutar, lo no fijo se acomoda desde cero. Fíjala para que se quede en este día, hora y salón.'}
       </p>
       {aviso && (
-        <p className="flex gap-1.5 text-xs text-amber-700" role="status">
+        <p className="flex gap-1.5 text-xs text-amber-700 dark:text-amber-400" role="status">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
           <span>{textoAvisoDesfijar(aviso)}</span>
         </p>

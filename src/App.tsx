@@ -1,6 +1,7 @@
 import { BarraSuperior } from '@/componentes/BarraSuperior'
 import { MenuLateral } from '@/componentes/MenuLateral'
 import { PanelDerecho } from '@/componentes/PanelDerecho'
+import { Configuracion } from '@/pantallas/Configuracion'
 import { Ejecutar } from '@/pantallas/Ejecutar'
 import { Evaluacion } from '@/pantallas/Evaluacion'
 import { Grupos } from '@/pantallas/Grupos'
@@ -29,6 +30,7 @@ function App() {
           {pantalla === 'salones' && <Salones />}
           {pantalla === 'mapa' && <MapaCurricular />}
           {pantalla === 'restricciones' && <Restricciones />}
+          {pantalla === 'configuracion' && <Configuracion />}
         </main>
         <PanelDerecho />
       </div>

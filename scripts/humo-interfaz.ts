@@ -8,6 +8,7 @@
 //
 // Uso: npm run humo
 
+import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { createServer } from 'vite'
@@ -20,10 +21,12 @@ try {
   const archivo = await servidor.ssrLoadModule('/src/lib/archivo.ts')
   const { useInterfaz } = await servidor.ssrLoadModule('/src/store/interfaz.ts')
   const { useProyecto } = await servidor.ssrLoadModule('/src/store/proyecto.ts')
+  const { usePreferencias } = await servidor.ssrLoadModule('/src/store/preferencias.ts')
   const render = (nombre: string) => {
     // En el servidor, Zustand renderiza con el objeto de estado inicial del store: se le copia el actual.
     Object.assign(useInterfaz.getInitialState(), useInterfaz.getState())
     Object.assign(useProyecto.getInitialState(), useProyecto.getState())
+    Object.assign(usePreferencias.getInitialState(), usePreferencias.getState())
     try {
       const html: string = renderToString(createElement(TooltipProvider, null, createElement(App)))
       console.log(`ok     ${nombre} (${html.length} caracteres)`)
@@ -52,7 +55,7 @@ try {
   for (const ejemplo of ['sintetico', 'publicado'] as const) {
     archivo.cargarEjemplo(ejemplo)
     const ui = useInterfaz.getState()
-    for (const pantalla of ['horarios', 'evaluacion', 'ejecutar', 'profesores', 'grupos', 'salones', 'mapa', 'restricciones'] as const) {
+    for (const pantalla of ['horarios', 'evaluacion', 'ejecutar', 'profesores', 'grupos', 'salones', 'mapa', 'restricciones', 'configuracion'] as const) {
       ui.irA(pantalla)
       const html = render(`${ejemplo} · ${pantalla}`)
       if (ejemplo === 'publicado' && pantalla === 'evaluacion') {
@@ -60,6 +63,10 @@ try {
         debeContener(html, 'reglas excluidas de los totales', 'publicado · evaluación')
         debeContener(html, 'El horario publicado no trae profesores', 'publicado · evaluación')
         debeContener(html, '952 · Administración de Sistemas Operativos L · A', 'publicado · evaluación')
+      }
+      if (pantalla === 'configuracion') {
+        for (const texto of ['Preferencias', 'Igual que el sistema', 'Fijar lo que acomodo a mano', 'role="switch" aria-checked="true"']) debeContener(html, texto, `${ejemplo} · configuración`)
+        noDebeContener(html, 'pronto</span>Configuración', `${ejemplo} · configuración activa en el menú`)
       }
       if (pantalla === 'mapa') {
         debeContener(html, 'Mapa curricular', `${ejemplo} · mapa`)
@@ -600,6 +607,82 @@ try {
     }
     debeContener(panelDe(html2), '<fieldset disabled=""', 'materias del grupo · formulario del panel desactivado con la corrida')
     useInterfaz.getState().setCorrida({ estado: 'inactiva' })
+  }
+
+  // Nombre del profesor en las tarjetas, Configuración → Preferencias y modo oscuro.
+  {
+    const prof = await servidor.ssrLoadModule('/src/lib/profesores.ts')
+    const pref = await servidor.ssrLoadModule('/src/lib/preferencias.ts')
+    const col = await servidor.ssrLoadModule('/src/lib/colocar.ts')
+    const { acomodarEn, marcarParaColocar } = await servidor.ssrLoadModule('/src/pantallas/Acomodo.tsx')
+    archivo.cargarEjemplo('sintetico')
+    useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
+    // La tarjeta muestra solo el nombre; el title, "P03 · Nombre".
+    const c = proyectoActual().horario.find((x) => x.profesor === 'P03' && !x.fija)!
+    useProyecto.getState().actualizar((p: Proyecto) => prof.cambiarNombreProfesor(p, 'P03', 'Ana López'))
+    useInterfaz.getState().irA('horarios')
+    for (const [tipo, id, antes] of [['grupo', c.grupo, c.salon], ['salon', c.salon, c.grupo]] as const) {
+      useInterfaz.getState().verVista(tipo, id)
+      const h = render(`sintético · tarjeta de P03 con nombre en la vista por ${tipo} ${id}`)
+      debeContener(h, `<!-- --> · <!-- -->${antes} · Ana López`, `tarjetas · solo el nombre en la vista por ${tipo}`)
+      noDebeContener(h, `<!-- --> · <!-- -->${antes} · P03`, `tarjetas · sin el id en la tarjeta (vista por ${tipo})`)
+      debeContener(h, `${antes} · P03 · Ana López`, `tarjetas · el id con el nombre en el title (vista por ${tipo})`)
+    }
+
+    // Preferencias: no marcan "(modificado)" y no cambian al cargar.
+    archivo.cargarEjemplo('sintetico')
+    useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
+    useInterfaz.getState().setProyectoAlAbrir(proyectoActual())
+    useInterfaz.getState().irA('configuracion')
+    usePreferencias.getState().setTema('oscuro')
+    usePreferencias.getState().setFijarAMano(false)
+    html2 = render('configuración con tema oscuro y sin fijar a mano')
+    // La nota de Preferencias menciona "(modificado)": se revisa solo la barra superior.
+    noDebeContener(html2.slice(0, html2.indexOf('</header>')), '(modificado)', 'preferencias · no marcan "(modificado)" en la barra')
+    debeContener(html2, 'src="/crono-logo-oscuro.png"', 'tema oscuro · logo oscuro en la barra')
+    debeContener(html2, 'role="switch" aria-checked="false"', 'preferencias · interruptor apagado')
+    debeContener(html2, pref.ADVERTENCIA_SIN_FIJAR, 'preferencias · advertencia al apagar fijar a mano')
+    const radios = html2.match(/<input[^>]*name="tema"[^>]*>/g) ?? []
+    revisarSiempre(radios.length === 3 && radios.filter((r) => r.includes('checked=""')).every((r) => r.includes('value="oscuro"')) && radios.some((r) => r.includes('checked=""')), 'preferencias · tema oscuro marcado')
+    archivo.cargarEjemplo('publicado')
+    revisarSiempre(usePreferencias.getState().tema === 'oscuro' && usePreferencias.getState().fijarAMano === false, 'preferencias · Cargar ejemplo no las cambia')
+    archivo.cargarEjemplo('sintetico')
+
+    // Con fijar a mano apagado: nota en Horarios y lo colocado queda no fijo.
+    useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario.filter((x: { id: string }) => x.id !== c.id) }))
+    useInterfaz.getState().irA('horarios')
+    useInterfaz.getState().verVista('grupo', c.grupo)
+    html2 = render('horarios con fijar a mano apagado')
+    debeContener(html2, 'Lo que acomodas a mano no queda fijo', 'preferencias · nota en Horarios')
+    debeContener(html2, pref.ADVERTENCIA_SIN_FIJAR, 'preferencias · advertencia en Horarios')
+    debeContener(html2, 'Queda no fijo, con su profesor', 'preferencias · texto de por asignar')
+    const porColocar = col.bloquesPorAsignar(proyectoActual()).find((b: { grupo: string }) => b.grupo === c.grupo)!
+    marcarParaColocar({ tipo: 'bloque', clave: porColocar.clave })
+    acomodarEn('lun', 7)
+    const colocada = proyectoActual().horario.find((x) => x.id === useInterfaz.getState().claseSeleccionada)
+    revisarSiempre(!!colocada && colocada.fija === false, 'preferencias · colocar con fijar a mano apagado deja la clase no fija')
+    usePreferencias.getState().setFijarAMano(true)
+    noDebeContener(render('horarios con fijar a mano activado'), 'Lo que acomodas a mano no queda fijo', 'preferencias · sin nota con fijar a mano activado')
+
+    // El script de index.html pone .dark antes de pintar (con localStorage y matchMedia simulados), y aplicarTema también.
+    const indice = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+    const script = indice.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? ''
+    const conTema = (guardado: string | null, sistemaOscuro: boolean) => {
+      const clases = new Set<string>()
+      const documento = { documentElement: { classList: { add: (x: string) => clases.add(x) } } }
+      new Function('localStorage', 'matchMedia', 'document', script)({ getItem: () => guardado }, () => ({ matches: sistemaOscuro }), documento)
+      return clases.has('dark')
+    }
+    revisarSiempre(conTema(JSON.stringify({ tema: 'oscuro' }), false), 'tema oscuro · el script de index.html pone .dark')
+    revisarSiempre(conTema(JSON.stringify({ tema: 'sistema' }), true), 'tema del sistema oscuro · el script pone .dark')
+    revisarSiempre(!conTema(JSON.stringify({ tema: 'sistema' }), false), 'tema del sistema claro · el script no pone .dark')
+    revisarSiempre(!conTema(null, true), 'sin preferencia · claro aunque el sistema esté en oscuro')
+    revisarSiempre(!conTema('{roto', true), 'preferencia inválida · el script no falla y queda claro')
+    const clasesHtml = new Set<string>()
+    pref.aplicarTema({ classList: { toggle: (x: string, f: boolean) => (f ? clasesHtml.add(x) : clasesHtml.delete(x), f) } }, pref.esOscuro('oscuro', false))
+    revisarSiempre(clasesHtml.has('dark'), 'tema oscuro · aplicarTema pone .dark al html')
+    usePreferencias.getState().setTema('claro')
+    debeContener(render('tema claro'), 'src="/crono-logo.png"', 'tema claro · logo claro')
   }
 
   // Fijar y desfijar (Fase 4), sobre el sintético con el horario de la corrida corta.
