@@ -297,7 +297,7 @@ Diseño general: menú izquierdo (Datos: Mapa curricular, Grupos y asignaciones,
 3. Restricciones: lista con nombre, días, desde, hasta, tipo y a quién aplica; vista previa semanal. Se dibujan en todas las cuadrículas y solo se quitan desde aquí. Las que se crean aquí aplican a todos los grupos.
 4. Profesores: lista + cuadrícula con pincel "No disponible" (rojo) y "Prefiere no" (ámbar); clases asignadas en azul; resumen de horas.
 5. Salones: lista + cuadrícula de ocupación por otros programas (rojo); capacidad, tipo, edificio, computadoras y proyector.
-6. Configuración: días activos, hora inicial y final (7 a 21 por defecto), periodo, formato de exportación. Hoy solo tiene la sección Preferencias (ver abajo).
+6. Configuración: días activos, hora inicial y final (7 a 21 por defecto), periodo, formato de exportación. Hoy solo tiene preferencias del navegador, en dos secciones: Apariencia (tema) y Edición manual (fijar lo que se acomoda a mano) (ver abajo).
 7. Horarios: por grupo, profesor o salón. Edición manual: los bloques por asignar en el panel se arrastran a la cuadrícula (o clic en el bloque y luego en la casilla), las clases se mueven arrastrándolas y se regresan al panel. Choques marcados en vivo; clases colocadas a mano quedan fijas (detalle abajo, en "Acomodar a mano").
 8. Vista general: por día, columnas = salones y filas = horas (nada se encima); opción de semana completa.
 9. Ejecutar: guardar y validar con `validarFactibilidad` (errores bloquean, avisos no), progreso con generación y mejor aptitud, cancelar, resultado con las penalizaciones principales.

@@ -83,7 +83,7 @@ try {
         debeContener(html, '952 · Administración de Sistemas Operativos L · A', 'publicado · evaluación')
       }
       if (pantalla === 'configuracion') {
-        for (const texto of ['Preferencias', 'Igual que el sistema', 'Fijar lo que acomodo a mano', 'role="switch" aria-checked="true"']) debeContener(html, texto, `${ejemplo} · configuración`)
+        for (const texto of ['Preferencias de este navegador', 'aria-label="Apariencia"', 'aria-label="Edición manual"', 'Cómo se ve CRONO', 'Qué pasa con las clases que colocas', 'Igual que el sistema', 'Fijar lo que acomodo a mano', 'role="switch" aria-checked="true"']) debeContener(html, texto, `${ejemplo} · configuración`)
         noDebeContener(html, 'pronto</span>Configuración', `${ejemplo} · configuración activa en el menú`)
         debeTenerAyuda(html, 'Se guardan en este navegador, no en el proyecto', `${ejemplo} · configuración · ayuda de Preferencias`)
         debeTenerAyuda(html, 'Sigue el modo claro u oscuro del sistema', `${ejemplo} · configuración · ayuda de Igual que el sistema`)

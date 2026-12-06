@@ -1,5 +1,5 @@
-// Pantalla Configuración. Por ahora solo la sección "Preferencias", que son del navegador y no del
-// proyecto (`src/lib/preferencias.ts`): se guardan en localStorage, no marcan "(modificado)" y no las
+// Pantalla Configuración. Por ahora solo preferencias, en dos secciones: Apariencia (tema) y Edición
+// manual (fijar lo que se acomoda a mano). Son del navegador y no del proyecto (`src/lib/preferencias.ts`): se guardan en localStorage, no marcan "(modificado)" y no las
 // cambian Cargar ejemplo, Abrir ni Nuevo proyecto.
 
 import { Monitor, Moon, Sun, TriangleAlert, type LucideIcon } from 'lucide-react'
@@ -29,12 +29,18 @@ export function Configuracion() {
 
   return (
     <div className="max-w-2xl space-y-4">
-      <h1 className="text-xl font-semibold">Configuración</h1>
+      <div className="space-y-1">
+        <h1 className="text-xl font-semibold">Configuración</h1>
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          Preferencias de este navegador <Ayuda texto={AYUDA_PREFERENCIAS} />
+        </p>
+      </div>
 
-      <section className="space-y-4 rounded-md border p-4" aria-label="Preferencias">
-        <h2 className="flex items-center gap-1.5 text-base font-semibold">
-          Preferencias <Ayuda texto={AYUDA_PREFERENCIAS} />
-        </h2>
+      <section className="space-y-4 rounded-md border p-4" aria-label="Apariencia">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold">Apariencia</h2>
+          <p className="text-sm text-muted-foreground">Cómo se ve CRONO: colores claros u oscuros en todas las pantallas.</p>
+        </div>
 
         <fieldset className="space-y-2">
           <legend className="mb-1 text-sm font-medium">Tema</legend>
@@ -56,6 +62,13 @@ export function Configuracion() {
             ))}
           </div>
         </fieldset>
+      </section>
+
+      <section className="space-y-4 rounded-md border p-4" aria-label="Edición manual">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold">Edición manual</h2>
+          <p className="text-sm text-muted-foreground">Qué pasa con las clases que colocas, mueves o cambias de salón a mano en Horarios.</p>
+        </div>
 
         <div className="space-y-2">
           <div className="flex items-center gap-1.5">
