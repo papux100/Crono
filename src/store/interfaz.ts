@@ -34,6 +34,10 @@ export interface Corrida {
 export interface PanelGrupos {
   creando: boolean
   quitando: string | null
+  /** Grupo al que se agregan materias (formulario en el panel). */
+  agregandoMateria: string | null
+  /** Materia que se quita de un grupo (confirmación en el panel). */
+  quitandoMateria: { grupo: string; materia: string } | null
 }
 
 /** Panel derecho de Salones: el formulario de salón nuevo o la baja en confirmación, con el destino de cada fija (null = quitarla). */
@@ -49,7 +53,7 @@ export interface PanelRestricciones {
 }
 
 export const PANEL_RESTRICCIONES_INICIAL: PanelRestricciones = { abierta: null, quitando: false }
-export const PANEL_GRUPOS_INICIAL: PanelGrupos = { creando: false, quitando: null }
+export const PANEL_GRUPOS_INICIAL: PanelGrupos = { creando: false, quitando: null, agregandoMateria: null, quitandoMateria: null }
 export const PANEL_SALONES_INICIAL: PanelSalones = { agregando: false, quitando: null }
 
 export const CORRIDA_INICIAL: Corrida = { estado: 'inactiva', puntos: [], ultimo: null, resultado: null, mensaje: null }
@@ -159,7 +163,7 @@ export const useInterfaz = create<EstadoInterfaz>()((set) => ({
   setGuardado: (guardado) => set({ guardado }),
   setSemestresVacios: (semestresVacios) => set({ semestresVacios }),
   setPanelMapa: (panelMapa) => set({ panelMapa, ...pestanaAlAbrir(!!panelMapa.abierta) }),
-  setPanelGrupos: (panelGrupos) => set({ panelGrupos, ...pestanaAlAbrir(panelGrupos.creando || !!panelGrupos.quitando) }),
+  setPanelGrupos: (panelGrupos) => set({ panelGrupos, ...pestanaAlAbrir(panelGrupos.creando || !!panelGrupos.quitando || !!panelGrupos.agregandoMateria || !!panelGrupos.quitandoMateria) }),
   setPanelSalones: (panelSalones) => set({ panelSalones, ...pestanaAlAbrir(panelSalones.agregando || !!panelSalones.quitando) }),
   setPanelRestricciones: (panelRestricciones) => set({ panelRestricciones, ...pestanaAlAbrir(!!panelRestricciones.abierta) }),
   setColocando: (colocando) => set({ colocando }),

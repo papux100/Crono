@@ -6,16 +6,22 @@ import { evaluarProyecto } from '../algoritmo/aptitud.ts'
 import { revisarDisponibilidadGrupos, validarFactibilidad } from '../algoritmo/factibilidad.ts'
 import { ejecutar } from '../algoritmo/memetico.ts'
 import { clase, proyectoBase } from '../algoritmo/prueba-util.ts'
-import { materiasDelSemestre, type Proyecto, type Restriccion } from '../modelo/index.ts'
+import { materiasDelSemestre, subgruposNecesarios, type Proyecto, type Restriccion } from '../modelo/index.ts'
 import datosSintetico from '../../datos/sintetico.json'
 import {
+  agregarMateriasAlGrupo,
   asignacionesDelGrupo,
   cambiarAlumnos,
   claveBase,
   compararGrupos,
   crearGrupo,
+  etiquetasMateria,
+  materiasFaltantes,
+  materiasParaAgregar,
   quitarGrupo,
+  quitarMateriaDelGrupo,
   resumenQuitarGrupo,
+  resumenQuitarMateriaDelGrupo,
   semestresDisponibles,
   siguienteClave,
   turnoDeRestriccion,
@@ -204,5 +210,102 @@ describe('editar y quitar', () => {
     expect(p.horario).toHaveLength(base.horario.length - resumen.clases)
     expect(JSON.stringify(p)).not.toContain('"931"')
     expect(idsDe(p, 'actividades-isyte-matutino')).toEqual(['941', '961'])
+  })
+})
+
+describe('materias de un grupo', () => {
+  const MET = 'metodologia-investigacion'
+  const grupoDe = (p: Proyecto, id: string) => p.grupos.find((g) => g.id === id)!
+  const asignaciones = (p: Proyecto, grupo: string, materia: string) => p.asignaciones.filter((a) => a.grupo === grupo && a.materia === materia)
+
+  test('quitar Metodología del 931: sale de su lista, sus asignaciones y sus clases (la fija incluida)', () => {
+    const base = sintetico()
+    const copia = structuredClone(base)
+    // Una clase no fija más, para contar las dos clases.
+    base.horario.push({ ...base.horario.find((c) => c.materia === MET)!, id: 'met-c', componente: 'HC', dia: 'mar', hora: 9, duracion: 1, salon: 'E45-301', fija: false })
+    expect(resumenQuitarMateriaDelGrupo(base, '931', MET)).toEqual({ asignaciones: 2, clases: 2, fijas: 1 })
+    const p = quitarMateriaDelGrupo(base, '931', MET)
+    expect(grupoDe(p, '931').materias).not.toContain(MET)
+    expect(asignaciones(p, '931', MET)).toEqual([])
+    expect(p.horario.some((c) => c.grupo === '931' && c.materia === MET)).toBe(false)
+    // Los demás grupos y el catálogo no cambian.
+    expect(p.grupos.filter((g) => g.id !== '931')).toEqual(base.grupos.filter((g) => g.id !== '931'))
+    expect(p.asignaciones.filter((a) => a.grupo !== '931' || a.materia !== MET)).toEqual(base.asignaciones.filter((a) => a.grupo !== '931' || a.materia !== MET))
+    expect(p.materias).toBe(base.materias)
+    // No muta.
+    expect(sintetico()).toEqual(copia)
+    expect(grupoDe(base, '931').materias).toContain(MET)
+    const evaluado = evaluarProyecto(p, { detalle: true })
+    expect(evaluado.desglose.claseSinAsignacion.cantidad).toBe(0)
+    expect((evaluado.violaciones ?? []).some((v) => v.regla === 'horasSinCubrir' && v.materia === MET)).toBe(false)
+  })
+
+  test('agregar Metodología al 932: entra al final, con HC y HT sin profesor', () => {
+    const base = sintetico()
+    const p = agregarMateriasAlGrupo(base, '932', [MET])
+    expect(grupoDe(p, '932').materias.at(-1)).toBe(MET)
+    expect(asignaciones(p, '932', MET)).toEqual([
+      { grupo: '932', materia: MET, componente: 'HC', profesor: null },
+      { grupo: '932', materia: MET, componente: 'HT', profesor: null },
+    ])
+    expect(grupoDe(base, '932').materias).not.toContain(MET)
+    // No duplica ni acepta ids desconocidos.
+    expect(agregarMateriasAlGrupo(p, '932', [MET, 'no-existe'])).toBe(p)
+    expect(agregarMateriasAlGrupo(base, '932', [MET, MET]).asignaciones.length).toBe(p.asignaciones.length)
+  })
+
+  test('un laboratorio de otro semestre en un grupo grande lleva los subgrupos de la regla de capacidad', () => {
+    const base = sintetico()
+    const lenguajeC = base.materias.find((m) => m.id === 'lenguaje-c')!
+    const g = grupoDe(base, '952')
+    const p = agregarMateriasAlGrupo(base, '952', ['lenguaje-c'])
+    const hl = asignaciones(p, '952', 'lenguaje-c').find((a) => a.componente === 'HL')!
+    expect(hl.subgrupos ?? 1).toBe(subgruposNecesarios(lenguajeC, 'HL', g.alumnos, base.salones))
+    expect(etiquetasMateria(lenguajeC, g)).toEqual(['de 3.º'])
+  })
+
+  test('materias para agregar: su semestre primero, luego los demás en orden, optativas al final', () => {
+    const base = sintetico()
+    base.materias.push({ ...base.materias[0], id: 'opt-3', nombre: 'Optativa 3', semestre: 3, optativa: true })
+    base.materias.push({ ...base.materias[0], id: 'opt-5', nombre: 'Optativa 5', semestre: 5, optativa: true })
+    const secciones = materiasParaAgregar(base, grupoDe(base, '932'))
+    expect(secciones.map((s) => s.semestre)).toEqual([3, 4, 5, 6, 7, 8])
+    expect(secciones[0].materias.map((m) => m.id)).toEqual([MET, 'opt-3'])
+    expect(secciones[2].materias.at(-1)!.id).toBe('opt-5')
+    // Nada del 931 en su propia sección: ya las lleva todas.
+    expect(materiasParaAgregar(base, grupoDe(base, '931'))[0].materias.map((m) => m.id)).toEqual(['opt-3'])
+    const opt5 = base.materias.find((m) => m.id === 'opt-5')!
+    expect(etiquetasMateria(opt5, grupoDe(base, '952'))).toEqual(['optativa'])
+    expect(etiquetasMateria(opt5, grupoDe(base, '931'))).toEqual(['optativa', 'de 5.º'])
+  })
+
+  test('materias faltantes: obligatorias de su semestre que no lleva', () => {
+    const base = sintetico()
+    expect(materiasFaltantes(base, grupoDe(base, '932')).map((m) => m.id)).toEqual([MET])
+    expect(materiasFaltantes(base, grupoDe(base, '931'))).toEqual([])
+    const sinMet = quitarMateriaDelGrupo(base, '931', MET)
+    expect(materiasFaltantes(sinMet, grupoDe(sinMet, '931')).map((m) => m.id)).toEqual([MET])
+  })
+
+  test('crear un grupo con una materia desmarcada', () => {
+    const base = sintetico()
+    const todas = materiasDelSemestre(base.materias, 3)
+    const { proyecto: p, id } = crearGrupo(base, { semestre: 3, turno: 'matutino', alumnos: 25, materias: todas.filter((m) => m !== MET) })
+    expect(grupoDe(p, id).materias).toEqual(todas.filter((m) => m !== MET))
+    expect(asignaciones(p, id, MET)).toEqual([])
+    // En el orden del catálogo aunque lleguen desordenadas, y sin materias también se puede.
+    expect(grupoDe(crearGrupo(base, { semestre: 3, turno: 'matutino', alumnos: 25, materias: [...todas].reverse() }).proyecto, '931-2').materias).toEqual(todas)
+    const vacio = crearGrupo(base, { semestre: 3, turno: 'matutino', alumnos: 25, materias: [] })
+    expect(grupoDe(vacio.proyecto, vacio.id).materias).toEqual([])
+    expect(vacio.proyecto.asignaciones.some((a) => a.grupo === vacio.id)).toBe(false)
+  })
+
+  test('una corrida corta con el 931 sin Metodología cubre sus horas y no la programa', () => {
+    const p = quitarMateriaDelGrupo(sintetico(), '931', MET)
+    const r = ejecutar(p, { parametros: { semilla: 1, poblacion: 6, generaciones: 3, tipo: 'genetico' } })
+    const evaluado = evaluarProyecto({ ...p, horario: r.horario }, { detalle: true })
+    expect(evaluado.desglose.horasSinCubrir.cantidad).toBe(0)
+    expect(evaluado.desglose.claseSinAsignacion.cantidad).toBe(0)
+    expect(r.horario.some((c) => c.grupo === '931' && c.materia === MET)).toBe(false)
   })
 })

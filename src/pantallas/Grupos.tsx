@@ -7,9 +7,14 @@
 // También crea grupos (clave 9 + semestre + turno, con sufijo -2, -3… si ya existe), edita los alumnos
 // (el turno sale de la clave y no se edita) y quita grupos con confirmación (`src/lib/grupos.ts`). El
 // formulario de grupo nuevo y la confirmación de quitar van en el panel derecho (`PanelGrupos`).
+//
+// Cada grupo tiene su propia lista de materias (`grupo.materias`): se quitan con "Quitar del grupo"
+// (borra sus asignaciones y clases, fijas incluidas, con confirmación) y se agregan con "Agregar
+// materia al grupo" (sin profesor, subgrupos por capacidad). La tabla marca las optativas y las de otro
+// semestre, y avisa, solo como información, qué obligatorias de su semestre no lleva.
 
 import { useMemo, useState } from 'react'
-import { CircleAlert, Play, TriangleAlert, UserRoundMinus, UsersRound } from 'lucide-react'
+import { BookMinus, BookPlus, CircleAlert, Info, Play, TriangleAlert, UserRoundMinus, UsersRound } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -31,20 +36,27 @@ import {
 } from '@/lib/asignaciones'
 import { useEvaluacion } from '@/lib/evaluacion'
 import {
+  agregarMateriasAlGrupo,
   cambiarAlumnos,
   crearGrupo,
+  etiquetasMateria,
+  materiasFaltantes,
+  materiasParaAgregar,
   quitarGrupo,
+  quitarMateriaDelGrupo,
   resumenQuitarGrupo,
+  resumenQuitarMateriaDelGrupo,
   semestresDisponibles,
   siguienteClave,
   validarAlumnos,
   type ResumenQuitarGrupo,
+  type ResumenQuitarMateria,
   type TurnoGrupo,
 } from '@/lib/grupos'
 import { conNombresDeProfesor, nombreProfesor, vecinoAlQuitar } from '@/lib/profesores'
 import { LETRA_COMPONENTE } from '@/lib/formato'
 import { cn } from '@/lib/utils'
-import type { Grupo, Proyecto } from '@/modelo'
+import { materiasDelSemestre, type Grupo, type IdMateria, type Proyecto } from '@/modelo'
 import { PANEL_GRUPOS_INICIAL, useInterfaz } from '@/store/interfaz'
 import { useProyecto } from '@/store/proyecto'
 
@@ -56,15 +68,30 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
 
 const abrirPanel = (cambio: Partial<typeof PANEL_GRUPOS_INICIAL>) => useInterfaz.getState().setPanelGrupos({ ...PANEL_GRUPOS_INICIAL, ...cambio })
 
-/** Selecciona un grupo; una confirmación de quitar abierta se cierra (era de otro grupo). */
+/** Selecciona un grupo; lo abierto en el panel para otro grupo (quitarlo, agregarle o quitarle materias) se cierra. */
 function seleccionarGrupo(id: string | null) {
   const ui = useInterfaz.getState()
   ui.verGrupo(id)
-  if (ui.panelGrupos.quitando) ui.setPanelGrupos({ ...ui.panelGrupos, quitando: null })
+  const { quitando, agregandoMateria, quitandoMateria } = ui.panelGrupos
+  if (quitando || agregandoMateria || quitandoMateria) ui.setPanelGrupos({ ...ui.panelGrupos, quitando: null, agregandoMateria: null, quitandoMateria: null })
+}
+
+/** Quita la materia del grupo (asignaciones y clases, fijas incluidas) y cierra el panel. */
+export function quitarMateriaDesdePanel(grupo: string, materia: IdMateria) {
+  useProyecto.getState().actualizar((p) => quitarMateriaDelGrupo(p, grupo, materia))
+  abrirPanel({})
+  const ui = useInterfaz.getState()
+  if (ui.claseSeleccionada && !useProyecto.getState().proyecto.horario.some((c) => c.id === ui.claseSeleccionada)) ui.seleccionarClase(null)
+}
+
+/** Agrega las materias al grupo (sin profesor) y cierra el panel. */
+export function agregarMateriasDesdePanel(grupo: string, materias: readonly IdMateria[]) {
+  useProyecto.getState().actualizar((p) => agregarMateriasAlGrupo(p, grupo, materias))
+  abrirPanel({})
 }
 
 /** Crea el grupo, lo deja seleccionado y cierra el panel. */
-export function crearGrupoDesdePanel(datos: { semestre: number; turno: TurnoGrupo; alumnos: number }) {
+export function crearGrupoDesdePanel(datos: { semestre: number; turno: TurnoGrupo; alumnos: number; materias?: readonly IdMateria[] }) {
   let nuevo: string | null = null
   useProyecto.getState().actualizar((p) => {
     const r = crearGrupo(p, datos)
@@ -101,6 +128,8 @@ export function Grupos() {
   const grupo = proyecto.grupos.find((g) => g.id === id) ?? proyecto.grupos[0] ?? null
   const errores = useMemo(() => revisarAsignaciones(proyecto), [proyecto])
   const filas = useMemo(() => (grupo ? filasDelGrupo(proyecto, grupo.id) : []), [proyecto, grupo])
+  const faltantes = useMemo(() => (grupo ? materiasFaltantes(proyecto, grupo) : []), [proyecto, grupo])
+  const hayParaAgregar = useMemo(() => (grupo ? materiasParaAgregar(proyecto, grupo).length > 0 : false), [proyecto, grupo])
   const violaciones = useMemo(() => {
     if (!grupo) return []
     const clases = new Set(proyecto.horario.filter((c) => c.grupo === grupo.id).map((c) => c.id))
@@ -196,6 +225,30 @@ export function Grupos() {
           </Alert>
         )}
 
+        {faltantes.length > 0 && (
+          <Alert>
+            <Info />
+            <AlertTitle>No lleva: {faltantes.map((m) => m.nombre).join(', ')}</AlertTitle>
+            <AlertDescription>
+              {faltantes.length === 1 ? 'Es obligatoria' : 'Son obligatorias'} de su {grupo.semestre}.º semestre. Si el grupo {faltantes.length === 1 ? 'la' : 'las'} cursa,
+              agrégala{faltantes.length === 1 ? '' : 's'} con Agregar materia al grupo.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={corriendo || !hayParaAgregar}
+            title={hayParaAgregar ? undefined : 'El grupo ya lleva todas las materias del catálogo.'}
+            onClick={() => abrirPanel({ agregandoMateria: grupo.id })}
+          >
+            <BookPlus /> Agregar materia al grupo
+          </Button>
+          <span className="text-xs text-muted-foreground">{plural(grupo.materias.length, 'materia', 'materias')}</span>
+        </div>
+
         <Table>
           <TableHeader>
             <TableRow>
@@ -203,10 +256,15 @@ export function Grupos() {
               <TableHead>Componente</TableHead>
               <TableHead className="text-right">Horas</TableHead>
               <TableHead className="w-72">Profesor</TableHead>
+              <TableHead className="w-0" />
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filas.map(({ asignacion: a, materia, horas }) => {
+            {filas.map(({ asignacion: a, materia, horas }, i) => {
+              // La primera fila de cada materia lleva sus marcas y el botón para quitarla del grupo.
+              const primera = i === 0 || filas[i - 1].asignacion.materia !== a.materia
+              const filasMateria = primera ? filas.filter((f) => f.asignacion.materia === a.materia).length : 0
+              const etiquetas = primera && materia ? etiquetasMateria(materia, grupo) : []
               const clave: ClaveAsignacion = { grupo: a.grupo, materia: a.materia, componente: a.componente }
               const error = errorDe(clave)
               const sinProfesor = hayProfesores && a.profesor === null
@@ -219,7 +277,14 @@ export function Grupos() {
                   className={cn(error && 'bg-destructive/10 hover:bg-destructive/15', sinProfesor && 'bg-amber-500/10 hover:bg-amber-500/15')}
                 >
                   <TableCell>
-                    <div className="font-medium">{materia?.nombre ?? a.materia}</div>
+                    <div className="font-medium">
+                      {materia?.nombre ?? a.materia}
+                      {etiquetas.map((t) => (
+                        <span key={t} className="ml-1.5 rounded border px-1 py-px text-xs font-normal text-muted-foreground">
+                          {t}
+                        </span>
+                      ))}
+                    </div>
                     {error && <div className="text-xs text-destructive">{nombreProfesor(proyecto.profesores, error.profesor ?? null)} no puede impartir esta materia.</div>}
                     {sinProfesor && <div className="text-xs text-amber-700">Sin profesor.</div>}
                   </TableCell>
@@ -250,6 +315,20 @@ export function Grupos() {
                       </SelectContent>
                     </Select>
                   </TableCell>
+                  {primera && (
+                    <TableCell rowSpan={filasMateria} className="align-top">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 text-muted-foreground"
+                        disabled={corriendo}
+                        aria-label={`Quitar ${materia?.nombre ?? a.materia} del grupo`}
+                        onClick={() => abrirPanel({ quitandoMateria: { grupo: grupo.id, materia: a.materia } })}
+                      >
+                        <BookMinus /> Quitar del grupo
+                      </Button>
+                    </TableCell>
+                  )}
                 </TableRow>
               )
             })}
@@ -270,8 +349,17 @@ export function PanelGrupos() {
   const proyecto = useProyecto((e) => e.proyecto)
   const corriendo = useInterfaz((e) => e.corrida.estado === 'corriendo' || e.corrida.estado === 'cancelando')
   const quitando = panel.quitando && proyecto.grupos.some((g) => g.id === panel.quitando) ? panel.quitando : null
-  if (!panel.creando && !quitando) {
-    return <p className="pt-2 text-sm text-muted-foreground">Usa Nuevo grupo o Quitar grupo; el formulario aparece aquí.</p>
+  const agregandoA = panel.agregandoMateria ? (proyecto.grupos.find((g) => g.id === panel.agregandoMateria) ?? null) : null
+  // La materia sigue en el grupo (en su lista o en alguna asignación); si no, la confirmación ya no aplica.
+  const pendiente = panel.quitandoMateria
+  const quitandoMateria =
+    pendiente &&
+    (proyecto.grupos.some((g) => g.id === pendiente.grupo && g.materias.includes(pendiente.materia)) ||
+      proyecto.asignaciones.some((a) => a.grupo === pendiente.grupo && a.materia === pendiente.materia))
+      ? pendiente
+      : null
+  if (!panel.creando && !quitando && !agregandoA && !quitandoMateria) {
+    return <p className="pt-2 text-sm text-muted-foreground">Usa Nuevo grupo, Quitar grupo, Agregar materia al grupo o Quitar del grupo; el formulario aparece aquí.</p>
   }
   return (
     <div className="space-y-3 pt-2">
@@ -287,6 +375,27 @@ export function PanelGrupos() {
           resumen={resumenQuitarGrupo(proyecto, quitando)}
           deshabilitado={corriendo}
           onConfirmar={() => quitarGrupoDesdePanel(quitando)}
+          onCancelar={() => abrirPanel({})}
+        />
+      )}
+      {agregandoA && (
+        <fieldset disabled={corriendo} className="min-w-0">
+          <FormularioAgregarMaterias
+            key={agregandoA.id}
+            proyecto={proyecto}
+            grupo={agregandoA}
+            onAgregar={(ids) => agregarMateriasDesdePanel(agregandoA.id, ids)}
+            onCancelar={() => abrirPanel({})}
+          />
+        </fieldset>
+      )}
+      {quitandoMateria && (
+        <ConfirmarQuitarMateria
+          grupo={quitandoMateria.grupo}
+          nombre={proyecto.materias.find((m) => m.id === quitandoMateria.materia)?.nombre ?? quitandoMateria.materia}
+          resumen={resumenQuitarMateriaDelGrupo(proyecto, quitandoMateria.grupo, quitandoMateria.materia)}
+          deshabilitado={corriendo}
+          onConfirmar={() => quitarMateriaDesdePanel(quitandoMateria.grupo, quitandoMateria.materia)}
           onCancelar={() => abrirPanel({})}
         />
       )}
@@ -386,11 +495,15 @@ export function FormularioGrupo({
 }: {
   proyecto: Proyecto
   deshabilitado: boolean
-  onCrear: (datos: { semestre: number; turno: TurnoGrupo; alumnos: number }) => void
+  onCrear: (datos: { semestre: number; turno: TurnoGrupo; alumnos: number; materias: IdMateria[] }) => void
   onCancelar: () => void
 }) {
   const semestres = semestresDisponibles(proyecto.materias)
   const [semestre, setSemestre] = useState<number | null>(semestres[0] ?? null)
+  // Materias desmarcadas del semestre elegido; al cambiar de semestre se vuelven a marcar todas.
+  const [desmarcadas, setDesmarcadas] = useState<IdMateria[]>([])
+  const delSemestre = semestre === null ? [] : proyecto.materias.filter((m) => materiasDelSemestre(proyecto.materias, semestre).includes(m.id))
+  const elegidas = delSemestre.filter((m) => !desmarcadas.includes(m.id)).map((m) => m.id)
   const [turno, setTurno] = useState<TurnoGrupo>('matutino')
   const [alumnos, setAlumnos] = useState('')
   const [intento, setIntento] = useState(false)
@@ -410,7 +523,7 @@ export function FormularioGrupo({
       onSubmit={(e) => {
         e.preventDefault()
         setIntento(true)
-        if (semestre !== null && n !== null) onCrear({ semestre, turno, alumnos: n })
+        if (semestre !== null && n !== null) onCrear({ semestre, turno, alumnos: n, materias: elegidas })
       }}
     >
       <h3 className="font-semibold leading-tight">Nuevo grupo</h3>
@@ -420,7 +533,13 @@ export function FormularioGrupo({
         <>
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Semestre</Label>
-            <Select value={String(semestre)} onValueChange={(v) => setSemestre(Number(v))}>
+            <Select
+              value={String(semestre)}
+              onValueChange={(v) => {
+                setSemestre(Number(v))
+                setDesmarcadas([])
+              }}
+            >
               <SelectTrigger className="h-8 w-full" aria-label="Semestre">
                 <SelectValue />
               </SelectTrigger>
@@ -433,6 +552,23 @@ export function FormularioGrupo({
               </SelectContent>
             </Select>
           </div>
+          <fieldset className="space-y-1" aria-label="Materias del grupo nuevo">
+            <legend className="text-xs text-muted-foreground">
+              Materias ({elegidas.length} de {delSemestre.length})
+            </legend>
+            {delSemestre.map((m) => (
+              <label key={m.id} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={!desmarcadas.includes(m.id)}
+                  onChange={(e) => setDesmarcadas(e.target.checked ? desmarcadas.filter((x) => x !== m.id) : [...desmarcadas, m.id])}
+                />
+                {m.nombre}
+              </label>
+            ))}
+            {elegidas.length === 0 && <p className="text-xs text-muted-foreground">Sin materias; agrégalas después con Agregar materia al grupo.</p>}
+          </fieldset>
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Turno</Label>
             <Select value={turno} onValueChange={(v) => setTurno(v as TurnoGrupo)}>
@@ -468,7 +604,8 @@ export function FormularioGrupo({
         </>
       )}
       <p className="text-xs text-muted-foreground">
-        Lleva las materias no optativas de su semestre, sin profesor y con subgrupos donde el grupo completo no cabe en ningún salón. Entra a las restricciones por
+        Lleva las materias marcadas de su semestre (después se pueden agregar optativas o de otros semestres), sin profesor y con subgrupos donde el grupo completo
+        no cabe en ningún salón. Entra a las restricciones por
         grupos que agregan automáticamente los grupos nuevos de su turno (como Actividades ISyTE).
       </p>
       <div className="flex gap-2">
@@ -508,6 +645,90 @@ export function ConfirmarQuitarGrupo({
           Sale de {resumen.restricciones.map((r) => `"${r.nombre}"`).join(', ')}; si una queda sin grupos, se conserva y, si agrega automáticamente los grupos nuevos de su turno, recibirá al próximo.
         </p>
       )}
+    </Confirmacion>
+  )
+}
+
+/** Formulario del panel para agregar materias a un grupo: las que no lleva, por semestre (el suyo primero), con las optativas marcadas. */
+export function FormularioAgregarMaterias({
+  proyecto,
+  grupo,
+  onAgregar,
+  onCancelar,
+}: {
+  proyecto: Proyecto
+  grupo: Grupo
+  onAgregar: (materias: IdMateria[]) => void
+  onCancelar: () => void
+}) {
+  const [elegidas, setElegidas] = useState<IdMateria[]>([])
+  const secciones = materiasParaAgregar(proyecto, grupo)
+  return (
+    <form
+      className="space-y-3"
+      aria-label="Agregar materias al grupo"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (elegidas.length > 0) onAgregar(proyecto.materias.filter((m) => elegidas.includes(m.id)).map((m) => m.id))
+      }}
+    >
+      <h3 className="font-semibold leading-tight">Agregar materias al {grupo.id}</h3>
+      {secciones.length === 0 && <p className="text-sm text-muted-foreground">El grupo ya lleva todas las materias del catálogo.</p>}
+      {secciones.map(({ semestre, materias }) => (
+        <fieldset key={semestre} className="space-y-1">
+          <legend className="text-xs font-medium text-muted-foreground">
+            {semestre}.º semestre{semestre === grupo.semestre && ' (el suyo)'}
+          </legend>
+          {materias.map((m) => (
+            <label key={m.id} className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="size-4 accent-primary"
+                checked={elegidas.includes(m.id)}
+                onChange={(e) => setElegidas(e.target.checked ? [...elegidas, m.id] : elegidas.filter((x) => x !== m.id))}
+              />
+              {m.nombre}
+              {m.optativa && <span className="text-xs text-muted-foreground">optativa</span>}
+            </label>
+          ))}
+        </fieldset>
+      ))}
+      <p className="text-xs text-muted-foreground">Se agregan sin profesor y con subgrupos donde el grupo completo no cabe en ningún salón.</p>
+      <div className="flex gap-2">
+        <Button size="sm" type="submit" disabled={elegidas.length === 0}>
+          Agregar{elegidas.length > 0 && ` (${elegidas.length})`}
+        </Button>
+        <Button size="sm" type="button" variant="outline" onClick={onCancelar}>
+          Cancelar
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+/** Confirmación para quitar una materia de un grupo: borra sus asignaciones y sus clases, fijas incluidas. */
+export function ConfirmarQuitarMateria({
+  grupo,
+  nombre,
+  resumen,
+  deshabilitado,
+  onConfirmar,
+  onCancelar,
+}: {
+  grupo: string
+  nombre: string
+  resumen: ResumenQuitarMateria
+  deshabilitado?: boolean
+  onConfirmar: () => void
+  onCancelar: () => void
+}) {
+  return (
+    <Confirmacion titulo={`¿Quitar ${nombre} del ${grupo}?`} confirmar="Quitar del grupo" deshabilitado={deshabilitado} onConfirmar={onConfirmar} onCancelar={onCancelar}>
+      <p>
+        Se borran del grupo: {plural(resumen.asignaciones, 'asignación', 'asignaciones')} y {plural(resumen.clases, 'clase', 'clases')} del horario
+        {resumen.fijas > 0 && <strong>, {plural(resumen.fijas, 'fija incluida', 'fijas incluidas')}</strong>}.
+      </p>
+      <p>Los demás grupos no cambian. El Mapa curricular no la vuelve a agregar sola; para que regrese, usa Agregar materia al grupo.</p>
     </Confirmacion>
   )
 }

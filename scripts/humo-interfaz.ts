@@ -437,11 +437,11 @@ try {
   debeContener(htmlFormulario, '931-2', 'grupos · formulario con la clave propuesta')
   debeContener(htmlFormulario, 'Crear grupo', 'grupos · formulario')
   // "Nuevo grupo" abre el formulario en el panel; al crear, el grupo queda seleccionado y el panel se cierra.
-  useInterfaz.getState().setPanelGrupos({ creando: true, quitando: null })
+  useInterfaz.getState().setPanelGrupos({ creando: true, quitando: null, agregandoMateria: null, quitandoMateria: null })
   html2 = render('sintético · grupos con Nuevo grupo en el panel')
   debeContener(panelDe(html2), 'Crear grupo', 'grupos · formulario en el panel')
   debeContener(panelDe(html2), '931-2', 'grupos · clave propuesta en el panel')
-  debeContener(panelDe(html2), 'Lleva las materias no optativas de su semestre', 'grupos · nota del formulario en el panel')
+  debeContener(panelDe(html2), 'Lleva las materias marcadas de su semestre', 'grupos · nota del formulario en el panel')
   revisarSiempre(html2.split('Crear grupo').length === 2, 'grupos · el formulario no sale también en el centro')
   crearGrupoDesdePanel({ semestre: 3, turno: 'matutino', alumnos: 30 })
   const idGrupo = useInterfaz.getState().grupoEditado
@@ -476,7 +476,7 @@ try {
   )
   debeContener(htmlQuitarGrupo, '1 fija incluida', 'grupos · confirmación con la fija')
   debeContener(htmlQuitarGrupo, 'Actividades ISyTE', 'grupos · confirmación con la restricción')
-  useInterfaz.getState().setPanelGrupos({ creando: false, quitando: '931' })
+  useInterfaz.getState().setPanelGrupos({ creando: false, quitando: '931', agregandoMateria: null, quitandoMateria: null })
   html2 = panelDe(render('sintético · grupos con la confirmación de quitar en el panel'))
   debeContener(html2, '¿Quitar el grupo 931?', 'grupos · confirmación de quitar en el panel')
   debeContener(html2, '1 fija incluida', 'grupos · fija en la confirmación del panel')
@@ -489,7 +489,7 @@ try {
   else (fallas++, console.log('FALLA  guardar · el JSON todavía nombra al 931'))
 
   // Edición desactivada mientras corre el algoritmo (también el formulario del panel).
-  useInterfaz.getState().setPanelGrupos({ creando: true, quitando: null })
+  useInterfaz.getState().setPanelGrupos({ creando: true, quitando: null, agregandoMateria: null, quitandoMateria: null })
   useInterfaz.getState().setCorrida({ estado: 'corriendo' })
   html2 = render('sintético · grupos con el algoritmo corriendo')
   debeContener(panelDe(html2), '<fieldset disabled=""', 'grupos · formulario del panel desactivado con la corrida')
@@ -500,6 +500,107 @@ try {
   if (/<input[^>]*id="grupo-alumnos"[^>]*disabled=""|<input[^>]*disabled=""[^>]*id="grupo-alumnos"/.test(html2)) console.log('ok     grupos · alumnos desactivado con la corrida')
   else (fallas++, console.log('FALLA  grupos · alumnos activo con la corrida'))
   useInterfaz.getState().setCorrida({ estado: 'inactiva' })
+
+  // Materias por grupo: quitar Metodología del 931, agregar una optativa y crear un grupo con una materia desmarcada.
+  {
+    const MET = 'metodologia-investigacion'
+    const matG = await servidor.ssrLoadModule('/src/lib/materias.ts')
+    const { ConfirmarQuitarMateria, quitarMateriaDesdePanel, agregarMateriasDesdePanel } = await servidor.ssrLoadModule('/src/pantallas/Grupos.tsx')
+    const { PANEL_GRUPOS_INICIAL } = await servidor.ssrLoadModule('/src/store/interfaz.ts')
+    const panelG = (cambio: object) => useInterfaz.getState().setPanelGrupos({ ...PANEL_GRUPOS_INICIAL, ...cambio })
+    archivo.cargarEjemplo('sintetico')
+    useProyecto.getState().actualizar((p: Proyecto) => ({ ...p, horario: resultado.horario }))
+    useInterfaz.getState().irA('grupos')
+    // El 932 no lleva Metodología: aviso informativo. El 931 la lleva: sin aviso.
+    useInterfaz.getState().verGrupo('932')
+    html2 = render('sintético · grupos 932 sin Metodología')
+    debeContener(html2, 'No lleva: <!-- -->Metodología de la Investigación', 'materias del grupo · aviso de la obligatoria que falta en 932')
+    noDebeContener(html2, 'no puede impartir', 'materias del grupo · el aviso no es error')
+    useInterfaz.getState().verGrupo('931')
+    html2 = render('sintético · grupos 931 con controles de materias')
+    noDebeContener(html2, 'No lleva:', 'materias del grupo · 931 sin aviso')
+    debeContener(html2, 'Agregar materia al grupo', 'materias del grupo · botón agregar')
+    debeContener(html2, 'Quitar del grupo', 'materias del grupo · botón quitar')
+    debeContener(html2, 'aria-label="Quitar Metodología de la Investigación del grupo"', 'materias del grupo · quitar por materia')
+    useInterfaz.getState().irA('horarios')
+    useInterfaz.getState().verVista('grupo', '931')
+    debeContener(render('sintético · horarios 931 con Metodología'), 'Metodología de la Investigación', 'materias del grupo · Metodología en Horarios antes de quitarla')
+
+    // Quitar Metodología del 931: confirmación en el panel con lo que se borra (la fija virtual incluida).
+    const clasesMet = proyectoActual().horario.filter((c) => c.grupo === '931' && c.materia === MET).length
+    useInterfaz.getState().irA('grupos')
+    panelG({ quitandoMateria: { grupo: '931', materia: MET } })
+    html2 = panelDe(render('sintético · confirmación de quitar Metodología del 931'))
+    debeContener(html2, '¿Quitar Metodología de la Investigación del 931?', 'materias del grupo · confirmación en el panel')
+    debeContener(html2, '2 asignaciones', 'materias del grupo · asignaciones que se borran')
+    debeContener(html2, `${clasesMet} clases`, 'materias del grupo · clases que se borran')
+    debeContener(html2, '1 fija incluida', 'materias del grupo · la fija en la confirmación')
+    debeContener(
+      renderToString(createElement(ConfirmarQuitarMateria, { grupo: '931', nombre: 'X', resumen: { asignaciones: 1, clases: 0, fijas: 0 }, onConfirmar: () => {}, onCancelar: () => {} })),
+      '1 asignación',
+      'materias del grupo · confirmación en singular',
+    )
+    quitarMateriaDesdePanel('931', MET)
+    html2 = render('sintético · grupos 931 sin Metodología')
+    noDebeContener(panelDe(html2), '¿Quitar Metodología', 'materias del grupo · panel cerrado al quitar')
+    noDebeContener(html2, 'aria-label="Quitar Metodología de la Investigación del grupo"', 'materias del grupo · Metodología fuera de la tabla')
+    debeContener(html2, 'No lleva: <!-- -->Metodología de la Investigación', 'materias del grupo · 931 avisa que ya no la lleva')
+    debeContener(html2, '(modificado)', 'materias del grupo · barra con la materia quitada')
+    revisarSiempre(!proyectoActual().asignaciones.some((a) => a.grupo === '931' && a.materia === MET), 'materias del grupo · sin asignaciones de Metodología en el 931')
+    revisarSiempre(!proyectoActual().horario.some((c) => c.grupo === '931' && c.materia === MET), 'materias del grupo · sin clases de Metodología en el 931 (fija incluida)')
+    revisarSiempre(!proyectoActual().grupos.find((g) => g.id === '931')!.materias.includes(MET), 'materias del grupo · JSON sin Metodología en el 931')
+    useInterfaz.getState().irA('horarios')
+    html2 = render('sintético · horarios 931 sin Metodología')
+    const centro = html2.slice(0, html2.lastIndexOf('<aside'))
+    noDebeContener(centro, 'Metodología de la Investigación', 'materias del grupo · Metodología desaparece de Horarios del 931')
+
+    // Agregar una optativa de 5.º: el formulario pone el 3.º (el suyo) primero y la marca "optativa".
+    let idOpt = ''
+    useProyecto.getState().actualizar((p: Proyecto) => {
+      const r = matG.agregarMateria(p, { nombre: 'Computación Cuántica', semestre: 5, hc: 2, hl: 0, ht: 0, requiereComputo: false, requiereProyector: true, optativa: true })
+      idOpt = r.id
+      return r.proyecto
+    })
+    useInterfaz.getState().irA('grupos')
+    panelG({ agregandoMateria: '931' })
+    html2 = panelDe(render('sintético · agregar materias al 931'))
+    debeContener(html2, 'Agregar materias al <!-- -->931', 'materias del grupo · formulario en el panel')
+    debeContener(html2, '(el suyo)', 'materias del grupo · su semestre marcado')
+    debeContener(html2, 'Computación Cuántica<span class="text-xs text-muted-foreground">optativa</span>', 'materias del grupo · optativa marcada en el formulario')
+    revisarSiempre(html2.indexOf('Metodología de la Investigación') >= 0 && html2.indexOf('Metodología de la Investigación') < html2.indexOf('Computación Cuántica'), 'materias del grupo · su semestre va primero')
+    agregarMateriasDesdePanel('931', [idOpt])
+    html2 = render('sintético · grupos 931 con la optativa')
+    noDebeContener(panelDe(html2), 'Agregar materias al', 'materias del grupo · panel cerrado al agregar')
+    debeContener(html2, '>optativa</span>', 'materias del grupo · etiqueta optativa en la tabla')
+    debeContener(html2, '>de 5.º</span>', 'materias del grupo · etiqueta de otro semestre en la tabla')
+    debeContener(html2, 'Sin profesor.', 'materias del grupo · la optativa entra sin profesor')
+    revisarSiempre(
+      proyectoActual().asignaciones.some((a) => a.grupo === '931' && a.materia === idOpt && a.profesor === null),
+      'materias del grupo · asignación de la optativa en el JSON',
+    )
+
+    // Crear un grupo desmarcando Metodología.
+    const htmlForm = renderToString(createElement(FormularioGrupo, { proyecto: proyectoActual(), deshabilitado: false, onCrear: () => {}, onCancelar: () => {} }))
+    debeContener(htmlForm, 'aria-label="Materias del grupo nuevo"', 'materias del grupo · lista en el formulario de grupo nuevo')
+    debeContener(htmlForm, 'checked=""/>Metodología de la Investigación', 'materias del grupo · Metodología marcada al crear')
+    const del3 = proyectoActual().materias.filter((m) => m.semestre === 3 && !m.optativa).map((m) => m.id)
+    crearGrupoDesdePanel({ semestre: 3, turno: 'matutino', alumnos: 25, materias: del3.filter((m) => m !== MET) })
+    const creado = useInterfaz.getState().grupoEditado
+    revisarSiempre(creado === '931-2' && !proyectoActual().grupos.find((g) => g.id === creado)!.materias.includes(MET), 'materias del grupo · 931-2 sin Metodología')
+    revisarSiempre(!proyectoActual().asignaciones.some((a) => a.grupo === creado && a.materia === MET), 'materias del grupo · 931-2 sin asignaciones de Metodología')
+    debeContener(render('sintético · grupos 931-2 creado sin Metodología'), 'No lleva: <!-- -->Metodología de la Investigación', 'materias del grupo · aviso en el grupo creado')
+
+    // Con la corrida: botones desactivados y el formulario del panel en un fieldset desactivado.
+    panelG({ agregandoMateria: '931-2' })
+    useInterfaz.getState().setCorrida({ estado: 'corriendo' })
+    html2 = render('sintético · materias del grupo con la corrida')
+    for (const boton of ['Agregar materia al grupo', 'Quitar del grupo']) {
+      revisarSiempre(new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2), `materias del grupo · ${boton} desactivado con la corrida`)
+      revisarSiempre(!new RegExp(`<button(?![^>]*disabled="")[^>]*>(?:(?!</button>).)*${boton}</button>`).test(html2), `materias del grupo · ningún ${boton} activo con la corrida`)
+    }
+    debeContener(panelDe(html2), '<fieldset disabled=""', 'materias del grupo · formulario del panel desactivado con la corrida')
+    useInterfaz.getState().setCorrida({ estado: 'inactiva' })
+  }
 
   // Fijar y desfijar (Fase 4), sobre el sintético con el horario de la corrida corta.
   const fij = await servidor.ssrLoadModule('/src/lib/fijas.ts')

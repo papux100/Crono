@@ -7,6 +7,7 @@ import datosSintetico from '../../datos/sintetico.json'
 import { evaluarProyecto } from '../algoritmo/aptitud.ts'
 import { ejecutar } from '../algoritmo/memetico.ts'
 import type { Clase, Proyecto } from '../modelo/index.ts'
+import { quitarMateriaDelGrupo } from './grupos.ts'
 import {
   agregarMateria,
   columnasVacias,
@@ -319,5 +320,37 @@ describe('mover materias y semestres', () => {
     expect(columnasVacias(proyecto, columnas)).toEqual([]) // el 8 tiene al 982, aunque se quede sin materias
     expect(delSemestre(proyecto, 9)).toEqual(delSemestre(p, 8))
     expect(proyecto.grupos.find((g) => g.id === '982')!.materias).toEqual([])
+  })
+})
+
+describe('materia quitada a mano de un grupo', () => {
+  const MET = 'metodologia-investigacion'
+  const sinMet = () => quitarMateriaDelGrupo(sintetico(), '931', MET)
+  const lleva = (p: Proyecto, grupo: string) => p.grupos.find((g) => g.id === grupo)!.materias.includes(MET)
+
+  test('editar sus horas, su nombre o su proyector no la regresa al 931 ni la agrega al 932', () => {
+    for (const cambios of [{ hc: 2 }, { hl: 2, requiereComputo: true }, { nombre: 'Metodología' }, { requiereProyector: false }]) {
+      const { proyecto, efecto } = editarMateria(sinMet(), MET, cambios)
+      expect(lleva(proyecto, '931')).toBe(false)
+      expect(lleva(proyecto, '932')).toBe(false)
+      expect(asignacionesDe(proyecto, '931', MET)).toEqual([])
+      expect(efecto.cambios.some((c) => c.grupo === '931' || c.grupo === '932')).toBe(false)
+    }
+  })
+
+  test('sí entra si deja de estar por semestre y vuelve a estarlo', () => {
+    // Moverla a 4.º y de regreso a 3.º.
+    const ida = moverMateria(sinMet(), MET, 4).proyecto
+    expect(lleva(ida, '931')).toBe(false)
+    const vuelta = moverMateria(ida, MET, 3).proyecto
+    expect(lleva(vuelta, '931')).toBe(true)
+    expect(lleva(vuelta, '932')).toBe(true)
+    expect(asignacionesDe(vuelta, '931', MET).every((a) => a.profesor === null)).toBe(true)
+    // Hacerla optativa y luego obligatoria.
+    const optativa = editarMateria(sinMet(), MET, { optativa: true }).proyecto
+    expect(lleva(optativa, '931')).toBe(false)
+    const obligatoria = editarMateria(optativa, MET, { optativa: false }).proyecto
+    expect(lleva(obligatoria, '931')).toBe(true)
+    expect(lleva(obligatoria, '932')).toBe(true)
   })
 })
