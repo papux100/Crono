@@ -508,7 +508,7 @@ Implementado en la rama `interfaz` (diciembre de 2026; alcance para la entrega d
   - Rayados de restricciones, "ocupado" y "prefiere no" con `light-dark()`. Vista previa verde y roja, borde de choque y etiqueta de subgrupo con variantes `dark:`.
   - Los textos ámbar, verde y esmeralda llevan su `dark:text-*-400`.
   - Gráficas de convergencia con colores según el tema.
-  - Logo `crono-logo-oscuro.png` en la barra.
+  - Logo de la barra: el ícono `apple-touch-icon.png` (el mismo del favicon) y "CRONO" en texto, azul marino en claro y blanco en oscuro (`dark:`).
 - Pruebas de Preferencias, modo oscuro y tarjetas: `preferencias.test.ts` (valores por defecto, ida y vuelta, JSON inválido, almacenamiento que lanza, `esOscuro`, `aplicarTema` y que cargar no las cambia), `vista.test.ts` (tarjeta con solo el nombre y el `title` con el id, en las vistas por grupo, salón y profesor), `colocar.test.ts` (con `fijar` apagado) y `profesores.test.ts` (`nombreCortoProfesor`). El humo revisa:
   - Configuración en los dos ejemplos;
   - la tarjeta de P03 con nombre en las vistas por grupo y por salón;

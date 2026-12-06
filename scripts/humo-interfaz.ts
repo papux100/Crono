@@ -164,7 +164,7 @@ try {
     ui.seleccionarClase(p.horario[0]?.id ?? null)
     const htmlDetalles = render(`${ejemplo} · detalles de ${p.horario[0]?.id}`)
     debeContener(htmlDetalles, 'Violaciones en que participa', `${ejemplo} · detalles`)
-    debeContener(htmlDetalles, 'src="/crono-logo.png" alt="CRONO"', `${ejemplo} · logo en la barra superior`)
+    debeContener(htmlDetalles, 'src="/apple-touch-icon.png"', `${ejemplo} · logo en la barra superior`)
   }
 
   // Corrida terminada simulada: el resumen y la gráfica se renderizan.
@@ -683,7 +683,7 @@ try {
     html2 = render('configuración con tema oscuro y sin fijar a mano')
     // La nota de Preferencias menciona "(modificado)": se revisa solo la barra superior.
     noDebeContener(html2.slice(0, html2.indexOf('</header>')), '(modificado)', 'preferencias · no marcan "(modificado)" en la barra')
-    debeContener(html2, 'src="/crono-logo-oscuro.png"', 'tema oscuro · logo oscuro en la barra')
+    debeContener(html2, 'dark:text-white">CRONO</span>', 'tema oscuro · el nombre del logo sigue al tema')
     debeContener(html2, 'role="switch" aria-checked="false"', 'preferencias · interruptor apagado')
     debeContener(html2, pref.ADVERTENCIA_SIN_FIJAR, 'preferencias · advertencia al apagar fijar a mano')
     const radios = html2.match(/<input[^>]*name="tema"[^>]*>/g) ?? []
@@ -726,7 +726,7 @@ try {
     pref.aplicarTema({ classList: { toggle: (x: string, f: boolean) => (f ? clasesHtml.add(x) : clasesHtml.delete(x), f) } }, pref.esOscuro('oscuro', false))
     revisarSiempre(clasesHtml.has('dark'), 'tema oscuro · aplicarTema pone .dark al html')
     usePreferencias.getState().setTema('claro')
-    debeContener(render('tema claro'), 'src="/crono-logo.png"', 'tema claro · logo claro')
+    debeContener(render('tema claro'), 'text-[#0D1E3E] dark:text-white">CRONO</span>', 'tema claro · nombre del logo en azul marino')
   }
 
   // Fijar y desfijar (Fase 4), sobre el sintético con el horario de la corrida corta.

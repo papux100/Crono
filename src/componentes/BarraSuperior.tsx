@@ -9,7 +9,6 @@ import { cambiosDesdeAbrir, unirLista } from '@/lib/cambios'
 import { cambiarDatosProyecto, proyectoNuevo, validarDatosProyecto, type DatosProyecto, type Inicio } from '@/lib/proyecto'
 import { cn } from '@/lib/utils'
 import { useInterfaz, type Origen } from '@/store/interfaz'
-import { useOscuro } from '@/store/preferencias'
 import { useProyecto } from '@/store/proyecto'
 
 const NOMBRE_ORIGEN: Record<Origen, string> = {
@@ -36,7 +35,6 @@ export function BarraSuperior() {
   const [creando, setCreando] = useState(false)
   const sinGuardar = useInterfaz((e) => e.guardado) !== proyecto
   const actualizar = useProyecto((e) => e.actualizar)
-  const oscuro = useOscuro()
 
   const abrir = async (archivo: File | undefined) => {
     if (!archivo) return
@@ -51,8 +49,11 @@ export function BarraSuperior() {
   return (
     <header className="flex flex-wrap items-center gap-2 border-b bg-background px-4 py-2">
       <div className="mr-2 flex items-center gap-2">
-        {/* Logo para fondo claro u oscuro, según el tema (Configuración → Preferencias). */}
-        <img src={oscuro ? '/crono-logo-oscuro.png' : '/crono-logo.png'} alt="CRONO" className="h-7 w-auto" />
+        {/* Logo: el ícono (el mismo del favicon) y el nombre en texto, que sigue al tema con dark:. */}
+        <span className="flex items-center gap-2">
+          <img src="/apple-touch-icon.png" alt="" className="size-7 rounded-md" />
+          <span className="text-xl font-extrabold tracking-tight text-[#0D1E3E] dark:text-white">CRONO</span>
+        </span>
         {editando && !corriendo ? (
           <DatosProyectoEditor
             inicial={{ carrera: configuracion.carrera, periodo: configuracion.periodo }}
